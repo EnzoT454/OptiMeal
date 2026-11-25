@@ -112,7 +112,7 @@ export default function ShoppingTemplateDetailScreen({ route, navigation }: Nati
       preferred_product_id: null };
     await save({ items: template.items.map(current => current.id === item.id ? item : current) });
   }
-  return <RecipeScreen>
+    return <RecipeScreen avecEntete>
     <RecipeTitle>{template?.name ?? 'Ma liste sauvegardée'}</RecipeTitle>
     {!!(error || command.error) && <>
       <Text accessibilityRole="alert" style={s.requiredItem}>{error || command.error}</Text>

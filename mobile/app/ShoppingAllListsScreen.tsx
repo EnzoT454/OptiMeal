@@ -10,7 +10,7 @@ import type { ListStackParams } from '../types/navigation';
 export default function ShoppingAllListsScreen({ navigation }: NativeStackScreenProps<ListStackParams, 'AllLists'>) {
   const { session } = useAuth();
   const page = useShoppingPage('lists:all', offset => fetchLists(offset, 'current', undefined, session?.user.id), item => item.id);
-  return <RecipeScreen>
+  return <RecipeScreen avecEntete>
     <RecipeTitle>Toutes les listes</RecipeTitle>
     {page.loading && <ActivityIndicator accessibilityLabel="Chargement des listes" color={recipeColors.green} />}
     {!!page.error && <Text accessibilityRole="alert" style={s.requiredItem}>{page.error}</Text>}

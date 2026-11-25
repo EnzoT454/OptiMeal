@@ -90,7 +90,7 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
     if (list.totals.remaining_item_count) setPanel('complete');
     else complete(false);
   }
-  return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform?.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={64}><RecipeScreen>
+      return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform?.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={64}><RecipeScreen avecEntete>
     {loading && <ActivityIndicator accessibilityLabel="Chargement de la liste" color={recipeColors.green} />}
     <Message text={error || command.error} />
     {command.pending && <View style={s.notice}><Text style={s.sectionTitle}>Enregistrement à vérifier</Text>

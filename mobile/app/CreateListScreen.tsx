@@ -14,7 +14,7 @@ export default function CreateListScreen(props: NativeStackScreenProps<ListStack
   const [kind, setKind] = useState<ShoppingListKind | null>(props.route.params?.kind ?? null);
   if (!props.route.params?.period) {
     if (kind) return <InstantListCreation kind={kind} onCreated={id => props.navigation.replace('ShoppingDetail', { id })} />;
-    return <RecipeScreen>
+    return <RecipeScreen avecEntete>
       <RecipeTitle>Quelle liste souhaites-tu créer ?</RecipeTitle>
       <View style={s.notice}><RecipeButton title="Liste d’articles" onPress={() => setKind('articles')} />
         <Text style={s.body}>Note tes besoins librement et coche tes achats, sans prix ni magasin.</Text></View>
@@ -74,7 +74,7 @@ function CalendarListCreation({ navigation, route }: NativeStackScreenProps<List
     }));
     if (result && current.current === identity) navigation.replace('ShoppingDetail', { id: result.id });
   }
-  return <RecipeScreen>
+  return <RecipeScreen avecEntete>
     <RecipeTitle>Créer la liste de cette semaine</RecipeTitle>
     <Text style={s.body}>Repas du {dateLabel(period.start_date)} au {dateLabel(period.end_date)}. Les ingrédients seront enregistrés sans choisir de magasin ni de produit.</Text>
     {!!(error || command.error) && <Text accessibilityRole="alert" style={s.requiredItem}>{error || command.error}</Text>}
