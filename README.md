@@ -26,8 +26,8 @@ Nous concentrons maintenant le travail sur la stabilisation de l’application e
 - Évaluations des recettes et classement par notes ou par coût estimé avec Petit budget.
 - Calendrier hebdomadaire des repas.
 - Accueil avec les repas à venir, les listes en cours et les promotions suivies.
-- Listes d’épicerie d’articles ou de produits, ajout par recherche et suivi des achats.
-- Création depuis le calendrier, comparaison des prix par magasin et listes sauvegardées réutilisables.
+- Listes d’épicerie d’items ou de produits, ajout par recherche et suivi des achats.
+- Création depuis le calendrier, comparaison des prix par magasin et listes favorites réutilisables.
 - Promotions et consultation des circulaires.
 - Catalogue commun des produits et ingrédients.
 - Collecte Maxi et lecture locale des reçus.
@@ -541,4 +541,4 @@ La publication sur GitHub Pages se fait automatiquement lors des mises à jour d
 **Session :** Automne 2026<br>
 **Cours :** IFT3150 — Projet informatique, Université de Montréal
 
-*Dernière mise à jour : 23 novembre 2026*
+*Dernière mise à jour : 28 novembre 2026*
