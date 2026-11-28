@@ -29,7 +29,7 @@ function harness(file, initialProps = {}) {
       if (name.endsWith('/api')) return { api: async () => ({ items: [{ id: 'ing_riz', name: 'Riz', aliases: [], category: 'Épicerie' }] }) };
       if (name.endsWith('/ProductImage')) return { ProductImage: 'ProductImage' };
       if (name.endsWith('/IngredientPicker')) return { default: 'IngredientPicker', __esModule: true };
-      if (name.endsWith('/recipes')) return { RecipeButton: 'RecipeButton', RecipeField: 'RecipeField', recipeStyles: {}, recipeColors: {} };
+      if (name.endsWith('/recipes')) return { RecipeButton: 'RecipeButton', RecipeField: 'RecipeField', recipeStyles: {}, recipeColors: { warning: "#9f2d20", ink: "#192d23" } };
       if (name.endsWith('/RecipeUnitPicker')) return { default: 'RecipeUnitPicker', __esModule: true };
       if (name.endsWith('/ListExclusionAction')) return { default: 'ListExclusionAction', __esModule: true };
       if (name.endsWith('/ListQuickAdd')) return { default: 'ListQuickAdd', __esModule: true };
@@ -56,6 +56,7 @@ function nodes(tree) {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
   return [tree, ...nodes(tree.props?.children)];
 }
+const contents = tree => nodes(tree).flatMap(n => [].concat(n.props.children ?? [])).filter(v => typeof v === 'string').join(' ');
 const button = (h, title) => nodes(h.render()).find(n => n.props.title === title);
 const field = (h, label) => nodes(h.render()).find(n => n.props.label === label);
 const check = h => nodes(h.render()).find(n => n.props.accessibilityRole === 'checkbox');
@@ -127,14 +128,13 @@ test('une proposition périmée bloque un nouvel achat ; un achat historique res
   assert.equal(check(h).props.accessibilityState.checked, true);
 });
 
-test('filtrer les magasins et ouvrir les achats enregistrés ne modifie jamais la liste', () => {
+test('filtrer les magasins ne modifie pas la liste et aucun bouton Achetés n’est proposé', () => {
   const { list } = fixture(); list.totals = { remaining_item_count: 1, purchased_item_count: 0 };
   list.totals ??= { remaining_item_count: 1, purchased_item_count: 0 };
   const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
   button(h, 'Maxi').props.onPress();
-  assert.equal(button(h, 'Achetés (0) · Voir').props.accessibilityState.expanded, false);
-  button(h, 'Achetés (0) · Voir').props.onPress();
-  assert.equal(button(h, 'Achetés (0) · Masquer').props.accessibilityState.expanded, true);
+  assert.equal(button(h, 'Achetés (0) · Voir'), undefined);
+  assert.doesNotMatch(contents(h.render()), /À acheter ·/);
   assert.equal(h.commands.length, 0);
 });
 
@@ -162,19 +162,21 @@ test('fiche : un nouveau besoin sans quantité ne réutilise pas une ancienne co
   assert.deepEqual(json(h.commands[0].body), { expected_revision: 8, coverage: { confirms_unquantified: true } });
 });
 
-test('fiche article : édition séparée du nom et de la quantité, retrait annulable', async () => {
+test('fiche article : édition séparée du nom et de la quantité, retrait confirmé restaurable', async () => {
   const { list, item } = fixture(); list.kind = 'articles';
-  const h = harness('components/lists/ListArticleSheet.tsx', { list, item, disabled: false, commandError: 'La liste a changé.' });
+  const h = harness('components/lists/ListArticleSheet.tsx', { list, item, disabled: false, commandError: 'La liste a changé.', onClose() {} });
   assert.ok(nodes(h.render()).find(n => n.props.accessibilityRole === 'alert'));
   assert.equal(button(h, 'Modifier le besoin'), undefined); assert.equal(button(h, 'Options avancées'), undefined);
-  button(h, 'Modifier le nom').props.onPress(); field(h, 'Nom de l’article').props.onChangeText('Riz complet');
+  button(h, 'Modifier le nom').props.onPress(); field(h, 'Nom de l’item').props.onChangeText('Riz complet');
   button(h, 'Enregistrer le nom').props.onPress(); await flush();
   assert.deepEqual(json(h.commands[0].body), { expected_revision: 8, name: 'Riz complet' });
   button(h, 'Définir la quantité').props.onPress(); field(h, 'Quantité').props.onChangeText('1500');
   await button(h, 'Enregistrer la quantité').props.onPress(); await flush();
   assert.deepEqual(json(h.commands[1].body), { expected_revision: 8, quantity: { amount: '1500', unit: 'g' } });
   button(h, 'Retirer de la liste').props.onPress(); assert.equal(h.commands.length, 2);
-  button(h, 'Annuler').props.onPress(); assert.equal(button(h, 'Confirmer le retrait'), undefined);
+  assert.equal(button(h, 'Confirmer le retrait').props.style.backgroundColor, '#9f2d20');
+  button(h, 'Confirmer le retrait').props.onPress(); await flush(); assert.equal(h.commands.length, 3);
+  assert.deepEqual(json(h.commands[2].body), { expected_revision: 8, removed: true });
 });
 
 test('les achats affichés proviennent uniquement de l’état confirmé par le serveur', () => {
@@ -203,19 +205,19 @@ const editorFixture = () => { const f = fixture(); f.list.kind = 'articles'; f.l
 test('édition des articles : un ajout envoie nom et quantité et conserve les achats existants', async () => {
   const { list } = editorFixture();
   const h = harness('components/lists/ListItemsEditor.tsx', { list, disabled: false, onDone() {} });
-  field(h, 'Article').props.onChangeText('Pain');
+  field(h, 'Item').props.onChangeText('Pain');
   field(h, 'Quantité (facultative)').props.onChangeText('2');
   nodes(h.render()).find(n => n.type === 'RecipeUnitPicker').props.onChange('unit');
   button(h, 'Ajouter à la liste').props.onPress(); await flush();
   assert.equal(h.commands[0].path, '/api/v1/shopping-lists/list/items');
   assert.deepEqual(json(h.commands[0].body), { expected_revision: 8, name: 'Pain', quantity: { amount: '2', unit: 'unit' } });
-  assert.equal(field(h, 'Article').props.value, '');
+  assert.equal(field(h, 'Item').props.value, '');
   assert.equal(list.items.length, 1);
 });
 test('édition des articles : une quantité invalide ne déclenche pas d’ajout', async () => {
   const { list } = editorFixture();
   const h = harness('components/lists/ListItemsEditor.tsx', { list, disabled: false, onDone() {} });
-  field(h, 'Article').props.onChangeText('Pain'); field(h, 'Quantité (facultative)').props.onChangeText('-1');
+  field(h, 'Item').props.onChangeText('Pain'); field(h, 'Quantité (facultative)').props.onChangeText('-1');
   button(h, 'Ajouter à la liste').props.onPress(); await flush();
   assert.equal(h.commands.length, 0);
   assert.ok(nodes(h.render()).some(n => n.props.accessibilityRole === 'alert'));
@@ -246,9 +248,9 @@ test('édition des articles : choisir un ingrédient existant demande comment g�
 test('édition des articles : un ajout refusé garde les champs pour la correction', async () => {
   const { list } = editorFixture();
   const h = harness('components/lists/ListItemsEditor.tsx', { list, disabled: false, onCommand: async () => false, onDone() {} });
-  field(h, 'Article').props.onChangeText('Pain');
+  field(h, 'Item').props.onChangeText('Pain');
   button(h, 'Ajouter à la liste').props.onPress(); await flush();
-  assert.equal(field(h, 'Article').props.value, 'Pain');
+  assert.equal(field(h, 'Item').props.value, 'Pain');
 });
 
 test('la liste affiche les produits et prix sauvegardés sans calcul ou commande préalable', () => {
@@ -271,12 +273,11 @@ test('les montants affichés distinguent le reste à acheter du coût des achats
   row.comparisonId = 'old';
   assert.match(contents(h.render({ list, row, disabled: false, display: 'purchased' })), /3,00/);
 });
-test('les achats enregistrés sont dépliables avec leurs prix sauvegardés', () => {
+test('les achats enregistrés restent visibles avec leurs prix sauvegardés', () => {
   const { list, line } = fixture();
   list.product_purchases = [{ comparison_id: 'old', item_ids: ['rice'], line, purchased_units: 1, purchased_quantity: '500', estimated_amount: '3.00', allocations: [{ item_id: 'rice', quantity: { amount: '500', unit: 'g' } }] }];
   list.totals ??= { remaining_item_count: 1, purchased_item_count: 0 };
   const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
-  button(h, 'Achetés (0) · Voir').props.onPress();
   const old = nodes(h.render()).find(n => n.props.row?.comparisonId === 'old');
   assert.ok(old); assert.equal(old.props.display, 'purchased'); assert.equal(old.props.row.purchasedAmount, '3.00');
 });
@@ -286,7 +287,7 @@ test('les articles retirés restent restaurables depuis les courses sans bouton 
   const { list } = fixture(); list.kind = 'articles'; list.totals = { item_count: 1, remaining_item_count: 1 }; list.items.push({ ...list.items[0], id: 'removed', name: 'Pain', removed: true });
   const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
   assert.equal(button(h, 'Restaurer Pain'), undefined);
-  button(h, 'Articles retirés (1)').props.onPress();
+  button(h, 'Items retirés (1)').props.onPress();
   await button(h, 'Restaurer Pain').props.onPress();
   assert.deepEqual(json(h.commands[0].body), { expected_revision: 8, removed: false });
   assert.equal(h.commands[0].path, '/api/v1/shopping-lists/list/items/removed');
@@ -358,7 +359,7 @@ for (const kind of ['products', undefined]) {
     const tree = nodes(h.render());
     assert.equal(tree.some(n => n.props.accessibilityLabel === `Vérifier le complément de ${item.name}`), false);
     assert.ok(tree.some(n => typeof n.type === 'function' && n.props.row?.line.sale.product_id === 'maxi:1:rice'));
-    assert.ok(button(h, 'Achetés (0) · Voir'));
+    assert.equal(button(h, 'Achetés (0) · Voir'), undefined);
     assert.deepEqual(json(list), before);
   });
 }
@@ -381,4 +382,118 @@ test('besoin calendrier sans produit : modifier sa quantité en unités d’ingr
   field(h, 'Quantité').props.onChangeText('750');
   button(h, 'Enregistrer la quantité').props.onPress(); await flush();
   assert.deepEqual(json(h.commands[0].body), { expected_revision: 8, quantity: { amount: '750', unit: 'g' }, refresh_prices: true });
+});
+
+
+test('les produits achetés restent dans leur rayon avec le montant sauvegardé', () => {
+  const { list, line, item } = fixture(); list.kind = 'products';
+  item.coverage_status = 'purchased';
+  list.product_purchases = [{ comparison_id: 'proposal', item_ids: ['rice'], line, purchased_units: 2,
+    purchased_quantity: '1000', estimated_amount: '6.00', allocations: [] }];
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
+  const rows = nodes(h.render()).filter(n => n.props.row);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].props.display, 'purchased');
+  assert.equal(rows[0].props.row.purchasedAmount, '6.00');
+  assert.match(contents(h.render()), /Épicerie/);
+  assert.equal(button(h, 'Achetés (1) · Voir'), undefined);
+});
+
+test('la coche barre le nom en rouge immédiatement et un échec restaure le nom', async () => {
+  const props = fixture(); let finish;
+  const h = harness('components/lists/ProductPurchase.tsx', { ...props, disabled: false,
+    onCommand: () => new Promise(resolve => { finish = resolve; }) });
+  const name = () => nodes(h.render()).find(n => n.type === 'Text' && n.props.children === 'Riz 500 g');
+  check(h).props.onPress();
+  assert.equal(check(h).props.accessibilityState.checked, true);
+  assert.ok(name().props.style.some(style => style?.textDecorationLine === 'line-through' && style.color === '#9f2d20'));
+  finish(false); await new Promise(setImmediate);
+  assert.equal(check(h).props.accessibilityState.checked, false);
+  assert.equal(name().props.style.some(style => style?.textDecorationLine === 'line-through'), false);
+});
+
+test('un produit sans prix acheté reste visible et son nom est barré en rouge', () => {
+  const { list, item } = fixture(); list.kind = 'products'; list.assignment = null; item.coverage_status = 'purchased';
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
+  assert.equal(nodes(h.render()).filter(n => n.props.item?.id === item.id).length, 1);
+  const row = harness('components/lists/ShoppingListItemRow.tsx', { list, item, disabled: false, onOpen() {} });
+  assert.equal(check(row).props.accessibilityState.checked, true);
+  assert.ok(nodes(row.render()).some(n => Array.isArray(n.props.style) && n.props.style.some(style => style?.textDecorationLine === 'line-through' && style.color === '#9f2d20')));
+});
+
+
+test('les filtres magasins sont dans une rangée défilante sans retour à la ligne', () => {
+  const { list } = fixture();
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
+  const strip = nodes(h.render()).find(n => n.type === 'ScrollView' && n.props.horizontal);
+  assert.ok(strip); assert.equal(strip.props.showsHorizontalScrollIndicator, false);
+  assert.equal(strip.props.contentContainerStyle.flexWrap, undefined);
+  assert.equal(button(h, 'Tous les magasins').props.accessibilityState.selected, true);
+  button(h, 'Maxi').props.onPress();
+  assert.equal(button(h, 'Maxi').props.accessibilityState.selected, true);
+});
+
+test('un retrait en attente conserve la ligne et ses achats jusqu’à confirmation', () => {
+  const { list, line } = fixture();
+  list.product_purchases = [{ comparison_id: 'proposal', item_ids: ['rice'], line, purchased_units: 2, purchased_quantity: '1000', estimated_amount: '6.00' }];
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: true, pendingChanges: [{ intent: { method: 'PATCH', path: '/api/v1/shopping-lists/list/items/rice', body: { removed: true } } }] });
+  assert.equal(nodes(h.render()).some(n => n.props.row?.itemIds.includes('rice')), true);
+  assert.equal(list.product_purchases[0].estimated_amount, '6.00');
+});
+
+for (const kind of ['articles', 'products']) test(`liste manuelle ${kind} : pas de possession ni d’exclusion, retrait rouge avec confirmation`, () => {
+  const { list, item } = fixture(); list.source = 'manual'; list.kind = kind;
+  const h = harness('components/lists/ListArticleSheet.tsx', { list, item, disabled: false, onClose() {} });
+  assert.equal(button(h, 'J’en ai déjà'), undefined);
+  assert.equal(button(h, 'Ne plus suggérer'), undefined);
+  assert.equal(nodes(h.render()).some(node => node.type === 'ListExclusionAction'), false);
+  assert.equal(button(h, 'Retirer de la liste').props.textStyle.color, '#9f2d20');
+  button(h, 'Retirer de la liste').props.onPress();
+  assert.equal(h.commands.length, 0);
+  assert.equal(button(h, 'Confirmer le retrait').props.style.backgroundColor, '#9f2d20');
+  assert.ok(nodes(h.render()).some(node => node.props.accessibilityViewIsModal));
+  button(h, 'Annuler').props.onPress();
+  assert.equal(h.commands.length, 0); assert.equal(button(h, 'Confirmer le retrait'), undefined);
+});
+
+test('le retrait confirmé attend le serveur et un refus conserve la ligne', async () => {
+  const { list, item } = fixture(); list.source = 'manual'; list.kind = 'products';
+  let finish, closed = 0;
+  const h = harness('components/lists/ListArticleSheet.tsx', { list, item, disabled: false, onClose() { closed++; },
+    onCommand: () => new Promise(resolve => { finish = resolve; }) });
+  button(h, 'Retirer de la liste').props.onPress(); button(h, 'Confirmer le retrait').props.onPress();
+  assert.equal(item.removed, false); assert.equal(closed, 0);
+  assert.equal(button(h, 'Confirmer le retrait').props.disabled, true);
+  finish(false); await flush(); assert.equal(item.removed, false); assert.equal(closed, 0);
+});
+
+test('les coches en attente restent affichées sans bloquer les autres items et un refus restaure la coche', () => {
+  const { list, item } = fixture(); list.kind = 'articles'; list.source = 'manual'; list.assignment = null;
+  list.items.push({ ...item, id: 'bread', name: 'Pain' });
+  const entry = { intent: { key: 'check', method: 'PUT', path: '/api/v1/shopping-lists/list/items/rice/manual-purchase', body: { purchased: true } } };
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: true, purchaseDisabled: false, pendingChanges: [entry] });
+  const row = id => nodes(h.render()).find(node => node.props.item?.id === id);
+  assert.equal(row('rice').props.pendingChecked, true);
+  assert.equal(row('bread').props.pendingChecked, undefined); assert.equal(row('bread').props.disabled, false);
+  assert.equal(item.coverage_status, 'remaining');
+  entry.rejected = true; assert.equal(row('rice').props.pendingChecked, undefined);
+});
+
+test('le cochage produit pending conserve la distinction entre achat partiel et complet', () => {
+  const { list } = fixture();
+  const entry = { intent: { method: 'PUT', path: '/api/v1/shopping-lists/list/product-purchases', body: {
+    comparison_id: 'proposal', item_id: 'rice', product_id: 'maxi:1:rice', purchased_units: 2 } } };
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: true, purchaseDisabled: false, pendingChanges: [entry] });
+  const row = () => nodes(h.render()).find(node => node.props.row);
+  assert.equal(row().props.pendingChecked, true);
+  entry.intent.body.purchased_units = 1; assert.equal(row().props.pendingChecked, false);
+  assert.equal(row().props.disabled, false);
+});
+
+test('un ajout apparaît immédiatement comme ligne en cours sans inventer de produit ou de prix', () => {
+  const { list } = fixture();
+  const h = harness('components/lists/ListCourses.tsx', { list, disabled: true, pendingChanges: [{ intent: {
+    key: 'add', method: 'POST', path: '/api/v1/shopping-lists/list/items', body: { name: 'Saumon' } } }] });
+  assert.match(contents(h.render()), /Saumon/); assert.match(contents(h.render()), /Ajout en cours/);
+  assert.equal(list.items.length, 1);
 });

@@ -443,6 +443,20 @@
     "shopping-list-command": {
       "expected_revision": 4
     },
+    "shopping-list-deleted-detail": {
+      "item": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "revision": 4,
+        "deleted": true
+      },
+      "meta": {
+        "contract_version": "1.0",
+        "data_source": "postgresql",
+        "dataset_kind": "user_content",
+        "review_required": false,
+        "warnings": []
+      }
+    },
     "shopping-list-update": {
       "expected_revision": 4,
       "name": "Courses du dimanche"

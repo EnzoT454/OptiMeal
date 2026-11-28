@@ -35,7 +35,7 @@ test('Liste : deux sections comme Recettes, récentes sélectionnée et créatio
   const h = overview(), tree = h.render(), all = nodes(tree);
   assert.equal(all.find(n => n.type === 'Title').props.children, 'Listes');
   assert.deepEqual(all.filter(n => n.props.accessibilityRole === 'tab').map(n => [n.props.accessibilityLabel, n.props.accessibilityState.selected]),
-    [['Listes récentes', true], ['Mes listes', false]]);
+    [['Listes récentes', true], ['Listes favorites', false]]);
   assert.deepEqual(all.filter(n => n.props.accessibilityRole === 'header').map(n => n.props.children), []);
   assert.doesNotMatch(text(tree), /Mes modèles|Il s’agit de vos listes sauvegardées/);
   all.find(n => n.props.accessibilityLabel === 'Créer une liste').props.onPress(); assert.deepEqual(h.navigations[0], ['CreateList']);
@@ -52,19 +52,19 @@ test('récentes : cinq lignes au maximum, Voir tout à gauche et aucun historiqu
   more.props.onPress(); assert.deepEqual(h.navigations[0], ['AllLists']);
   assert.equal(nodes(overview({ total: 5 }).render()).some(n => n.props.accessibilityLabel === 'Voir toutes les listes'), false);
 });
-test('sections vides : les listes sauvegardées et leur description sont réservées à Mes listes', () => {
+test('sections vides : les listes sauvegardées et leur description sont réservées à Listes favorites', () => {
   const h = overview({ empty: true }), tree = h.render();
   assert.match(text(tree), /Aucune liste pour le moment/);
   assert.doesNotMatch(text(tree), /Aucune liste sauvegardée|Il s’agit/);
   assert.equal(nodes(tree).some(n => n.props.accessibilityLabel === 'Voir tout l’historique'), false);
-  nodes(tree).find(n => n.props.accessibilityLabel === 'Mes listes').props.onPress();
+  nodes(tree).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
   const saved = h.render();
   assert.match(text(saved), /Il s’agit de vos listes sauvegardées/); assert.match(text(saved), /Aucune liste sauvegardée/);
   assert.doesNotMatch(text(saved), /Aucune liste pour le moment|Mes modèles/);
 });
-test('Mes listes : ouvrir une liste sauvegardée, pagination, puis revenir aux récentes', async () => {
+test('Listes favorites : ouvrir une liste sauvegardée, pagination, puis revenir aux récentes', async () => {
   const h = overview();
-  nodes(h.render()).find(n => n.props.accessibilityLabel === 'Mes listes').props.onPress();
+  nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
   const tree = h.render(), saved = nodes(tree).find(n => n.props.accessibilityLabel === 'Ouvrir la liste sauvegardée Semaine');
   assert.ok(saved); assert.match(text(saved), /Semaine/);
   assert.equal(nodes(saved).find(n => n.type === 'Icon').props.name, 'leaf');

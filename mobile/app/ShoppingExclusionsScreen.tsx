@@ -38,7 +38,7 @@ export default function ShoppingExclusionsScreen() {
       {command.pending && <RecipeButton title="Reprendre la préférence" disabled={command.busy} onPress={() => void remove('')} />}
 
       {!page.items.length && !page.loading && !page.error &&
-        <Text style={s.note}>Aucun ingrédient pour l’instant. Dans une liste, touche un article puis « Ne plus suggérer ».</Text>}
+        <Text style={s.note}>Aucun ingrédient pour l’instant. Dans une liste, touche un item puis « Ne plus suggérer ».</Text>}
 
       {/* Une ligne par ingrédient, avec « Rétablir » à droite */}
       {page.items.length > 0 && <View style={{ backgroundColor: 'white', borderRadius: 16, paddingHorizontal: 16 }}>

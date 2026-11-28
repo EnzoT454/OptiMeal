@@ -6,9 +6,9 @@ import { recipeColors, recipeStyles as s } from '../recipes';
 
 export default function ListSummaryRow({ list, onPress }: { list: ShoppingListRead; onPress: () => void }) {
   const budget = shoppingBudget(list);
-  const product = shoppingListKind(list) !== 'articles';
+  const product = shoppingListKind(list) === 'products';
   const stores = shoppingStoreCount(list);
-  const unit = product ? 'produits' : 'articles';
+  const unit = product ? 'produits' : 'items';
   const accent = product ? '#315b86' : recipeColors.green;
   const status = list.status === 'completed' ? 'Terminée' : list.status === 'archived' ? 'Archivée' : 'En cours';
   return <Pressable accessibilityRole="button"
@@ -19,7 +19,7 @@ export default function ListSummaryRow({ list, onPress }: { list: ShoppingListRe
     </View>
     <View style={{ flex: 1, gap: 6 }}>
       <Text style={s.sectionTitle}>{list.name}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 6 }}>
+      {product && <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 6 }}>
         <View accessible accessibilityLabel={`${list.totals.remaining_item_count} ${unit} restants à acheter`} style={[s.row, { gap: 4 }]}>
           <MaterialCommunityIcons name="cart-arrow-down" size={17} color={accent} accessible={false} />
           <Text style={s.note}>{list.totals.remaining_item_count} à acheter</Text>
@@ -28,7 +28,7 @@ export default function ListSummaryRow({ list, onPress }: { list: ShoppingListRe
           <MaterialCommunityIcons name="store-outline" size={17} color={accent} accessible={false} />
           <Text style={s.note}>{stores}</Text>
         </View>}
-      </View>
+      </View>}
     </View>
     {product && <View style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '38%', gap: 3 }}>
       <Text style={[s.note, { textAlign: 'right' }]}>{budget?.label ?? 'Prix indisponible'}</Text>

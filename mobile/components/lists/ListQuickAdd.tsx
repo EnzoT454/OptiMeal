@@ -17,10 +17,10 @@ import { RecipeButton, recipeColors, recipeStyles as s } from '../recipes';
 
 type QuickAddProps = {
   disabled: boolean; onCommand: (command: ListCommand) => Promise<boolean>;
-  onEditingChange?: (editing: boolean) => void; onDone?: () => void; autoFocus?: boolean;
+  onAdded?: (name: string) => void; onEditingChange?: (editing: boolean) => void; onDone?: () => void; autoFocus?: boolean;
 } & ({ list: ShoppingListRead; template?: never } | { template: ShoppingTemplateRead; list?: never });
 
-export default function ListQuickAdd({ list, template, disabled, onCommand, onEditingChange, onDone, autoFocus = false }: QuickAddProps) {
+export default function ListQuickAdd({ list, template, disabled, onCommand, onEditingChange, onDone, onAdded, autoFocus = false }: QuickAddProps) {
   const target = template ?? list;
   const { session } = useAuth();
   const user = session?.user.id;
@@ -29,22 +29,28 @@ export default function ListQuickAdd({ list, template, disabled, onCommand, onEd
   const current = useRef(identity); current.current = identity;
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [query, setQuery] = useState(''), [open, setOpen] = useState(false);
+  const latestQuery = useRef('');
   const [recents, setRecents] = useState<ShoppingRecent[]>([]);
+  const [productsQuery, setProductsQuery] = useState('');
   const [products, setProducts] = useState<Offer[]>([]), [productTotal, setProductTotal] = useState(0), [productOffset, setProductOffset] = useState(0);
   const [suggestions, setSuggestions] = useState<Ingredient[]>([]);
   const [total, setTotal] = useState(0), [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(false), [error, setError] = useState('');
+  const [selectionError, setSelectionError] = useState('');
   const [retry, setRetry] = useState(0), [notice, setNotice] = useState('');
   const adding = useRef(false), request = useRef(0);
-  const refocus = useRef(false);
-  useEffect(() => {
-    if (!disabled && refocus.current) { refocus.current = false; input.current?.focus(); }
-  }, [disabled, notice]);
   const term = query.trim();
-  const visibleRecents = recents.filter(item => productsOnly ? !!item.product_id : !item.product_id).slice(0, 3);
+  const searching = open && term.length > 0;
+  const visibleRecents = recents.filter(item => (productsOnly ? !!item.product_id : !item.product_id)
+    && item.name.toLocaleLowerCase('fr').includes(term.toLocaleLowerCase('fr'))).slice(0, 3);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 2000);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const suggestionStyle = { minHeight: 48, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: recipeColors.border };
-  useEffect(() => { onEditingChange?.(open); return () => onEditingChange?.(false); }, [open, onEditingChange]);
-  useEffect(() => { setQuery(''); setOpen(false); setSuggestions([]); setNotice(''); }, [identity]);
+  useEffect(() => { onEditingChange?.(searching); return () => onEditingChange?.(false); }, [searching, onEditingChange]);
+  useEffect(() => { latestQuery.current = ''; setQuery(''); setOpen(false); setSuggestions([]); setNotice(''); }, [identity]);
   useEffect(() => {
     let active = true; setRecents([]);
     if (user) void readShoppingRecents(user).then(values => {
@@ -53,8 +59,8 @@ export default function ListQuickAdd({ list, template, disabled, onCommand, onEd
     return () => { active = false; };
   }, [identity, user]);
   function closeSearch() {
-    refocus.current = false;
-    setNotice(''); setOpen(false); Keyboard.dismiss(); onDone?.();
+    setSelectionError('');
+    setOpen(false); Keyboard.dismiss(); onDone?.();
   }
   useEffect(() => {
     if (!open) return;
@@ -66,7 +72,7 @@ export default function ListQuickAdd({ list, template, disabled, onCommand, onEd
   }, [term, identity]);
   useEffect(() => {
     const version = ++request.current;
-    if (!open || !user) return;
+    if (!searching || !user) return;
     const controller = new AbortController();
     setLoading(true); setError('');
     const timer = setTimeout(() => {
@@ -78,7 +84,7 @@ export default function ListQuickAdd({ list, template, disabled, onCommand, onEd
       ]).then(([page, offers]) => {
         if (current.current !== identity || request.current !== version) return;
         setSuggestions(page.items.slice(0, 3));
-        setProducts(offers.items.slice(0, 3));
+        setProducts(offers.items.slice(0, 3)); setProductsQuery(term);
         setProductTotal(offers.total);
         setTotal(page.total);
       }).catch(failure => {
@@ -87,9 +93,9 @@ export default function ListQuickAdd({ list, template, disabled, onCommand, onEd
       }).finally(() => { if (current.current === identity && request.current === version) setLoading(false); });
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); request.current++; };
-  }, [term, offset, productOffset, open, user, identity, retry, list?.purchase_date, productsOnly]);
+  }, [term, offset, productOffset, searching, user, identity, retry, list?.purchase_date, productsOnly]);
 
-  async function add(name: string, ingredient_id: string | null, merge: 'add' | 'separate' = 'separate', productId?: string, finishAdding = false) {
+  async function add(name: string, ingredient_id: string | null, merge: 'add' | 'separate' = 'separate', productId?: string) {
     if (disabled || adding.current || !name.trim()) return;
     adding.current = true;
     const intent = template ? listCommand(`${templatesPath}/${template.id}`, {
@@ -100,50 +106,68 @@ export default function ListQuickAdd({ list, template, disabled, onCommand, onEd
     }, 'PATCH') : listCommand(`${listsPath}/${target.id}/items`, {
       expected_revision: target.revision, name: name.trim(), ingredient_id, merge, ...(productId ? { product_id: productId } : {}),
     });
-    const saved = await onCommand(intent);
-    adding.current = false;
+    let saved = false;
+    try { saved = await onCommand(intent); }
+    catch { if (current.current === identity) setError('Ajout impossible. Réessaie.'); }
+    finally { adding.current = false; }
     if (current.current !== identity) return;
     if (saved) {
-      refocus.current = !finishAdding;
-      setQuery(''); setOffset(0); setProductOffset(0);
-      if (finishAdding) closeSearch();
-      else setNotice(`${name} ajouté à la liste.`);
+      if (latestQuery.current === query) {
+        latestQuery.current = ''; setQuery(''); setOffset(0); setProductOffset(0); closeSearch();
+      }
+      if (onAdded) onAdded(name);
+      else setNotice(`${name} ajouté !`);
       if (user) void rememberShoppingArticle(user, { name, ingredient_id, ...(productId ? { product_id: productId } : {}) }).then(values => {
         if (current.current === identity) setRecents(values);
       }).catch(() => {});
     }
   }
-  function choose(name: string, ingredientId: string | null, productId?: string, finishAdding = false) {
+  function choose(name: string, ingredientId: string | null, productId?: string) {
     if (disabled || adding.current || (productsOnly && !productId)) return;
     const existing = target.items.find(item => !('removed' in item && item.removed) && (ingredientId ? item.ingredient_id === ingredientId : item.name.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr')));
-    if (existing) Alert.alert('Article déjà présent', 'Conserver une ligne distincte ou regrouper ce besoin avec l’article existant ?', [
+    if (existing) Alert.alert('Item déjà présent', 'Conserver une ligne distincte ou regrouper ce besoin avec l’item existant ?', [
       { text: 'Annuler', style: 'cancel' },
-      ...(ingredientId && !template ? [{ text: 'Regrouper', onPress: () => void add(name, ingredientId, 'add', productId, finishAdding) }] : []),
-      { text: 'Garder séparé', onPress: () => void add(name, ingredientId, 'separate', productId, finishAdding) },
+      ...(ingredientId && !template ? [{ text: 'Regrouper', onPress: () => void add(name, ingredientId, 'add', productId) }] : []),
+      { text: 'Garder séparé', onPress: () => void add(name, ingredientId, 'separate', productId) },
     ]);
-    else void add(name, ingredientId, 'separate', productId, finishAdding);
+    else void add(name, ingredientId, 'separate', productId);
   }
-  return <View style={{ gap: 8 }}>
-    <TextInput ref={input} autoFocus={autoFocus} value={query} maxLength={120} placeholder={productsOnly ? "+ Ajouter un produit…" : "+ Ajouter un article…"}
-      accessibilityLabel={productsOnly ? "Rechercher un produit en magasin" : "Rechercher ou ajouter un article"} style={s.input} editable={!disabled}
-      onFocus={() => setOpen(true)} onChangeText={value => { setQuery(value); setOffset(0); setProductOffset(0); setNotice(''); }}
-      returnKeyType="done" submitBehavior="submit" accessibilityHint={productsOnly ? "Touchez un produit pour l’ajouter, puis Terminé pour actualiser les prix." : "Validez avec Entrée ou Terminé pour ajouter le texte comme article libre, ou touchez un ingrédient."} onSubmitEditing={() => { if (term && !productsOnly) choose(term, null); else closeSearch(); }} />
-    {!!notice && <Text accessibilityLiveRegion="polite" style={s.note}>{notice}</Text>}
-    {open && <View style={[s.notice, { gap: 8 }]}>
-      <RecipeButton title="Terminé" variant="neutral" disabled={disabled} onPress={() => { if (term && !productsOnly) choose(term, null, undefined, true); else closeSearch(); }} />
-      {!term && visibleRecents.length > 0 && <>
+  function submit() {
+    if (disabled || adding.current || !term) return;
+    if (!productsOnly) { choose(term, null); return; }
+    if (!loading && productsQuery === term && products.length === 1 && productTotal === 1) {
+      const product = products[0];
+      choose(product.product_name, product.ingredient_id, product.product_id);
+    } else {
+      setSelectionError('Choisis un produit dans les résultats pour confirmer son magasin et son format.');
+    }
+  }
+  return <View style={{ gap: 8 }} onStartShouldSetResponderCapture={() => { setNotice(''); return false; }}>
+    <TextInput ref={input} autoFocus={autoFocus} value={query} maxLength={120} placeholder={productsOnly ? "+ Ajouter un produit…" : "+ Ajouter un item…"}
+      accessibilityLabel={productsOnly ? "Rechercher un produit en magasin" : "Rechercher ou ajouter un item"} style={s.input} editable={!disabled}
+      onFocus={() => setOpen(true)} onChangeText={value => { latestQuery.current = value; setSelectionError(''); setOpen(true); setQuery(value); setOffset(0); setProductOffset(0); setNotice(''); }}
+      returnKeyType="done" submitBehavior="submit"
+      accessibilityHint={productsOnly ? "Entrée ajoute un résultat unique. Sinon, touche le produit voulu pour confirmer le magasin et le format." : "Entrée ajoute un item libre. Tu peux aussi toucher un ingrédient."}
+      onSubmitEditing={submit} />
+    {!!selectionError && <Text accessibilityRole="alert" style={s.requiredItem}>{selectionError}</Text>}
+    {!!notice && <Pressable accessibilityRole="button" accessibilityLabel="Fermer la confirmation" onPress={() => setNotice('')}
+      style={{ padding: 12, backgroundColor: recipeColors.green, borderRadius: 12 }}>
+      <Text accessibilityLiveRegion="polite" style={[s.body, { color: 'white' }]}>{notice}</Text>
+    </Pressable>}
+    {searching && <View style={[s.notice, { gap: 8 }]}>
+      {visibleRecents.length > 0 && <>
         <Text accessibilityRole="header" style={s.sectionTitle}>Récents</Text>
         {visibleRecents.map(item => <Pressable key={`${item.product_id ?? item.ingredient_id}:${item.name}`} accessibilityRole="button" disabled={disabled}
           accessibilityLabel={`Ajouter ${item.name} depuis les récents`} style={suggestionStyle}
           onPress={() => choose(item.name, item.ingredient_id, item.product_id)}><Text style={s.body}>{item.name}</Text></Pressable>)}
       </>}
-      <Text accessibilityRole="header" style={s.sectionTitle}>{productsOnly ? 'Produits en magasin' : term ? 'Articles / ingrédients' : 'Suggestions'}</Text>
-      {loading && <ActivityIndicator accessibilityLabel="Recherche d’articles" color={recipeColors.green} />}
+      <Text accessibilityRole="header" style={s.sectionTitle}>{productsOnly ? 'Produits en magasin' : term ? 'Items / ingrédients' : 'Suggestions'}</Text>
+      {loading && <ActivityIndicator accessibilityLabel="Recherche d’items" color={recipeColors.green} />}
       {!!error && <><Text accessibilityRole="alert" style={s.requiredItem}>{error}</Text>
         <RecipeButton title="Réessayer les suggestions" variant="neutral" onPress={() => setRetry(n => n + 1)} /></>}
-      {!productsOnly && !loading && !error && !suggestions.length && <Text style={s.note}>Aucun ingrédient trouvé. Valide avec Entrée ou Terminé pour ajouter ton texte librement.</Text>}
+      {!productsOnly && !loading && !error && !suggestions.length && <Text style={s.note}>Aucun ingrédient trouvé. Valide avec Entrée pour ajouter ton texte librement.</Text>}
       {!productsOnly && suggestions.map(ingredient => <Pressable key={ingredient.id} accessibilityRole="button" disabled={disabled}
-        accessibilityLabel={`Ajouter l’article ${ingredient.name}, sans choisir de produit`} onPress={() => choose(ingredient.name, ingredient.id)}
+        accessibilityLabel={`Ajouter l’item ${ingredient.name}, sans choisir de produit`} onPress={() => choose(ingredient.name, ingredient.id)}
         style={suggestionStyle}>
         <Text style={s.body}>{ingredient.name}</Text>
       </Pressable>)}

@@ -20,7 +20,7 @@ from .models import (
     ShoppingListExclusion, ShoppingListItem, ShoppingListQuantity,
     ShoppingListTemplate, ShoppingResourceCommand,
 )
-from .schemas import ShoppingCommand, ShoppingContributionRead, ShoppingListRead, ShoppingWarning
+from .schemas import ShoppingCommand, ShoppingContributionRead, ShoppingListRead, ShoppingListDeleted, ShoppingWarning
 from .reuse_schemas import (
     ShoppingDuplicateWrite, ShoppingExclusionRead, ShoppingExclusionWrite,
     ShoppingTemplateCreate, ShoppingTemplateInstantiate,
@@ -56,6 +56,20 @@ def _resource_mutate(db, user, key, operation, body, model, action):
     except Exception:
         db.rollback()
         raise
+
+
+def delete_list(db: Session, list_id: UUID, user: CurrentUser,
+                body: ShoppingCommand, key: UUID) -> ShoppingListDeleted:
+    def remove():
+        current = service._owned_list(db, list_id, user, lock=True)
+        if current['revision'] != body.expected_revision:
+            raise ShoppingListError(409, 'LIST_REVISION_CONFLICT', 'La liste a changé. Relis les modifications.',
+                                    list_id=list_id, expected_revision=body.expected_revision,
+                                    current_revision=current['revision'])
+        db.execute(delete(ShoppingList).where(ShoppingList.id == list_id, ShoppingList.owner_id == user.id))
+        return ShoppingListDeleted(id=list_id, revision=current['revision'])
+    # Ce registre n'est pas supprimé avec la liste : une réponse perdue reste rejouable.
+    return _resource_mutate(db, user, key, 'delete_list:' + str(list_id), body, ShoppingListDeleted, remove)
 
 
 def _article_templates(db, resources):

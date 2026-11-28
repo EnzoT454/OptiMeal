@@ -5,7 +5,7 @@ from .schemas import (
     ShoppingDraftPricingWrite, ShoppingDraftPricingRead, ShoppingRecalculatePricesWrite,
     ShoppingCommandHeaders, ShoppingConflictResponse, ShoppingFromCalendar,
     ShoppingItemAdd, ShoppingItemUpdate, ShoppingListCreate, ShoppingListRead,
-    ShoppingListUpdate, ShoppingManualPurchaseWrite, ShoppingPossessionWrite,
+    ShoppingListUpdate, ShoppingListDeleted, ShoppingManualPurchaseWrite, ShoppingPossessionWrite,
     ShoppingComparisonRead, ShoppingApplyComparison, ShoppingChoiceWrite, ShoppingProductPurchaseWrite, ShoppingCompleteWrite,
 )
 
@@ -17,6 +17,7 @@ from .reuse_schemas import (
 )
 
 MODELS = {
+    'shopping-list-deleted-detail': Detail[ShoppingListDeleted],
     'shopping-list-recalculate-prices': ShoppingRecalculatePricesWrite,
     'shopping-draft-pricing-write': ShoppingDraftPricingWrite,
     'shopping-draft-pricing-detail': Detail[ShoppingDraftPricingRead],
@@ -144,6 +145,7 @@ def examples() -> dict:
         'shopping-list-create': {'name': 'Mes courses', 'activate': True, 'items': [{'name': 'Riz', 'ingredient_id': 'ing_riz_basmati_blanc', 'quantity': {'amount': '500', 'unit': 'g'}}]},
         'shopping-list-command-headers': {'idempotency_key': '00000000-0000-4000-8000-000000000009'},
         'shopping-list-command': {'expected_revision': 4},
+        'shopping-list-deleted-detail': {'item': {'id': list_id, 'revision': 4, 'deleted': True}, 'meta': meta},
         'shopping-list-update': {'expected_revision': 4, 'name': 'Courses du dimanche'},
         'shopping-list-item-add': {'expected_revision': 4, 'ingredient_id': 'ing_riz_basmati_blanc',
                                    'name': 'Riz', 'quantity': {'amount': '500', 'unit': 'g'}},
@@ -167,7 +169,7 @@ def examples() -> dict:
             'message': 'La liste a changé. Relis les modifications.', 'list_id': list_id,
             'expected_revision': 3, 'current_revision': 4}},
     }
-    responses = {'shopping-draft-pricing-detail', 'shopping-list-pin-detail', 'shopping-list-comparison-detail', 'shopping-list-calendar-preview-detail', 'shopping-list-detail',
+    responses = {'shopping-list-deleted-detail', 'shopping-draft-pricing-detail', 'shopping-list-pin-detail', 'shopping-list-comparison-detail', 'shopping-list-calendar-preview-detail', 'shopping-list-detail',
                  'shopping-lists-page', 'shopping-list-conflict'}
     responses.update({'shopping-template-detail', 'shopping-templates-page', 'shopping-exclusion-detail',
                       'shopping-exclusions-page'})

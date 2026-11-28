@@ -59,6 +59,39 @@ def test_manual_routes_revision_replay_and_account_isolation(accounts):
     assert command(client, path + '/items', {'expected_revision': 3, 'name': 'Vol'}).status_code == 404
 
 
+def test_delete_list_is_private_revisioned_replayable_and_keeps_templates(accounts):
+    client, app = accounts
+    login(app, ALICE)
+    created = command(client, body={'name': 'Courses', 'activate': True, 'kind': 'articles',
+                                   'items': [{'name': 'Pain'}]}).json()['item']
+    path = ROOT + '/' + created['id']
+    item_id = created['items'][0]['id']
+    bought = command(client, path + '/items/' + item_id + '/manual-purchase',
+        {'expected_revision': 1, 'purchased': True, 'coverage': {'confirms_unquantified': True}}, method='put')
+    assert bought.status_code == 200, bought.text
+    saved = command(client, '/api/v1/shopping-list-templates',
+        {'source_list_id': created['id'], 'source_revision': 2, 'name': 'Favoris'}).json()['item']
+    key = str(uuid4())
+    def remove(revision=2):
+        return client.request('DELETE', path, json={'expected_revision': revision},
+                              headers={'Idempotency-Key': key})
+    login(app, BOB)
+    assert remove().status_code == 404
+    login(app, ALICE)
+    assert remove(1).status_code == 409
+    assert client.get(path).status_code == 200
+    response = remove()
+    assert response.status_code == 200, response.text
+    assert response.json()['item'] == {'id': created['id'], 'revision': 2, 'deleted': True}
+    assert remove().json() == response.json()
+    assert remove(1).status_code == 409
+    assert client.get(path).status_code == 404
+    assert client.get(ROOT).json()['total'] == 0
+    assert client.get('/api/v1/shopping-list-templates/' + saved['id']).status_code == 200
+    login(app, BOB)
+    assert remove().status_code == 404
+
+
 @pytest.fixture
 def http(database):
     app = create_app(settings=Settings())

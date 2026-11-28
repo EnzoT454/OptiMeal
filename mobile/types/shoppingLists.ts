@@ -93,6 +93,7 @@ export interface ShoppingPage<T> {
 // Utilisé par le contrôle des exemples exportés ; aucun fetch implicite.
 export interface ShoppingPin { list_id: string | null; }
 export interface ShoppingContractExamples {
+  'shopping-list-deleted-detail': ShoppingDetail<ShoppingListDeleted>;
   'shopping-list-pin-write': ShoppingPin;
   'shopping-list-pin-detail': ShoppingDetail<ShoppingPin>;
   'shopping-list-duplicate-write': ShoppingDuplicateWrite;
@@ -218,3 +219,4 @@ export interface ShoppingRecalculatePricesWrite extends ShoppingCommand {
   expected_fingerprint?: string | null; accept_partial?: boolean;
   scenario?: ShoppingScenarioName | null; choices?: { item_id: string; product_id: string | null }[];
 }
+export interface ShoppingListDeleted { id: string; revision: number; deleted: true; }

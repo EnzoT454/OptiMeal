@@ -16,7 +16,7 @@ export default function CreateListScreen(props: NativeStackScreenProps<ListStack
     if (kind) return <InstantListCreation kind={kind} onCreated={id => props.navigation.replace('ShoppingDetail', { id })} />;
     return <RecipeScreen avecEntete>
       <RecipeTitle>Quelle liste souhaites-tu créer ?</RecipeTitle>
-      <View style={s.notice}><RecipeButton title="Liste d’articles" onPress={() => setKind('articles')} />
+      <View style={s.notice}><RecipeButton title="Liste items" onPress={() => setKind('articles')} />
         <Text style={s.body}>Note tes besoins librement et coche tes achats, sans prix ni magasin.</Text></View>
       <View style={s.notice}><RecipeButton title="Liste de produits" onPress={() => setKind('products')} />
         <Text style={s.body}>Choisis des produits en magasin pour suivre leur prix et le total estimé.</Text></View>
@@ -99,7 +99,7 @@ function CalendarListCreation({ navigation, route }: NativeStackScreenProps<List
         {!!preview.excluded_meals.length && <RecipeButton title={partial ? '✓ Repas indisponibles exclus' : 'Confirmer les repas indisponibles exclus'}
           variant="neutral" disabled={locked} accessibilityState={{ selected: partial }} onPress={() => setPartial(!partial)} />}
         {!!preview.excluded_ingredient_ids.length && <Text style={s.note}>{preview.excluded_ingredient_ids.length} ingrédient(s) exclus selon tes préférences.</Text>}
-        {!selected.length && <Text style={s.body}>Aucun ingrédient retenu. Tu peux créer une liste vide et y ajouter tes articles.</Text>}
+        {!selected.length && <Text style={s.body}>Aucun ingrédient retenu. Tu peux créer une liste vide et y ajouter tes items.</Text>}
         <RecipeButton title="Créer la liste" disabled={locked || !valid} onPress={() => void save()} />
       </>}
       <RecipeButton title="Créer plutôt une liste vide" variant="neutral" disabled={locked} onPress={() => navigation.replace('CreateList', { kind: 'articles' })} />

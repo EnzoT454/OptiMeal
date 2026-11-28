@@ -27,6 +27,12 @@ ListKind = Literal['articles', 'products']
 ListStatus = Literal['draft', 'active', 'completed', 'archived']
 
 
+class ShoppingListDeleted(ContractModel):
+    id: UUID
+    revision: Revision
+    deleted: Literal[True] = True
+
+
 class ShoppingQuantity(ContractModel):
     amount: Quantity
     unit: InputUnit

@@ -51,7 +51,7 @@ export default function ListExclusionAction({ ingredientId, name, disabled, onEx
     }} />}
     {command.pending && <RecipeButton title="Reprendre la préférence" variant="neutral" disabled={command.busy} onPress={() => void exclude()} />}
     {!!command.error && <Text accessibilityRole="alert" style={s.requiredItem}>{command.error}</Text>}
-    {saved && onExcluded && <RecipeButton title={`Retirer ${itemLabel === 'article' ? 'l’article' : 'le produit'} exclu de cette liste`} variant="neutral" disabled={disabled || removing} onPress={() => void removeExcluded()} />}
+    {saved && onExcluded && <RecipeButton title={`Retirer ${itemLabel === 'article' ? 'l’item' : 'le produit'} exclu de cette liste`} variant="neutral" disabled={disabled || removing} onPress={() => void removeExcluded()} />}
     {saved && <Text style={s.note}>{onExcluded ? 'Préférence enregistrée. Si le retrait a échoué, réessaie de retirer ce produit.' : 'Préférence enregistrée. Cet article reste dans ta liste.'}</Text>}
   </View>;
 }
