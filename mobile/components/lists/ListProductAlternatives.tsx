@@ -50,7 +50,7 @@ export default function ListProductAlternatives({ list, itemId, disabled, onComm
     {loading && <ActivityIndicator color={recipeColors.green} accessibilityLabel="Chargement des produits" />}
     {!!error && <Text accessibilityRole="alert" style={s.requiredItem}>{error}</Text>}
     {!!error && <RecipeButton title="Réessayer" variant="neutral" disabled={loading || disabled} onPress={() => void load()} />}
-    {!loading && !error && !products.length && <Text style={s.note}>{otherStoresOnly ? 'Aucun produit équivalent disponible dans un autre magasin.' : 'Aucun achat supplémentaire chiffré pour cet article.'}</Text>}
+    {!loading && !error && !products.length && <Text style={s.note}>{otherStoresOnly ? 'Aucun produit équivalent disponible dans un autre magasin.' : 'Aucun achat supplémentaire chiffré pour cet item.'}</Text>}
     {products.map(product => <View key={product.product_id}>
       <RecipeButton title={`${storeLabel(product.retailer)} · ${product.name}${product.amount !== null ? ` · ${product.amount.replace('.', ',')} $` : ''}`}
         variant="neutral" disabled={disabled || loading || saving || product.amount === null || !product.units} onPress={() => {

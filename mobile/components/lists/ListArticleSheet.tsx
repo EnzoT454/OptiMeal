@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RecipeButton, RecipeField, recipeColors as c, recipeStyles as s } from '../recipes';
 import { dateLabel, listCommand, listsPath, quantityLabel, recalculatePricesCommand } from '../../services/shoppingLists';
@@ -18,6 +18,7 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
   onCommand: (command: ListCommand) => Promise<boolean>;
 }) {
   const kind = shoppingListKind(list);
+  const manual = list.source === 'manual';
   const [mode, setMode] = useState<'owned' | 'purchase' | 'need' | 'rename' | 'quantity' | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -25,6 +26,7 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
   const [newUnit, setNewUnit] = useState<RecipeUnit | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [productAction, setProductAction] = useState<'owned' | 'remove' | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [itemName, setItemName] = useState(item.name);
   const [exclusionOuverte, setExclusionOuverte] = useState(false); // « Ne plus suggérer » en cours de confirmation
@@ -53,9 +55,13 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
       { expected_revision: list.revision, ...intent }, 'PUT'))) { setMode(null); setError(''); }
   }
   async function removeProduct() {
-    const saved = await onCommand(listCommand(path, { expected_revision: list.revision, removed: true, ...(kind === 'products' ? { refresh_prices: true } : {}) }, 'PATCH'));
-    if (saved) onClose();
-    return saved;
+    if (removing) return false;
+    setRemoving(true);
+    try {
+      const saved = await onCommand(listCommand(path, { expected_revision: list.revision, removed: true, ...(kind === 'products' ? { refresh_prices: true } : {}) }, 'PATCH'));
+      if (saved) onClose();
+      return saved;
+    } finally { setRemoving(false); }
   }
   const selectedProductId = list.choices.find(choice => choice.item_id === item.id)?.product_id;
   const hasProductQuantity = kind === 'products' && (!!selectedProductId || rows.some(row => row.comparisonId === list.assignment?.comparison_id));
@@ -82,6 +88,25 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
       : { quantity: { amount, unit: newUnit }, ...(kind === 'products' ? { refresh_prices: true } : {}) };
     if (await onCommand(listCommand(path, { expected_revision: list.revision, ...changes }, 'PATCH'))) { setMode(null); setError(''); }
   }
+  if (productAction === 'remove') return <Modal visible transparent animationType="fade"
+    onRequestClose={() => { if (!removing) setProductAction(null); }}>
+    <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#0007' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Annuler le retrait" disabled={removing}
+        onPress={() => setProductAction(null)} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />
+      <SafeAreaView accessibilityViewIsModal edges={['top', 'bottom', 'left', 'right']}
+        onAccessibilityEscape={() => { if (!removing) setProductAction(null); }}
+        style={{ maxHeight: '85%', borderRadius: 22, backgroundColor: c.background }}>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+          <Text accessibilityRole="header" style={s.sectionTitle}>{kind === 'products' ? 'Retirer ce produit ?' : 'Retirer cet item ?'}</Text>
+          <Text style={s.body}>« {kind === 'products' ? productName : item.name} » sera retiré de cette liste. Tu pourras le restaurer depuis les éléments retirés. Les achats enregistrés seront conservés.</Text>
+          {!!commandError && <Text accessibilityRole="alert" style={s.requiredItem}>{commandError} Ferme la fiche pour réessayer ou reprendre l’enregistrement.</Text>}
+          {removing && <Text accessibilityLiveRegion="polite" style={s.note}>Enregistrement…</Text>}
+          <RecipeButton title="Confirmer le retrait" style={{ backgroundColor: c.warning }} disabled={locked || removing} onPress={() => void removeProduct()} />
+          <RecipeButton title={commandError ? 'Fermer' : 'Annuler'} variant="neutral" disabled={removing} onPress={() => { if (commandError) onClose(); else setProductAction(null); }} />
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  </Modal>;
   if (kind !== 'mixed') return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
     <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0007' }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Fermer la fiche" onPress={onClose} style={{ minHeight: 24, flex: 1 }} />
@@ -91,12 +116,12 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
           {!!commandError && <Text accessibilityRole="alert" style={s.requiredItem}>{commandError}</Text>}
           {!!error && <Text accessibilityRole="alert" style={s.requiredItem}>{error}</Text>}
           {editable && (productAction ? <View style={s.notice}>
-            <Text accessibilityRole="header" style={s.sectionTitle}>{productAction === 'owned' ? 'Vous en avez déjà ?' : kind === 'products' ? 'Retirer ce produit ?' : 'Retirer cet article ?'}</Text>
+            <Text accessibilityRole="header" style={s.sectionTitle}>Vous en avez déjà ?</Text>
             <Text style={s.body}>Cet élément sera retiré de cette liste. Les achats déjà enregistrés seront conservés.</Text>
             <RecipeButton title="Confirmer le retrait" disabled={locked} onPress={() => void removeProduct()} />
             <RecipeButton title="Annuler" variant="neutral" disabled={locked} onPress={() => setProductAction(null)} />
           </View> : mode === 'rename' ? <View style={s.notice}>
-            <RecipeField label="Nom de l’article" value={itemName} onChangeText={setItemName} editable={!locked} maxLength={120} autoFocus />
+            <RecipeField label="Nom de l’item" value={itemName} onChangeText={setItemName} editable={!locked} maxLength={120} autoFocus />
             <RecipeButton title="Enregistrer le nom" disabled={locked || !itemName.trim()} onPress={() => {
               void onCommand(listCommand(path, { expected_revision: list.revision, name: itemName.trim() }, 'PATCH')).then(saved => { if (saved) setMode(null); });
             }} />
@@ -114,10 +139,10 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
               {choosing && <ListProductAlternatives list={list} disabled={locked} onCommand={onCommand} itemId={item.id} otherStoresOnly onClose={onClose} />}
             </> : <RecipeButton title="Modifier le nom" variant="neutral" disabled={locked} onPress={() => { setItemName(item.name); setMode('rename'); setError(''); }} />)}
             {!exclusionOuverte && <RecipeButton title="Définir la quantité" variant="neutral" disabled={locked} onPress={defineQuantity} />}
-            {!exclusionOuverte && <RecipeButton title="J’en ai déjà" variant="neutral" disabled={locked} onPress={() => setProductAction('owned')} />}
-            {item.ingredient_id ? <ListExclusionAction ingredientId={item.ingredient_id} name={kind === 'products' ? productName : item.name} disabled={locked} onExcluded={removeProduct} itemLabel={kind === 'products' ? 'produit' : 'article'} onConfirmingChange={setExclusionOuverte} />
-              : <RecipeButton title="Ne plus suggérer" variant="neutral" disabled onPress={() => {}} />}
-            {!exclusionOuverte && <RecipeButton title="Retirer de la liste" variant="neutral" disabled={locked} onPress={() => setProductAction('remove')} />}
+            {!manual && !exclusionOuverte && <RecipeButton title="J’en ai déjà" variant="neutral" disabled={locked} onPress={() => setProductAction('owned')} />}
+            {!manual && (item.ingredient_id ? <ListExclusionAction ingredientId={item.ingredient_id} name={kind === 'products' ? productName : item.name} disabled={locked} onExcluded={removeProduct} itemLabel={kind === 'products' ? 'produit' : 'article'} onConfirmingChange={setExclusionOuverte} />
+              : <RecipeButton title="Ne plus suggérer" variant="neutral" disabled onPress={() => {}} />)}
+            {!exclusionOuverte && <RecipeButton title="Retirer de la liste" variant="neutral" textStyle={{ color: c.warning }} disabled={locked} onPress={() => setProductAction('remove')} />}
           </>)}
         </ScrollView>
       </SafeAreaView>
@@ -143,8 +168,8 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
           {editable && <>
             <RecipeButton title="Modifier le besoin" variant="neutral" disabled={locked} onPress={() => begin('need')} />
             {mode === 'need' && <View style={s.notice}>
-              <RecipeField label="Nom de l’article" value={itemName} onChangeText={setItemName} editable={!locked} maxLength={120} />
-              <RecipeButton title="Enregistrer le nom de l’article" disabled={locked || !itemName.trim()} onPress={() => void onCommand(listCommand(path, { expected_revision: list.revision, name: itemName.trim() }, 'PATCH'))} />
+              <RecipeField label="Nom de l’item" value={itemName} onChangeText={setItemName} editable={!locked} maxLength={120} />
+              <RecipeButton title="Enregistrer le nom de l’item" disabled={locked || !itemName.trim()} onPress={() => void onCommand(listCommand(path, { expected_revision: list.revision, name: itemName.trim() }, 'PATCH'))} />
               <Text style={s.note}>Les quantités déjà achetées sont conservées. Une augmentation fait apparaître le complément ; recalcule ensuite les prix depuis la liste.</Text>
               {!item.required.length && <>
                 <RecipeField label="Besoin total" value={newAmount} onChangeText={setNewAmount} keyboardType="decimal-pad" editable={!locked} />
@@ -170,7 +195,7 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
             <RecipeButton title="Options avancées" variant="neutral" accessibilityState={{ expanded: advanced }} onPress={() => setAdvanced(!advanced)} />
             {advanced && <View style={{ gap: 12 }}>
           {rows.map(row => <ProductPurchase key={`${row.comparisonId}:${row.line.sale.product_id}:${row.purchasedUnits}`} list={list} row={row} detailed disabled={purchaseLocked} onCommand={onCommand} />)}
-            <RecipeButton title="J’en ai déjà" variant="neutral" disabled={locked} onPress={() => begin('owned')} />
+            {!manual && <RecipeButton title="J’en ai déjà" variant="neutral" disabled={locked} onPress={() => begin('owned')} />}
             {(item.owned.length > 0 || item.owned_unquantified_need_revision !== null) && <RecipeButton title="Annuler la possession" variant="neutral" disabled={locked} onPress={() => void coverage('owned', true)} />}
             {(!rows.some(r => r.comparisonId === list.assignment?.comparison_id) || list.assignment?.stale) && <RecipeButton title="Déclarer un achat sans prix" variant="neutral" disabled={locked} onPress={() => begin('purchase')} />}
             {bought?.purchased && <RecipeButton title="Annuler l’achat déclaré sans prix" variant="neutral" disabled={locked} onPress={() => void coverage('purchase', true)} />}
@@ -182,13 +207,9 @@ export default function ListArticleSheet({ list, item, disabled, onClose, onComm
               <RecipeButton title={item.required.length ? 'Enregistrer la quantité déclarée' : 'Confirmer pour ce besoin sans quantité'} disabled={locked} onPress={() => void coverage(mode)} />
               {mode === 'owned' && item.required.length > 0 && <RecipeButton title="J’ai la totalité du besoin" variant="neutral" disabled={locked} onPress={() => void coverage('owned', false, true)} />}
             </View>}
-            {item.ingredient_id && <ListExclusionAction ingredientId={item.ingredient_id} name={item.name} disabled={locked} />}
+            {!manual && item.ingredient_id && <ListExclusionAction ingredientId={item.ingredient_id} name={item.name} disabled={locked} />}
             </View>}
-            <RecipeButton title="Retirer de la liste" variant="neutral" disabled={locked} onPress={() => Alert.alert('Retirer cet article ?', 'Il restera restaurable dans cette liste.', [
-              { text: 'Annuler', style: 'cancel' }, { text: 'Retirer', onPress: async () => {
-                if (await onCommand(listCommand(path, { expected_revision: list.revision, removed: true }, 'PATCH'))) onClose();
-              } },
-            ])} />
+            <RecipeButton title="Retirer de la liste" variant="neutral" textStyle={{ color: c.warning }} disabled={locked} onPress={() => setProductAction('remove')} />
           </>}
         </ScrollView>
       </SafeAreaView>

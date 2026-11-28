@@ -1,6 +1,6 @@
 # Fonctionnement détaillé de l’onglet Liste
 
-Ce document décrit le fonctionnement présent dans le code au **20 novembre 2026**, après la refonte de Liste et l’intégration des changements de `main`. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
+Ce document décrit le fonctionnement présent dans le code au **28 novembre 2026**, après la refonte de Liste et l’intégration des changements de `main`. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
 
 Les exemples de prix sont des données d’explication, pas des prix actuels en magasin. La lecture du code ne remplace pas une validation visuelle et fonctionnelle sur iOS et Android.
 
@@ -19,7 +19,7 @@ Les exemples de prix sont des données d’explication, pas des prix actuels en 
 11. [Achats, possession et quantités partielles](#11-achats-possession-et-quantités-partielles)
 12. [Actualisation et changement de produit](#12-actualisation-et-changement-de-produit)
 13. [Menu de la liste et modification des articles](#13-menu-de-la-liste-et-modification-des-articles)
-14. [Fin des courses et listes terminées](#14-fin-des-courses-et-listes-terminées)
+14. [Supprimer une liste de courses](#14-supprimer-une-liste-de-courses)
 15. [Listes sauvegardées](#15-listes-sauvegardées)
 16. [Ingrédients non suggérés](#16-ingrédients-non-suggérés)
 17. [Accès depuis Accueil et Calendrier](#17-accès-depuis-accueil-et-calendrier)
@@ -66,43 +66,43 @@ Le contrôle se fait à la prise de focus du navigateur. Il n’existe pas de v�
 
 ```text
 Listes
-├── + circulaire en haut à droite → Liste d’articles ou Liste de produits
+├── + circulaire en haut à droite → Liste items ou Liste de produits
 ├── Listes récentes → cinq dernières listes → Voir tout si plus de cinq
-└── Mes listes → listes sauvegardées → détail → Utiliser cette liste
+└── Listes favorites → listes sauvegardées → détail → Utiliser cette liste
 
-Détail d’une liste d’articles
-├── + Ajouter un article… → ingrédient ou texte libre sans prix
+Détail d’une liste items
+├── + Ajouter un item… → ingrédient ou texte libre sans prix
 ├── Case → achat / annulation
-└── … → renommer, enregistrer dans Mes listes, terminer/rouvrir, fiches des éléments
+└── … → renommer, enregistrer dans Listes favorites, supprimer, fiches des éléments
 
 Détail d’une liste de produits
 ├── + Ajouter un produit… → recherche → toucher un produit réel
-├── Terminé → ferme les suggestions et rend Actualiser les prix disponible
-├── Actualiser les prix → recalcule les produits choisis au jour courant
+├── Entrée ou sélection → ajoute, ferme les suggestions et affiche une confirmation brève
+├── … → Actualiser les prix → recalcule les produits choisis au jour courant
 └── Fiche → quantités, produit alternatif, achats partiels et possession
 
 Calendrier / Accueil avec semaine planifiée
 └── Créer une liste de produits → scénario sélectionné → fiche dans Listes
 ```
 
-Les cinq onglets sont conservés. La navigation native garde ses retours. Le détail affiche le nom réel de la liste ; son titre de navigation reste Ma liste. Une liste terminée doit être rouverte avant modification.
+Les cinq onglets sont conservés. La navigation native garde ses retours. Le détail affiche le nom réel de la liste ; son titre de navigation reste Ma liste. Les anciennes listes terminées restent consultables ; leur réouverture appartient aux routes historiques de l’API.
 
 ## 3. Page principale
 
-Le titre est **Listes**. Un bouton **+ dans un cercle de 48 × 48**, en haut à droite du titre, ouvre le choix du type. Son nom accessible est Créer une liste. Le sélecteur reprend le style de Recettes : **Listes récentes** et **Mes listes**.
+Le titre est **Listes**. Un bouton **+ dans un cercle de 48 × 48**, en haut à droite du titre, ouvre le choix du type. Son nom accessible est Créer une liste. Le sélecteur reprend le style de Recettes : **Listes récentes** et **Listes favorites**.
 
 | Section | Contenu et actions |
 | --- | --- |
 | Listes récentes | Les cinq dernières copies de courses actives ou brouillons, par modification décroissante. Au-delà de cinq, **Voir tout** en bas à gauche ouvre Toutes les listes, avec pagination |
-| Mes listes | **Il s’agit de vos listes sauvegardées.**, puis les tuiles nom/icône/type ; toucher ouvre la source réutilisable |
+| Listes favorites | **Il s’agit de vos listes sauvegardées.**, puis les tuiles nom/icône/type ; toucher ouvre la source réutilisable |
 
-La section Historique est retirée. Les listes terminées/archivées sont exclues des récentes et de Toutes les listes. Les achats et ressources serveur restent conservés pour la compatibilité et la reprise des commandes ; les sauvegardes de Mes listes restent indépendantes. Les écrans distinguent chargement, erreur avec Réessayer et absence de contenu. Voir tout n’apparaît pas si le serveur annonce cinq listes ou moins.
+La section Historique est retirée. Les listes terminées/archivées sont exclues des récentes et de Toutes les listes. Les anciennes ressources restent conservées pour la compatibilité ; une suppression confirmée retire la liste de courses et ses achats. Le résultat de suppression reste disponible pour la reprise des commandes ; les sauvegardes de Listes favorites restent indépendantes. Les écrans distinguent chargement, erreur avec Réessayer et absence de contenu. Voir tout n’apparaît pas si le serveur annonce cinq listes ou moins.
 
-Une ligne récente montre le nom, le compteur **à acheter** et, pour les produits, le nombre de **magasins**, chacun avec une icône. Le nombre total d’articles/produits reste retiré de cet aperçu. Les magasins sont dédupliqués par enseigne/succursale à partir des références choisies et achats conservés, sans compter les propositions périmées non retenues.
+Une ligne récente de liste items montre le nom et son icône. Pour une liste de produits, elle ajoute le compteur **à acheter** et le nombre de **magasins**, chacun avec une icône. Le nombre total d’articles/produits reste retiré de cet aperçu. Les magasins sont dédupliqués par enseigne/succursale à partir des références choisies et achats conservés, sans compter les propositions périmées non retenues.
 
-Les mots Articles/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. La même ligne est réutilisée sur Accueil. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
+Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. La même ligne est réutilisée sur Accueil. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
 
-Pour les produits, le montant se trouve **à droite**, sous **Total estimé** ou **Sous-total connu** quand des prix manquent. Le symbole **$** suit le montant (ex. **1,00 $**), sans icône monétaire supplémentaire ; la devise reste CAD dans le contrat et le libellé accessible la précise. Sans prix, Prix indisponible remplace le montant. Une liste d’articles n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
+Pour les produits, le montant se trouve **à droite**, sous **Total estimé** ou **Sous-total connu** quand des prix manquent. Le symbole **$** suit le montant (ex. **1,00 $**), sans icône monétaire supplémentaire ; la devise reste CAD dans le contrat et le libellé accessible la précise. Sans prix, Prix indisponible remplace le montant. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
 
 Aucune date de courses ni mention En retard n’est affichée. L’utilisateur ne choisit pas un jour obligatoire pour faire les courses. Le champ serveur `purchase_date` subsiste comme date technique de calcul des prix et de compatibilité ; ce n’est plus une consigne dans l’interface.
 
@@ -112,30 +112,32 @@ Aucune date de courses ni mention En retard n’est affichée. L’utilisateur n
 
 Le **+** propose deux options, chacune avec une courte explication :
 
-- **Liste d’articles** : noter ses besoins et cocher ses achats, sans prix ni magasin.
+- **Liste items** : noter ses besoins et cocher ses achats, sans prix ni magasin.
 - **Liste de produits** : choisir des références commerciales en magasin et suivre leur prix/total estimé.
 
-Après sélection, la liste vide est réellement enregistrée puis ouverte. Les noms par défaut sont Mes courses et Mes produits. Aucun article, prix ou date saisi n’est obligatoire. Le nom reste modifiable dans le menu. En cas d’échec, Réessayer conserve le parcours ; une réponse incertaine se reprend avec la même clé idempotente.
+Après sélection, la liste vide est réellement enregistrée puis ouverte. Le nom par défaut des nouvelles listes est Liste, pour les items comme pour les produits. Les noms déjà enregistrés restent conservés. Aucun article, prix ou date saisi n’est obligatoire. Le nom reste modifiable dans le menu. En cas d’échec, Réessayer conserve le parcours ; une réponse incertaine se reprend avec la même clé idempotente.
 
-Le type des nouvelles listes est **persisté et immuable** (`kind: articles|products`). Le backend refuse atomiquement un produit dans une liste d’articles ou un besoin sans produit explicite dans une liste de produits (`LIST_KIND_CONFLICT`). Les listes et sauvegardes anciennes restent en base, sans réécriture des achats ni des statuts. Une ancienne liste mixte est identifiée comme telle et n’accepte plus de nouveaux ajouts dans le mobile ; ses données restent consultables et ses achats modifiables.
+Le type des nouvelles listes est **persisté et immuable** (`kind: articles|products`). Le backend refuse atomiquement un produit dans une liste items ou un besoin sans produit explicite dans une liste de produits (`LIST_KIND_CONFLICT`). Les listes et sauvegardes anciennes restent en base, sans réécriture des achats ni des statuts. Une ancienne liste mixte est identifiée comme telle et n’accepte plus de nouveaux ajouts dans le mobile ; ses données restent consultables et ses achats modifiables.
 
 ### Ajouter des articles
 
-La barre **+ Ajouter un article…** affiche les ingrédients correspondants ; aucun résultat commercial n’est proposé. Toucher un ingrédient l’ajoute sans choisir de produit, magasin ou prix. Sans sélection, **Entrée** ou **Terminé** ajoute le texte libre avec `ingredient_id: null`. Aucun ajout ne se déclenche sur une simple frappe ou perte de focus.
+La barre **+ Ajouter un item…** affiche les ingrédients correspondants ; aucun résultat commercial n’est proposé. Toucher un ingrédient l’ajoute sans choisir de produit, magasin ou prix. Sans sélection, **Entrée** ajoute le texte libre avec `ingredient_id: null`. Aucun ajout ne se déclenche sur une simple frappe ou perte de focus.
 
-Champ vide : Récents puis Suggestions déterministes, sans statistiques inventées. Les récents sont privés par compte et affichent au maximum trois articles récents, sous forme de lignes comme les suggestions. Les produits ont leurs propres récents, limités à trois et conservant leur product_id, sans prix mis en cache. Les quantités se précisent ensuite dans la fiche. Aucun prix ni comparateur n’est proposé dans une nouvelle liste d’articles.
+Les récents et suggestions apparaissent seulement lorsque le champ d’ajout est actif et contient du texte. Les récents sont filtrés selon la saisie ; aucun panneau n’est présenté à l’ouverture de la liste ou pour un champ vide. Les récents sont privés par compte et affichent au maximum trois articles récents, sous forme de lignes comme les suggestions. Les produits ont leurs propres récents, limités à trois et conservant leur product_id, sans prix mis en cache. Les quantités se précisent ensuite dans la fiche. Aucun prix ni comparateur n’est proposé dans une nouvelle liste items.
 
 ### Ajouter des produits et actualiser
 
 La barre **+ Ajouter un produit…** affiche uniquement des produits commerciaux. Toucher une ligne choisit son identité stable et son magasin. Le nom, le format, la photo disponible, le prix applicable et ses conditions restent affichés. Aucune saisie libre ou suggestion générique ne peut être ajoutée dans cette liste. Si aucun produit n’est trouvé, il faut modifier sa recherche.
 
-**Terminé** ou Entrée ferme les suggestions sans créer d’article libre. **Actualiser les prix** devient disponible après fermeture des ajouts, si la liste contient au moins un produit. Pendant la saisie, le bouton est désactivé avec une explication. L’action envoie `refresh_date: true` sur le recalcul existant : le serveur utilise le jour courant, conserve les références choisies et les instantanés des achats passés. Les prix non disponibles restent inconnus. La réponse n’est adoptée qu’après confirmation du serveur ; les erreurs et réponses incertaines conservent les mécanismes de reprise.
+Entrée ajoute un produit uniquement si la recherche courante a un seul résultat. Sinon, il faut toucher une référence pour confirmer son magasin et son format. Aucun produit ni ingrédient libre n’est déduit arbitrairement. **Actualiser les prix** devient disponible après fermeture des ajouts, si la liste contient au moins un produit. Pendant la saisie, le bouton est désactivé avec une explication. L’action envoie `refresh_date: true` sur le recalcul existant : le serveur utilise le jour courant, conserve les références choisies et les instantanés des achats passés. Les prix non disponibles restent inconnus. La réponse n’est adoptée qu’après confirmation du serveur ; les erreurs et réponses incertaines conservent les mécanismes de reprise.
 
 ### Recherche et sauvegarde
 
 Les demandes sont différées de 250 ms, bornées à trois résultats par page et annulées lorsqu’elles sont dépassées. Autres suggestions/produits remplace les trois lignes par la page suivante, sans allonger la liste ; Précédents permet de revenir. La cache locale des récents conserve jusqu’à huit entrées compatibles par compte, dont seulement trois du type courant sont affichées. Les réponses d’un ancien compte ou d’une ancienne liste sont ignorées. L’ajout produit envoie le `product_id` stable et l’ingrédient associé, jamais un prix calculé sur le téléphone.
 
-Après un ajout par suggestion ou Entrée, le champ est vidé et le focus est rétabli. **Terminé** ferme les suggestions et retire le message « … ajouté à la liste ». S’il reste du texte libre à ajouter, la fermeture intervient seulement après confirmation du serveur, sans message résiduel ; un échec conserve la saisie. Les verrous empêchent le double ajout ; un doublon volontaire demande Regrouper ou Garder séparé selon les règles du besoin. Retour Android ferme sans enregistrer le texte. Le comportement du clavier reste à essayer sur appareils.
+Après un ajout par suggestion ou Entrée, la demande est conservée localement et le champ est vidé pour permettre la saisie suivante pendant l’enregistrement serveur. Les lignes en attente indiquent En attente ou Enregistrement. Le serveur reçoit les ajouts dans l’ordre, avec la révision confirmée par la réponse précédente. Les listes favorites utilisent le même mécanisme, en conservant les items déjà confirmés.
+
+Une erreur interrompt les envois et propose **Reprendre les modifications**. Une réponse réseau incertaine est reprise avec la même clé et le même corps. Après un refus explicite, la reprise relit la ressource avant une nouvelle commande ; **Retirer l’ajout refusé** permet de poursuivre avec les suivants. Les demandes restent récupérables après fermeture, sans mise en cache de la liste complète ni reprise automatique hors connexion. Les autres mutations attendent la fin des ajouts. Le bouton Terminé est retiré. Après un ajout accepté localement, la recherche se ferme et un message « … ajouté ! » apparaît pendant deux secondes, au-dessus du résumé fixe ou des onglets. Un toucher ferme ce message sans bloquer l’action touchée ; il est annoncé aux lecteurs d’écran. Si une nouvelle saisie a déjà commencé, elle est conservée. Le comportement du clavier reste à essayer sur appareils.
 
 ## 5. Création depuis le calendrier
 
@@ -143,7 +145,7 @@ Après un ajout par suggestion ou Entrée, le champ est vidé et le focus est r�
 
 Depuis Calendrier → Épicerie, **Créer une liste de produits** enregistre le scénario sélectionné ; voir la section 17. Le formulaire historique de création d’articles reste utilisé depuis Accueil → **Créer la liste de la semaine**, avec les dates de la semaine réelle déjà renseignées. Les paragraphes ci-dessous décrivent ce formulaire.
 
-Le nom par défaut est **Courses de la semaine**. Un aperçu des besoins est chargé automatiquement au jour courant ; Voir l’aperçu ou Actualiser l’aperçu permet une nouvelle lecture explicite. Aucun champ de date des courses n’est affiché. La sauvegarde crée une liste d’articles.
+Le nom par défaut est **Courses de la semaine**. Un aperçu des besoins est chargé automatiquement au jour courant ; Voir l’aperçu ou Actualiser l’aperçu permet une nouvelle lecture explicite. Aucun champ de date des courses n’est affiché. La sauvegarde crée une liste items.
 
 ### Calcul des besoins
 
@@ -234,19 +236,29 @@ Chaque commande d’écriture possède une clé d’idempotence et, pour une res
 
 ## 9. Détail et organisation des courses
 
-Le détail affiche le nom et la barre d’ajout. La phrase « Repas du… Copie indépendante du calendrier. » a été retirée ; les dates et la provenance restent conservées dans les données. Le statut est intégré au bloc résumé ; les phrases Liste en cours et Liste de produits · prix estimés ne sont plus répétées au-dessus. Aucune date complète de courses n’est affichée. Le bloc résumé regroupe le statut, puis des icônes et compteurs pour le total Articles/Produits, À acheter, Achetés, Disponibles si nécessaire et Magasins pour les produits. Les compteurs des listes d’articles sont centrés dans le bloc. La phrase Copie indépendante d’une liste sauvegardée est retirée de l’écran ; la provenance reste conservée sur le serveur.
+Le bloc de résumé (compteurs et montant) est réservé aux listes de produits. Il reste fixe au-dessus des onglets pendant le défilement, dans une zone distincte qui ne recouvre pas les lignes de courses. Une liste items affiche son nom, les ajouts et les éléments à cocher sans ce bloc.
 
-Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé indique Total estimé ou Sous-total connu. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le total forme la troisième ligne du résumé sous les compteurs, centré avec son libellé et son montant suivi de $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
+Le détail affiche le nom et la barre d’ajout. La phrase « Repas du… Copie indépendante du calendrier. » a été retirée ; les dates et la provenance restent conservées dans les données. Le résumé ne présente plus de titre de statut Liste en cours. Aucune date complète de courses n’est affichée. Le résumé fixe est placé en bas de l’écran, juste au-dessus des onglets et hors du contenu défilant. Trois blocs compacts occupent une seule ligne : À acheter, Magasins et montant. Les indicateurs du total de produits, des achats et des lignes sans prix sont retirés. Ce bloc est absent des listes items. La phrase Copie indépendante d’une liste sauvegardée est retirée de l’écran ; la provenance reste conservée sur le serveur.
+
+Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé indique Total estimé ou Sous-total connu. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, avec son libellé et le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
 
 ### À acheter
 
-Les articles génériques sont des lignes compactes : case, nom et quantité facultative. Ils ne reçoivent aucune photo commerciale. Les produits retenus ajoutent leur référence, magasin, montant et photo si disponible. Un filtre d’enseigne existe lorsqu’il y a des produits ; Tous les magasins conserve aussi les besoins sans magasin.
+Les articles génériques sont des lignes compactes : case, nom et quantité facultative. Ils ne reçoivent aucune photo commerciale. Les produits retenus ajoutent leur référence, magasin, montant et photo si disponible. Les filtres d’enseigne occupent une seule rangée défilante horizontalement, avec le magasin sélectionné mis en évidence. Tous les magasins conserve aussi les besoins sans magasin.
 
 Les groupes de magasin et de catégorie restent disponibles. Toucher le texte ouvre la fiche ; toucher la case agit sur l’achat. Un besoin partiellement couvert reste à acheter. Les listes de produits n’affichent plus en bas les blocs répétés Ingrédient · encore quantité ; les besoins quantifiés restent conservés pour le calcul du nombre d’emballages, des prix et de la couverture. Les anciennes listes mixtes conservent leur accès au détail des compléments.
 
+### Ajout, cochage et retrait
+
+Les nouveaux ajouts apparaissent immédiatement comme lignes en cours, sans inventer de produit ni de montant. Les cases et noms barrés réagissent immédiatement au cochage pendant la sauvegarde. Les coches de plusieurs lignes peuvent rejoindre la même file, envoyée dans l’ordre avec les révisions confirmées. Seule la case concernée attend sa réponse ; un refus rétablit son état confirmé. Les montants restent ceux du serveur.
+
+**Retirer de la liste**, en rouge, ouvre une fenêtre de confirmation avec validation rouge. La ligne reste visible jusqu’à confirmation de l’enregistrement par le serveur. Annuler ne modifie rien ; une erreur conserve la ligne et permet de reprendre la demande exacte si sa réponse est incertaine. Le retrait reste restaurable et les achats sauvegardés sont conservés.
+
+Dans une liste de source manuelle, **J’en ai déjà** et **Ne plus suggérer** sont masqués, pour les items comme pour les produits. Ces options restent disponibles dans les listes issues du calendrier.
+
 ### Achetés et possession
 
-**Achetés (N) · Voir** ouvre la section repliée ; Masquer la replie. Les achats d’anciennes propositions gardent leurs quantités et prix sauvegardés. **Déjà disponible** présente les articles entièrement couverts par la possession.
+Les achats restent visibles dans leur magasin et leur rayon, avec une case cochée et le nom barré en rouge. Le titre À acheter · N produits restants et le bouton Achetés (N) · Voir sont retirés. Décocher rétablit le nom ; un échec d’enregistrement restaure l’état précédent. Les achats d’anciennes propositions restent visibles avec leurs quantités et prix sauvegardés. **Déjà disponible** présente les articles entièrement couverts par la possession.
 
 Si les besoins ont changé, **Prix à recalculer** prévient que le panier ne chiffre plus le complément courant. Aucun recalcul n’est lancé automatiquement par un minuteur.
 
@@ -259,7 +271,7 @@ La fiche s’ouvre dans un panneau défilant depuis le bas. Elle rappelle le bes
 Toucher un produit ouvre sa fiche sans champ de renommage, sans Modifier le besoin,
 sans Options avancées ni Actualiser les prix. **Définir la quantité** reste accessible. Les noms commerciaux sont protégés
 également par le serveur (`PRODUCT_NAME_IMMUTABLE` sur un changement de nom d’une
-liste typée products). Le bouton général Actualiser les prix reste sur la liste.
+liste typée products). Actualiser les prix reste accessible dans les options de la liste de produits.
 Le bouton Fermer la fiche est retiré ; toucher le fond ou utiliser Retour ferme
 le panneau.
 
@@ -271,7 +283,7 @@ Cinq actions sont proposées :
 | Définir la quantité | Saisie d’un entier positif représentant le nombre total d’emballages de vente ; recalcul immédiat côté serveur |
 | J’en ai déjà | Confirmation annulable dans le panneau, puis retrait de ce produit de cette liste avec recalcul |
 | Ne plus suggérer | Confirmation de la portée, puis préférence pour exclure son ingrédient des futures générations calendrier et retrait de la liste courante |
-| Retirer de la liste | Retrait confirmé, restaurable depuis Produits retirés |
+| Retirer de la liste | Action rouge, confirmation en fenêtre, puis retrait après réponse serveur ; restaurable depuis Produits retirés |
 
 La quantité de produit accepte uniquement un entier de 1 à 1 000 000, sans
 sélecteur g/ml. Une unité saisie représente un emballage vendu : 2 sacs de 500 g
@@ -282,8 +294,7 @@ et recalcule sans montant calculé sur le téléphone.
 Les actions J’en ai déjà, Ne plus suggérer et Retirer de la liste demandent un
 retrait avec `refresh_prices: true`. Retrait et nouveau panier sont enregistrés
 dans la même transaction et la même révision ; un échec de catalogue annule
-le retrait et laisse la commande reprenable. Le bouton général Actualiser les
-prix est conservé. Les avertissements dus à l’ancien panier périmé disparaissent
+le retrait et laisse la commande reprenable. Actualiser les prix reste accessible dans les options de la liste de produits. Les avertissements dus à l’ancien panier périmé disparaissent
 après recalcul ; les vrais prix inconnus restent signalés.
 
 Les équivalents d’un autre magasin peuvent avoir un autre nom ou format ; aucun
@@ -295,7 +306,7 @@ le menu du compte, dans Ingrédients non suggérés. La préférence est enregis
 ce second enregistrement échoue, il peut être repris. Les achats historiques
 et les sauvegardes restent conservés.
 
-### Liste d’articles et compatibilité historique
+### Liste items et compatibilité historique
 
 La fiche d’article affiche **Modifier le nom**, **Définir la quantité**,
 **J’en ai déjà**, **Ne plus suggérer** et **Retirer de la liste**. Nom et quantité
@@ -303,7 +314,7 @@ ont chacun leur formulaire ; la quantité demande une valeur positive et une
 unité. Les autres dimensions d’un ancien besoin sont conservées. J’en ai déjà
 retire l’article après confirmation ; Ne plus suggérer enregistre la préférence
 d’ingrédient puis retire l’article, comme pour un produit. Aucun recalcul de prix
-n’est demandé pour une liste d’articles. L’exclusion est désactivée pour un texte
+n’est demandé pour une liste items. L’exclusion est désactivée pour un texte
 libre sans ingrédient associé.
 
 Les anciennes listes mixtes conservent leur fiche et les fonctions historiques
@@ -345,7 +356,7 @@ Le calcul de complément suit, pour chaque unité compatible : `maximum(0, besoi
 
 ## 12. Actualisation et changement de produit
 
-**Actualiser les prix** est réservé aux listes de produits, après fermeture des ajouts, dans le détail de la liste. Il est retiré de la fiche produit. Une copie de produits réutilisée affiche une seule note **Veuillez actualiser les prix.** tant qu’aucun panier frais n’est disponible. Les anciens avertissements COPY_PRODUCT_CHOICES par élément ne sont plus répétés en rouge ; la note disparaît après actualisation, tandis que les autres erreurs et avertissements restent visibles. Le jour courant remplace la date technique du calcul ; ce changement ne fixe pas un rendez-vous de courses. La commande conserve les produits choisis et les achats déjà enregistrés. Aucun minuteur ne recalcule les prix en arrière-plan.
+**Actualiser les prix** se trouve dans **… → Actualiser les prix**, uniquement pour les listes de produits non vides. Il reste désactivé pendant les ajouts ouverts ou en attente. Il est retiré de la fiche produit. Une copie de produits réutilisée affiche une seule note **Veuillez actualiser les prix.** tant qu’aucun panier frais n’est disponible. Les anciens avertissements COPY_PRODUCT_CHOICES par élément ne sont plus répétés en rouge ; la note disparaît après actualisation, tandis que les autres erreurs et avertissements restent visibles. Le jour courant remplace la date technique du calcul ; ce changement ne fixe pas un rendez-vous de courses. La commande conserve les produits choisis et les achats déjà enregistrés. Aucun minuteur ne recalcule les prix en arrière-plan.
 
 Après modification d’une quantité, le panier peut devenir périmé : il faut actualiser pour revoir le complément. Les achats, leur couverture et leur prix sauvegardé restent conservés. Les alternatives permettent de changer un produit identifié ; un retour au choix automatique n’est pas proposé sur une nouvelle liste de produits, car chaque besoin doit conserver une sélection explicite.
 
@@ -361,9 +372,8 @@ Le bouton **…** en haut à droite ouvre un panneau d’options. Les actions so
 | --- | --- |
 | Renommer la liste | Liste active ou brouillon → nom modifiable → Enregistrer le nom, ou Annuler |
 | Épingler sur Accueil | Enregistre une préférence privée unique ; le libellé devient Ne plus épingler sur Accueil si cette liste est sélectionnée |
-| Enregistrer dans mes listes | Ouvre le formulaire de liste sauvegardée ; possible aussi depuis une liste terminée ou archivée |
-| Marquer comme terminée | Liste active ; confirmation si des articles restent à acheter |
-| Rouvrir la liste | Remplace l’action de fin pour une liste terminée ou archivée |
+| Enregistrer dans les listes favorites | Ouvre le formulaire de liste sauvegardée ; possible aussi depuis une liste terminée ou archivée |
+| Supprimer | Confirmation dans l’écran, puis suppression de la liste de courses et de ses achats ; les listes favorites restent indépendantes |
 
 L’épinglage existe encore dans le menu et dans l’API. **L’Accueil intégré le 19 novembre n’utilise toutefois plus le composant de liste épinglée** : il affiche plusieurs listes en cours. Cette préférence n’y détermine donc pas actuellement la liste mise en avant. Le texte Cette liste est épinglée sur ton accueil n’est plus affiché ; seul le libellé du bouton indique l’action disponible. Voir la section 17.
 
@@ -371,51 +381,43 @@ L’épinglage existe encore dans le menu et dans l’API. **L’Accueil intégr
 
 Le bouton **Modifier** est retiré du menu de la liste. L’ajout reste directement dans la barre ; toucher un élément ouvre sa fiche pour modifier le besoin ou le retirer. Le formulaire avancé `ListItemsEditor` reste dans le dépôt pour compatibilité, mais n’est plus ouvert par ce menu.
 
-Les éléments retirés sont restaurables depuis **Articles retirés (N)** ou **Produits retirés (N)**, une section repliée du parcours de courses. **Restaurer …** reprend l’élément par une commande révisionnée ; la limite de cinq cents éléments et le type de liste restent contrôlés.
+Les éléments retirés sont restaurables depuis **Items retirés (N)** ou **Produits retirés (N)**, une section repliée du parcours de courses. **Restaurer …** reprend l’élément par une commande révisionnée ; la limite de cinq cents éléments et le type de liste restent contrôlés.
 
 Le menu ne propose plus de bouton **Fermer** : toucher le fond à l’extérieur ou utiliser le retour Android le referme. L’action de fond conserve un libellé accessible Fermer les options de la liste.
 
-## 14. Fin des courses et listes terminées
+## 14. Supprimer une liste de courses
 
-### Terminer
+**… → Supprimer** ouvre une fenêtre de confirmation centrée avec le nom de la liste. Supprimer est écrit en rouge dans les options et la confirmation utilise un bouton rouge. **Annuler** conserve la liste ; **Confirmer la suppression** supprime définitivement la liste et ses achats après vérification de la révision côté serveur. Lorsque tous les éléments d’une liste active non vide sont achetés, **Supprimer la liste** donne accès à cette même confirmation.
 
-Lorsqu’une liste active non vide n’a plus aucun élément à acheter, **Terminer la liste** apparaît directement au-dessus d’**Actualiser les prix** pour les produits, et au même emplacement pour les articles. Le bouton est désactivé pendant une commande ou un ajout encore ouvert. Il enregistre la fin des courses sans supprimer la liste ni ses achats. Après confirmation serveur, la copie quitte les récentes et l’écran revient à la section Listes récentes ; une erreur conserve l’état précédent et permet la reprise.
+La commande `DELETE /api/v1/shopping-lists/{id}` conserve sa clé d’idempotence. Si la réponse est perdue, **Reprendre la suppression** retrouve le résultat même si la liste n’existe plus. Une modification concurrente impose de relire la liste avant de confirmer à nouveau.
 
-Depuis **… → Marquer comme terminée**, une copie sans élément restant est terminée directement. Sinon, une confirmation **dans l’écran** propose Continuer les courses ou Terminer quand même, en précisant le nombre d’éléments restants.
-
-Terminer ne coche pas les éléments manquants et ne crée pas d’achats. Le statut devient `completed`, la copie quitte les récentes puis l’écran revient à cette section. Cette opération ne supprime jamais la source sauvegardée. Le stockage serveur des achats et des commandes reste conservé ; il ne s’agit pas d’un effacement SQL.
-
-### Séparer copie et liste sauvegardée
-
-**Utiliser cette liste**, depuis Mes listes, instancie une nouvelle copie active avec son propre identifiant et ouvre directement ce détail. La pile est remplacée par Listes récentes → copie, afin que Retour revienne aux listes récentes et non à la sauvegarde. Cette copie apparaît dans les récentes. Terminer cette copie la retire de ce parcours, tandis que la source reste disponible pour une prochaine utilisation.
-
-Pour retirer la source de Mes listes, il faut ouvrir **ses propres paramètres → Supprimer la liste sauvegardée**, puis confirmer. Aucune action Terminer de la copie ne transmet de DELETE à cette source. Les anciennes routes de consultation/réouverture des listes terminées restent dans le backend pour compatibilité ; elles ne sont pas exposées dans les récentes.
+La suppression ne touche pas les listes favorites, qui sont des ressources distinctes. Les anciennes listes terminées restent consultables par l’API ; les nouvelles actions mobiles ne marquent plus les courses comme terminées et ne proposent plus de réouverture.
 
 ## 15. Listes sauvegardées
 
 ### Enregistrer depuis une liste
 
-**… → Enregistrer dans mes listes** ouvre le formulaire du même nom. L’utilisateur choisit uniquement le nom. Les choix d’icône Panier, Chariot, Feuille, Repas et Maison sont retirés ; le champ icon historique reste compatible côté serveur, sans choix demandé dans le mobile. Les besoins repris sont affichés avant l’enregistrement.
+**… → Enregistrer dans les listes favorites** ouvre le formulaire du même nom. L’utilisateur choisit uniquement le nom. Les choix d’icône Panier, Chariot, Feuille, Repas et Maison sont retirés ; le champ icon historique reste compatible côté serveur, sans choix demandé dans le mobile. Les besoins repris sont affichés avant l’enregistrement.
 
-Seuls les éléments non retirés sont repris. **Mes listes contient uniquement des articles.** Une liste de produits est convertie en besoins génériques : nom et catégorie de l’ingrédient du référentiel lorsque disponible, quantités conservées, aucune référence commerciale, aucun magasin ni prix. Sans correspondance disponible, le nom existant est conservé. Achats et possession ne sont jamais copiés ; la liste de courses source reste intacte.
+Seuls les éléments non retirés sont repris. **Listes favorites contient uniquement des articles.** Une liste de produits est convertie en besoins génériques : nom et catégorie de l’ingrédient du référentiel lorsque disponible, quantités conservées, aucune référence commerciale, aucun magasin ni prix. Sans correspondance disponible, le nom existant est conservé. Achats et possession ne sont jamais copiés ; la liste de courses source reste intacte.
 
-**Enregistrer dans mes listes** sauvegarde la ressource puis ouvre son détail. Une erreur conserve le formulaire ; une réponse incertaine propose une reprise sans doublon.
+**Enregistrer dans les listes favorites** sauvegarde la ressource puis ouvre son détail. Une erreur conserve le formulaire ; une réponse incertaine propose une reprise sans doublon.
 
 ### Consulter et modifier
 
-Dans la section **Mes listes**, toucher une tuile ouvre directement le détail. Son menu **…** contient **Modifier le nom**, **Supprimer la liste sauvegardée**, **Ajouter un article**, **Fermer**.
+Dans la section **Listes favorites**, toucher une tuile ouvre directement le détail. Son menu **…** contient **Modifier le nom**, **Supprimer la liste sauvegardée**, **Ajouter un item**, **Fermer**.
 
-**Ajouter un article** ouvre directement la même barre de recherche que dans une liste d’articles : toucher un résultat l’enregistre immédiatement, sans formulaire de catalogue ou de quantité. Récents et suggestions sont limités à trois lignes chacun ; Entrée ou Terminé ajoute le texte libre si aucun résultat n’est sélectionné. Les quantités sont facultatives et se précisent ensuite. Les erreurs conservent la saisie et les commandes incertaines peuvent être reprises sans doublon.
+**Ajouter un item** ouvre directement la même barre de recherche que dans une liste items : toucher un résultat le place dans les ajouts en attente, sans formulaire de catalogue ou de quantité. Récents et suggestions sont limités à trois lignes chacun ; Entrée ajoute le texte libre si aucun résultat n’est sélectionné. Les quantités sont facultatives et se précisent ensuite. Les erreurs suspendent les ajouts, dont les demandes restent récupérables sans doublon.
 
 Toucher un article existant ouvre son édition : nom, quantité facultative et unités de base g, ml, unité. **Retirer les quantités** permet de garder un besoin sans quantité. **Retirer cet article** demande confirmation. **Enregistrer l’article** enregistre la modification ; Annuler ferme le formulaire non sauvegardé.
 
-Supprimer la liste sauvegardée ferme le menu et ouvre une confirmation dans l’écran, avec le nom de la sauvegarde, Annuler et Supprimer la liste sauvegardée. La confirmation ne dépend plus d’une alerte native présentée pendant la fermeture du menu. Elle prend aussi en charge les anciennes sauvegardes dont le type est absent ou nul. La commande DELETE conserve la révision et la clé idempotente, puis retourne à Mes listes après confirmation serveur. Les listes de courses et achats déjà créés restent conservés. Une liste sauvegardée vide affiche **Aucun article enregistré.**
+Supprimer la liste sauvegardée remplace le contenu du menu par une fenêtre de confirmation centrée, avec le nom de la sauvegarde, Annuler et Supprimer la liste sauvegardée. La confirmation ne dépend plus d’une alerte native présentée pendant la fermeture du menu. Elle prend aussi en charge les anciennes sauvegardes dont le type est absent ou nul. La commande DELETE conserve la révision et la clé idempotente, puis retourne à Listes favorites après confirmation serveur. Les listes de courses et achats déjà créés restent conservés. Une liste sauvegardée vide affiche **Aucun article enregistré.**
 
 ### Utiliser une liste sauvegardée
 
-**Utiliser cette liste** crée et ouvre une nouvelle liste active avec son nom, sans achats, possession ni prix historiques. Le nom reste modifiable. L’opération utilise la révision et une clé idempotente ; une réponse perdue propose Reprendre la création. La source sauvegardée reste inchangée. La copie créée est toujours une liste d’articles ; elle ne propose pas Actualiser les prix. Pour suivre des références commerciales, créer séparément une liste de produits.
+**Utiliser cette liste** crée et ouvre une nouvelle liste active avec son nom, sans achats, possession ni prix historiques. Le nom reste modifiable. L’opération utilise la révision et une clé idempotente ; une réponse perdue propose Reprendre la création. La source sauvegardée reste inchangée. La copie créée est toujours une liste items ; elle ne propose pas Actualiser les prix. Pour suivre des références commerciales, créer séparément une liste de produits.
 
-Les termes internes `ShoppingTemplate`, les routes `/api/v1/shopping-list-templates`, les identifiants et données antérieures sont conservés. Les anciennes ressources appelées modèles apparaissent dans Mes listes sous forme d’articles. Les anciennes sauvegardes de produits sont converties dans les réponses de lecture, sans écriture en arrière-plan ni changement de révision. Leur prochaine modification persiste cette conversion. Même les anciennes commandes rejouées renvoient une sauvegarde d’articles ; les préférences commerciales ne sont pas réactivées. L’instanciation mobile envoie `activate: true` ; les anciens clients qui omettent `activate` gardent la création en brouillon.
+Les termes internes `ShoppingTemplate`, les routes `/api/v1/shopping-list-templates`, les identifiants et données antérieures sont conservés. Les anciennes ressources appelées modèles apparaissent dans Listes favorites sous forme d’articles. Les anciennes sauvegardes de produits sont converties dans les réponses de lecture, sans écriture en arrière-plan ni changement de révision. Leur prochaine modification persiste cette conversion. Même les anciennes commandes rejouées renvoient une sauvegarde d’articles ; les préférences commerciales ne sont pas réactivées. L’instanciation mobile envoie `activate: true` ; les anciens clients qui omettent `activate` gardent la création en brouillon.
 
 ## 16. Ingrédients non suggérés
 
@@ -460,7 +462,7 @@ devis soit chargé. Les repas inaccessibles éventuels demandent une confirmatio
 
 Le résumé est centré : montant connu ou **- $**, puis compteurs avec icônes
 Articles, Magasins et Sans prix. Le montant partiel est un **Sous-total connu**.
-Le même compteur Sans prix figure dans le résumé centré de la liste créée.
+Le détail de la liste créée conserve un résumé allégé sans compteur Sans prix ; les besoins concernés et l’avertissement de sous-total restent visibles.
 Une ligne sans référence commerciale utilise les quantités d’ingrédient dans
 sa fiche ; une ligne avec produit conserve le nombre d’emballages.
 
@@ -567,7 +569,7 @@ Les chemins ci-dessous sont sous `/api/v1`. Les écritures passent une clé `Ide
 | Créer manuellement | `POST /shopping-lists` |
 | Créer depuis le calendrier | `POST /shopping-lists/from-calendar` |
 | Renommer | `PATCH /shopping-lists/{id}` |
-| Ajouter un article | `POST /shopping-lists/{id}/items` |
+| Ajouter un item | `POST /shopping-lists/{id}/items` |
 | Modifier, retirer ou restaurer un article | `PATCH /shopping-lists/{id}/items/{item_id}` |
 | Déclarer la possession | `PUT /shopping-lists/{id}/items/{item_id}/possession` |
 | Déclarer un achat sans prix | `PUT /shopping-lists/{id}/items/{item_id}/manual-purchase` |
@@ -576,7 +578,7 @@ Les chemins ci-dessous sont sous `/api/v1`. Les écritures passent une clé `Ide
 | Consulter les alternatives | `GET /shopping-lists/{id}/price-options` |
 | Recalculer ou appliquer un aperçu explicite | `POST /shopping-lists/{id}/recalculate-prices` |
 | Activer un ancien brouillon | `POST /shopping-lists/{id}/activate` |
-| Terminer ou rouvrir | `POST /shopping-lists/{id}/complete`, `POST /shopping-lists/{id}/reopen` |
+| Supprimer | `DELETE /shopping-lists/{id}` avec révision et clé idempotente ; les routes complete/reopen restent disponibles pour compatibilité |
 | Consulter, créer et modifier les modèles | `GET/POST /shopping-list-templates`, `GET/PATCH/DELETE /shopping-list-templates/{id}` |
 | Consulter et modifier les exclusions | `GET /shopping-list-exclusions`, `PUT /shopping-list-exclusions/{ingredient_id}` |
 | Lire ou modifier l’épinglage | `GET/PUT /shopping-list-pin` |
@@ -613,6 +615,10 @@ La séparation des types demande la migration `0023_shopping_list_kind` avant la
 
 ## 21. Parcours de vérification
 
+Les derniers ajustements d’interaction du 28 novembre donnent **345 tests mobiles réussis**, TypeScript et lint sans erreur (109 avertissements), 48 exports cohérents et une construction documentaire réussie. Les nouveaux scénarios couvrent les filtres horizontaux, Entrée, le message de deux secondes, le cochage asynchrone, les options selon la source et les refus de retrait et la reprise des commandes. Aucun changement de contrat backend ni nouvelle migration ; les essais sur appareils restent à faire.
+
+**28 novembre 2026 — Ajustements des listes.** La suite sur PostgreSQL local jetable donne 1 060 tests backend réussis et 14 tests OCR optionnels ignorés ; les 327 tests mobiles réussissent. Les scénarios couvrent les ajouts successifs pendant un envoi, leur ordre, les conflits, les réponses perdues et la suppression privée révisionnée sans suppression des listes favorites. Les essais natifs de ces changements restent à faire.
+
 **État validé manuellement le 19 novembre 2026.** Hamza confirme : « J’ai fait les tests, onglet Listes, tout ce qui concerne les listes est fonctionnel. » Cette confirmation porte sur l’état courant après les derniers ajustements, notamment le panier à jour dès la création depuis Calendrier et le retrait des blocs d’ingrédients répétés. Elle est consignée comme une validation fonctionnelle globale déclarée par l’utilisateur ; aucun relevé détaillé par scénario ni plateforme iOS/Android/web n’a été fourni.
 
 Vérification automatisée de la refonte du 19 novembre, avant les changements mobiles du 20 novembre : **1 039 tests backend réussis, 14 ignorés**, **302 tests mobiles réussis**, TypeScript, 47 exports de contrats cohérents et exports Expo iOS/Android/web valides. Ces résultats sont ceux de la correction précédente ; aucun test n’a été relancé pour cet ajout documentaire.
@@ -624,7 +630,7 @@ ignorés et 315 tests mobiles réussis. Voir les
 
 La [note de refonte](SHOPPING_REFACTOR.md) consigne les lots, les tests réellement exécutés et le statut des critères AC-01 à AC-24. Les tests utilisateurs et les essais natifs ne sont pas remplacés par les tests automatisés.
 
-Pour les prochaines vérifications de régression : créer séparément une liste d’articles et une liste de produits ; retrouver la liste après relance ; ajouter et cocher/décocher ; changer de produit ou actualiser ses prix après un achat ; créer depuis Calendrier avec chacun des quatre scénarios et confirmer les exclusions ; sauvegarder puis réutiliser une liste en articles ; interrompre une réponse et reprendre ; changer de compte pendant une recherche. La comparaison avancée des anciennes listes reste un parcours de compatibilité, pas un bouton des nouvelles listes d’articles.
+Pour les prochaines vérifications de régression : créer séparément une liste items et une liste de produits ; retrouver la liste après relance ; ajouter et cocher/décocher ; changer de produit ou actualiser ses prix après un achat ; créer depuis Calendrier avec chacun des quatre scénarios et confirmer les exclusions ; sauvegarder puis réutiliser une liste en articles ; interrompre une réponse et reprendre ; changer de compte pendant une recherche. La comparaison avancée des anciennes listes reste un parcours de compatibilité, pas un bouton des nouvelles listes d’articles.
 
 La validation globale ci-dessus ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 

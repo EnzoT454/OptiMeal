@@ -47,32 +47,32 @@ export default function ListItemsEditor({ list, disabled, onCommand, onDone }: {
   }
   function submit() {
     if (locked) return;
-    if (!name.trim()) { setError('Indique le nom de l’article.'); return; }
+    if (!name.trim()) { setError('Indique le nom de l’item.'); return; }
     if (amount.trim() && (!positiveAmount(amount.trim()) || !unit)) { setError('Indique une quantité positive et son unité.'); return; }
     setError('');
     if (ingredient && list.items.some(item => !item.removed && item.ingredient_id === ingredient)) {
-      Alert.alert('Ingrédient déjà présent', 'Additionner cette quantité au besoin existant ou garder un article distinct ?', [
+      Alert.alert('Ingrédient déjà présent', 'Additionner cette quantité au besoin existant ou garder un item distinct ?', [
         { text: 'Annuler', style: 'cancel' }, { text: 'Additionner au besoin', onPress: () => void add('add') },
         { text: 'Garder séparé', onPress: () => void add('separate') },
       ]);
     } else if (list.items.some(item => !item.removed && item.name.trim().toLocaleLowerCase('fr') === name.trim().toLocaleLowerCase('fr'))) {
-      Alert.alert('Article déjà présent', 'Ajouter une ligne distincte ?', [
+      Alert.alert('Item déjà présent', 'Ajouter une ligne distincte ?', [
         { text: 'Annuler', style: 'cancel' }, { text: 'Ajouter séparément', onPress: () => void add('separate') },
       ]);
     } else void add();
   }
   return <View style={{ gap: 14 }}>
-    <Text accessibilityRole="header" style={s.sectionTitle}>Modifier les articles</Text>
+    <Text accessibilityRole="header" style={s.sectionTitle}>Modifier les items</Text>
     <RecipeButton title="Terminer les modifications" variant="neutral" disabled={locked} onPress={() => {
-      if (name.trim() || amount.trim()) Alert.alert('Fermer la modification ?', 'L’article en cours de saisie ne sera pas ajouté.', [
+      if (name.trim() || amount.trim()) Alert.alert('Fermer la modification ?', 'L’item en cours de saisie ne sera pas ajouté.', [
         { text: 'Continuer la saisie', style: 'cancel' }, { text: 'Fermer', onPress: onDone },
       ]); else onDone();
     }} />
     {shoppingListKind(list) === 'articles' ? <>
-    <RecipeField label="Article" value={name} onChangeText={value => { setName(value); setIngredient(null); }} editable={!locked} maxLength={120} placeholder="Ex. Pain" />
+    <RecipeField label="Item" value={name} onChangeText={value => { setName(value); setIngredient(null); }} editable={!locked} maxLength={120} placeholder="Ex. Pain" />
     <RecipeButton title="Choisir dans le catalogue" variant="neutral" disabled={locked} onPress={() => void pickIngredient()} />
     <RecipeField label="Quantité (facultative)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" editable={!locked} />
-    <RecipeUnitPicker value={unit} onChange={setUnit} ingredientLabel={name || 'Article'} disabled={locked} />
+    <RecipeUnitPicker value={unit} onChange={setUnit} ingredientLabel={name || 'Item'} disabled={locked} />
     <RecipeButton title="Ajouter à la liste" disabled={locked || !name.trim() || list.totals.item_count >= 500} onPress={submit} />
     {loading && <ActivityIndicator color={recipeColors.green} accessibilityLabel="Chargement des ingrédients" />}
     {!!error && <Text accessibilityRole="alert" style={s.requiredItem}>{error}</Text>}
@@ -80,12 +80,12 @@ export default function ListItemsEditor({ list, disabled, onCommand, onDone }: {
     {list.items.filter(item => !item.removed).map(item => <View key={item.id} style={s.choice}>
       <Text style={s.sectionTitle}>{item.name}</Text>
       {!!item.required.length && <Text style={s.note}>{quantityLabel(item.required)}</Text>}
-      <RecipeButton title={`Supprimer ${item.name}`} variant="neutral" disabled={locked} onPress={() => Alert.alert('Supprimer cet article ?', item.name, [
+      <RecipeButton title={`Supprimer ${item.name}`} variant="neutral" disabled={locked} onPress={() => Alert.alert('Supprimer cet item ?', item.name, [
         { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => void onCommand(listCommand(`${path}/items/${item.id}`,
           { expected_revision: list.revision, removed: true }, 'PATCH')) },
       ])} />
     </View>)}
-    {list.items.some(item => item.removed) && <Text style={s.sectionTitle}>Articles supprimés</Text>}
+    {list.items.some(item => item.removed) && <Text style={s.sectionTitle}>Items supprimés</Text>}
     {list.items.filter(item => item.removed).map(item => <RecipeButton key={item.id} title={`Restaurer ${item.name}`} variant="neutral"
       disabled={locked || list.totals.item_count >= 500} onPress={() => void onCommand(listCommand(`${path}/items/${item.id}`, { expected_revision: list.revision, removed: false }, 'PATCH'))} />)}
     <IngredientPicker visible={picker} ingredients={catalog} onClose={() => setPicker(false)} onSelect={id => {

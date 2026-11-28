@@ -37,7 +37,7 @@ export default function ShoppingReuseScreen({ route, navigation }: NativeStackSc
     else navigation.replace('TemplateDetail', { id: result.id });
   }
   const locked = command.locked || loading;
-  return <RecipeScreen><RecipeTitle>{mode === 'copy' ? 'Copier les besoins' : 'Enregistrer dans mes listes'}</RecipeTitle>
+  return <RecipeScreen><RecipeTitle>{mode === 'copy' ? 'Copier les besoins' : 'Enregistrer dans les listes favorites'}</RecipeTitle>
     <Text style={s.body}>Les produits seront enregistrés comme articles ou ingrédients, sans magasin ni référence commerciale. Les quantités sont conservées ; achats, possession et prix ne sont pas repris.</Text>
     {!!(error || command.error) && <Text accessibilityRole="alert" style={s.requiredItem}>{error || command.error}</Text>}
     {loading && <ActivityIndicator accessibilityLabel="Chargement de la liste" />}
@@ -53,7 +53,7 @@ export default function ShoppingReuseScreen({ route, navigation }: NativeStackSc
       {source.items.filter(item => !item.removed).map(item => <View key={item.id} style={s.choice}>
         <Text style={s.sectionTitle}>{item.name}</Text><Text style={s.body}>{quantityLabel(item.required)}</Text>
       </View>)}
-      <RecipeButton title={mode === 'copy' ? 'Créer la copie' : 'Enregistrer dans mes listes'} disabled={locked || !name.trim()} onPress={() => void save()} />
+      <RecipeButton title={mode === 'copy' ? 'Créer la copie' : 'Enregistrer dans les listes favorites'} disabled={locked || !name.trim()} onPress={() => void save()} />
     </>}
   </RecipeScreen>;
 }

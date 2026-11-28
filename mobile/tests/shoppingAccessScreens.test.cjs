@@ -85,7 +85,7 @@ test('Calendrier charge la période explicite, puis ouvre exactement la liste pr
   const call = h.calls.find(c => c[0] === 'lists'); assert.equal(call[1], 20); assert.equal(call[3], period); assert.equal(call[4], 'alice');
   nodes(h.render()).find(n => n.type === 'SavedListCard').props.onOpen(); assert.deepEqual(opened, ['selected']);
 });
-test('résumé commun : compteurs accessibles avec icônes et statut dans le bloc', () => {
+test('résumé produit allégé : reste, magasins et montant sur une ligne', () => {
   const source = fs.readFileSync(path.join(__dirname, '../components/lists/SavedListCard.tsx'), 'utf8');
   const exports = {}, jsx = (type, props) => ({ type, props });
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, require(name) {
@@ -101,11 +101,14 @@ test('résumé commun : compteurs accessibles avec icônes et statut dans le blo
   const list = { ...h.list, kind: 'products', totals: { ...h.list.totals, unpriced_item_count: 2 } };
   const tree = exports.SavedListTotals({ list });
   assert.equal(nodes(tree).find(n => n.type === 'PriceSummary').props.list, list);
-  assert.match(text(tree), /Liste en cours/);
-  for (const label of ['4 produits', '2 à acheter', '1 achetés', '1 disponibles', '0 magasins', '2 sans prix']) assert.ok(nodes(tree).some(n => n.props.accessibilityLabel === label));
-  assert.equal(nodes(tree).filter(n => n.type === 'Icon').length, 7);
+  assert.equal(nodes(tree).find(n => n.type === 'PriceSummary').props.compact, true);
+  assert.equal(tree.props.style.flexDirection, 'row');
+  assert.equal(tree.props.style.flexWrap, undefined);
+  assert.doesNotMatch(text(tree), /Liste en cours|Produits|Achetés|Sans prix/);
+  for (const label of ['2 à acheter', '0 magasins']) assert.ok(nodes(tree).some(n => n.props.accessibilityLabel === label));
+  assert.equal(nodes(tree).filter(n => n.type === 'Icon').length, 2);
   const articles = exports.SavedListTotals({ list: { ...list, kind: 'articles' } });
-  assert.equal(nodes(articles).some(n => n.type === 'PriceSummary'), false);
+  assert.equal(articles, null);
 });
 
 test('épinglage : état cible explicite, commande privée et relecture après réponse', async () => {
@@ -168,7 +171,7 @@ test('création instantanée : une commande active vide, sans devis ni choix de 
   await h.ready(); await tick();
   const calls = h.calls.filter(c => c[0] === 'command');
   assert.equal(calls.length, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls[0][2].body)), { kind: 'articles', name: 'Mes courses', activate: true, items: [] });
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[0][2].body)), { kind: 'articles', name: 'Liste', activate: true, items: [] });
   assert.deepEqual(ids, ['saved']);
   await h.ready();
   assert.equal(h.calls.filter(c => c[0] === 'command').length, 1);
