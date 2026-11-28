@@ -41,7 +41,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
       </Pressable>
     </View>
     <View style={{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: 14, backgroundColor: recipeColors.light }}>
-      {([{ value: 'recent', label: 'Listes récentes' }, { value: 'saved', label: 'Mes listes' }] as const).map(option =>
+      {([{ value: 'recent', label: 'Listes récentes' }, { value: 'saved', label: 'Listes favorites' }] as const).map(option =>
         <Pressable key={option.value} accessibilityRole="tab" accessibilityLabel={option.label}
           accessibilityState={{ selected: section === option.value }} onPress={() => setSection(option.value)}
           style={{ flex: 1, minHeight: 48, paddingHorizontal: 6, paddingVertical: 12, borderRadius: 10,
@@ -74,7 +74,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
           style={[s.choice, { flexBasis: '45%', flexGrow: 1, alignItems: 'center', gap: 8, paddingVertical: 16 }]}>
           <View style={s.filterCircle}><MaterialCommunityIcons name={modelIcons[template.icon]} size={28} color={recipeColors.green} accessible={false} /></View>
           <Text style={[s.body, { color: recipeColors.ink, textAlign: 'center' }]}>{template.name}</Text>
-          <Text style={[s.note, { color: recipeColors.green }]}>Articles</Text>
+          <Text style={[s.note, { color: recipeColors.green }]}>Items</Text>
         </Pressable>)}
       </View>
       {templates.error && <RecipeButton title="Réessayer" variant="neutral" disabled={templates.loading} onPress={() => void templates.load()} />}

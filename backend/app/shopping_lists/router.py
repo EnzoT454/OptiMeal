@@ -15,7 +15,7 @@ from .schemas import (
     ShoppingCalendarPreviewRead, ShoppingCalendarPreviewWrite, ShoppingCommand,
     ShoppingDraftPricingRead, ShoppingDraftPricingWrite, ShoppingRecalculatePricesWrite,
     ShoppingConflictResponse, ShoppingFromCalendar, ShoppingItemAdd, ShoppingItemUpdate,
-    ShoppingListCreate, ShoppingListRead, ShoppingListUpdate, ShoppingManualPurchaseWrite,
+    ShoppingListCreate, ShoppingListRead, ShoppingListDeleted, ShoppingListUpdate, ShoppingManualPurchaseWrite,
     ShoppingPossessionWrite, ShoppingChoiceWrite, ShoppingApplyComparison, ShoppingComparisonRead, ShoppingProductPurchaseWrite, ShoppingCompleteWrite,
 )
 
@@ -69,6 +69,12 @@ def from_calendar(body: ShoppingFromCalendar, request: Request, user: User, db: 
 @router.get('/{list_id}', response_model=Detail[ShoppingListRead])
 def read(list_id: UUID, user: User, db: DB):
     return detail(service.get_list(db, list_id, user))
+
+
+@router.delete('/{list_id}', response_model=Detail[ShoppingListDeleted])
+def delete_list(list_id: UUID, body: ShoppingCommand, user: User, db: DB, key: Key):
+    from .reuse import delete_list as remove
+    return detail(remove(db, list_id, user, body, key))
 
 
 @router.get('/{list_id}/price-options', response_model=Detail[ShoppingDraftPricingRead])

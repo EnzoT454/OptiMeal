@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ProductImage } from '../ProductImage';
 import { Pressable, Text, View } from 'react-native';
-import { RecipeButton, RecipeField, recipeStyles as s } from '../recipes';
+import { RecipeButton, RecipeField, recipeColors, recipeStyles as s } from '../recipes';
 import { listCommand, listsPath, quantityLabel } from '../../services/shoppingLists';
 import type { ListCommand } from '../../services/shoppingLists';
 import type { ShoppingCalculatedLine, ShoppingListRead } from '../../types/shoppingLists';
@@ -29,8 +29,8 @@ export function productCommand(list: ShoppingListRead, row: ProductRow, units: n
     product_id: row.line.sale.product_id, purchased_units: units,
   }, 'PUT');
 }
-export default function ProductPurchase({ list, row, disabled, onCommand, onOpen, detailed = false, display = 'full' }: {
-  list: ShoppingListRead; row: ProductRow; disabled: boolean; detailed?: boolean; display?: 'full' | 'remaining' | 'purchased';
+export default function ProductPurchase({ list, row, disabled, onCommand, onOpen, detailed = false, display = 'full', pendingChecked }: {
+  list: ShoppingListRead; row: ProductRow; disabled: boolean; pendingChecked?: boolean; detailed?: boolean; display?: 'full' | 'remaining' | 'purchased';
   onCommand: (command: ListCommand) => Promise<boolean>; onOpen?: () => void;
 }) {
   const [units, setUnits] = useState(String(row.purchasedUnits));
@@ -49,14 +49,15 @@ export default function ProductPurchase({ list, row, disabled, onCommand, onOpen
   const costLabel = `${costWhole},${costFraction.padEnd(2, '0')}`;
   const displayedQuantity = purchasedView ? row.purchasedQuantity ?? line.quantity : remainingView ? subtractAmount(line.quantity, [row.purchasedQuantity ?? '0']) : line.quantity;
 
-  const checked = pending ?? (purchasedView ? row.purchasedUnits > 0 : row.purchasedUnits >= line.sale_units);
+  const checked = pendingChecked ?? pending ?? (purchasedView ? row.purchasedUnits > 0 : row.purchasedUnits >= line.sale_units);
+  const saving = pending !== null || pendingChecked !== undefined;
   const staleNew = !!list.assignment?.stale && !list.product_purchases?.some(p => p.comparison_id === row.comparisonId
     && p.line.sale.product_id === line.sale.product_id && p.item_ids[0] === row.itemIds[0]);
   const label = `${line.sale.raw_source.name} pour ${names}`;
   const source = line.sale.raw_source;
   const photo = typeof source.image_url === 'string' ? source.image_url : null;
   const summary = <>
-    <Text style={s.sectionTitle}>{source.name}</Text>
+    <Text style={[s.sectionTitle, checked && { color: recipeColors.warning, textDecorationLine: 'line-through', textDecorationColor: recipeColors.warning }]}>{source.name}</Text>
     <Text style={s.note}>{displayedUnits} produit(s) · {costLabel} $ · {storeLabel(source.retailer)}</Text>
     {historical && <Text style={s.note}>Achat conservé</Text>}
     {detailed && <Text style={s.note}>Pour : {names}</Text>}
@@ -64,9 +65,9 @@ export default function ProductPurchase({ list, row, disabled, onCommand, onOpen
   return <View style={detailed ? [s.choice, { gap: 10 }] : { gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#e1e8df' }}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Pressable accessibilityRole="checkbox" accessibilityLabel={`Acheté : ${label}`}
-        accessibilityState={{ checked, busy: pending !== null, disabled: disabled || staleNew || pending !== null }} disabled={disabled || staleNew || pending !== null}
+        accessibilityState={{ checked, busy: saving, disabled: disabled || staleNew || saving }} disabled={disabled || staleNew || saving}
         onPress={() => {
-          if (pending !== null || disabled || staleNew) return;
+          if (saving || disabled || staleNew) return;
           setPending(!checked);
           void onCommand(productCommand(list, row, checked ? 0 : line.sale_units)).finally(() => setPending(null));
         }} style={{ minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'center' }}>
@@ -76,7 +77,7 @@ export default function ProductPurchase({ list, row, disabled, onCommand, onOpen
       {onOpen ? <Pressable accessibilityRole="button" accessibilityLabel={`Fiche de ${label}`} onPress={onOpen} style={{ flex: 1, minHeight: 48 }}>{summary}</Pressable>
         : <View style={{ flex: 1 }}>{summary}</View>}
     </View>
-    {pending !== null && <Text accessibilityLiveRegion="polite" style={s.note}>Enregistrement…</Text>}
+    {saving && <Text accessibilityLiveRegion="polite" style={s.note}>Enregistrement…</Text>}
     {detailed && <>
       <Text style={s.note}>Besoin : {quantityLabel(list.items.filter(i => row.itemIds.includes(i.id)).flatMap(i => i.required))}</Text>
       <Text style={s.note}>Format : {line.sale.format?.raw ?? (line.sale.content_per_package ? quantityLabel([line.sale.content_per_package]) : 'Voir la quantité de vente')}. {line.estimated_weight ? 'Poids réel et montant payé à confirmer.' : 'Estimation conservée, prix de caisse non confirmé.'}</Text>

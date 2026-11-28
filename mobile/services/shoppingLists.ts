@@ -3,7 +3,7 @@ import { api } from './api';
 import type { ShoppingCalendarPreviewRead, ShoppingCalendarPreviewWrite, ShoppingDetail, ShoppingListRead, ShoppingPage, ShoppingRecalculatePricesWrite, ShoppingPeriod, ShoppingDraftPricingRead, ShoppingDraftPricingWrite } from '../types/shoppingLists';
 
 export const listsPath = '/api/v1/shopping-lists';
-export interface ListCommand { key: string; path: string; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body: object; }
+export interface ListCommand { key: string; path: string; method: 'POST' | 'PATCH' | 'PUT' | 'DELETE'; body: object; label?: string; }
 export function listCommand(path: string, body: object, method: ListCommand['method'] = 'POST'): ListCommand {
   return { key: randomUUID(), path, body, method };
 }

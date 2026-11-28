@@ -8,7 +8,7 @@ export default function InstantListCreation({ kind = 'articles', onCreated }: { 
   const command = useListCommand(kind === 'articles' ? 'create.instant' : 'create.instant.products');
   const attempted = useRef(false);
   async function create() {
-    const result = await command.run(command.pending ?? listCommand(listsPath, { kind, name: kind === 'products' ? 'Mes produits' : 'Mes courses', activate: true, items: [] }));
+    const result = await command.run(command.pending ?? listCommand(listsPath, { kind, name: 'Liste', activate: true, items: [] }));
     if (result) onCreated(result.id);
   }
   useEffect(() => {
