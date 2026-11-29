@@ -1313,11 +1313,17 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Idées repas | Rapprochement recettes/promos et deux tris | Cent promotions chargées ; économies non ajustées aux quantités des recettes |
 | Suivis | Stockage local et persistance serveur complémentaire | Initialisation ponctuelle, pas de synchronisation garantie entre appareils |
 | Calendrier | Repas, portions, notes, restes et vue Épicerie | Recettes courantes, sans historique figé des anciennes semaines |
-| Listes | Création Items / Produits, génération de produits depuis Calendrier, coches et actualisation ; fonctionnement global confirmé le 28 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
+| Listes | Création Items / Produits, génération de copies indépendantes depuis Calendrier, coches et actualisation ; listes confirmées le 28 novembre, génération et affichage calendrier confirmés le 29 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
 | Listes sauvegardées | Création, édition, suppression et utilisation mobile ; backend historique des modèles conservé | Nouvelle liste indépendante sans achats ni prix hérités |
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**29 novembre 2026 — Audit documentaire.** Les descriptions courantes ont été rapprochées du code et des confirmations récentes. Les 576 liens locaux de 42 documents, dont 102 ancres Markdown, ne présentent aucune cible manquante ; les 50 exports sont cohérents et le site Zensical se construit sans erreur. Aucune suite applicative, migration ou publication relancée pour cet audit.
+
+**29 novembre 2026 — Affichage du calendrier.** Le fonctionnement des derniers ajustements de Calendrier → Épicerie est confirmé après essai : montants sans ~, libellés Sous-total estimé ou Sous-total connu et compteurs intégrés au résumé supérieur. La plateforme et les scénarios détaillés ne sont pas précisés. Cette confirmation ne couvre pas séparément iOS, Android et Web.
+
+**29 novembre 2026 — Contrôles des derniers ajustements.** Les derniers résultats consignés donnent 395 tests mobiles réussis et lint/TypeScript sans erreur (108 avertissements existants). Les 61 tests backend ciblés de création/prix et calendrier ont réussi sur PostgreSQL local jetable avant les dernières retouches visuelles. Les exports Web/iOS/Android avec la fonte italique précèdent le dernier déplacement des compteurs du calendrier. Ces contrôles ne sont pas relancés pendant cet audit documentaire et ne remplacent pas les essais par plateforme.
 
 **29 novembre 2026 — Génération depuis Calendrier → Épicerie.** Le fonctionnement de la génération des listes est confirmé après essais, dans l’état comprenant le scénario sélectionné, les créations indépendantes pour une même semaine et l’ajout aux listes récentes. La plateforme et le détail des scénarios testés ne sont pas précisés. Cette confirmation ne constitue pas une validation distincte sur chaque plateforme.
 

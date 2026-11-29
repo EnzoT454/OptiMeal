@@ -440,7 +440,7 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 - Demander un compte et une connexion au serveur pour utiliser les listes ; retirer la synchronisation hors connexion.
 - Recalculer les prix uniquement sur demande, en conservant les achats enregistrés.
 - Conserver les listes terminées en base, sans accès à l’historique depuis l’index actuel ni consultation des anciennes versions d’une même liste.
-- Le 17 novembre, réduire le périmètre pour nous concentrer sur la stabilisation du socle actuel et les tests utilisateurs. Abandonner les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations et la contribution par reçu. L’historique des listes terminées et les outils de lecture locale des reçus sont conservés.
+- Le 17 novembre, réduire le périmètre pour nous concentrer sur la stabilisation du socle actuel et les tests utilisateurs. Abandonner les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations statistiques et la contribution par reçu. L’historique des listes terminées et les outils de lecture locale des reçus sont conservés.
 
 ### Prochaines étapes
 
@@ -459,16 +459,15 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 ### Travail réalisé
 
 - **Listes d’épicerie** : les listes créées depuis le calendrier conservent tous les ingrédients nécessaires, même sans produit ou prix compatible avec le magasin choisi. Une liste peut être créée même si aucun prix n’est connu ; les besoins restent modifiables et cochables sans montant.
-- **Prix incomplets** : nombre d’articles sans prix dans l’aperçu du calendrier et montant précédé de ~ dans les résumés lorsque le total est incomplet. Les quantités dans des unités incompatibles restent distinctes et sans prix calculé.
+- **Prix incomplets** : montants sans ~, en brun italique dans Listes et Accueil lorsque le chiffrage est incomplet ; les cartes d’Accueil reprennent le bleu des produits et le vert des items et indiquent les articles sans prix. Les quantités dans des unités incompatibles restent distinctes et sans prix calculé.
 - **Affichage** : adaptation des onglets, boutons et panneaux aux marges de sécurité, aux textes agrandis et aux petits écrans ; correction de l’espace sous les en-têtes des listes.
 - **Utilisation des listes** : libellés Items et Listes favorites, remplacement de Terminer par une suppression avec confirmation, et résumé réservé aux listes de produits. Les ajouts sont enregistrés dans l’ordre pendant que la saisie continue ; une erreur permet une reprise manuelle. Les filtres magasins défilent horizontalement, les suggestions se ferment après validation avec un retour bref, et l’ajout et le cochage réagissent immédiatement à l’écran pendant leur sauvegarde. Le retrait demande une confirmation et attend la réponse du serveur.
 - **Accès aux listes** : actions par glissement dans les listes récentes pour les favoris, l’épinglage et la suppression confirmée ; l’Accueil présente toutes les listes épinglées dans un carrousel Mes listes. Le fonctionnement de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre ; la plateforme et les scénarios détaillés ne sont pas précisés.
-
-- **Calendrier → Épicerie** : comparaison simultanée des quatre prix et bouton de création fixe ; chaque création enregistre une copie indépendante avec le scénario choisi, même pour une semaine déjà utilisée. Le fonctionnement de la génération est confirmé après essais le 29 novembre.
+- **Calendrier → Épicerie** : comparaison simultanée des quatre prix et bouton de création fixe ; chaque création enregistre une copie indépendante avec le scénario choisi, même pour une semaine déjà utilisée. Le résumé supérieur regroupe le montant et les compteurs, avec les libellés Sous-total estimé ou Sous-total connu. La génération et les derniers ajustements d’affichage sont confirmés après essais le 29 novembre.
 
 ### Décisions et ajustements
 
-- Conserver les besoins sans prix dans les listes du calendrier et signaler un montant incomplet par ~ dans les résumés.
+- Conserver les besoins sans prix et distinguer les chiffrages incomplets par le brun italique dans Listes et Accueil, et par le libellé Sous-total connu dans le calendrier.
 - Garder les achats et leurs prix enregistrés lors des recalculs, sans inventer de conversion entre unités incompatibles.
 
 ### Prochaines étapes

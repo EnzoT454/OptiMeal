@@ -649,11 +649,15 @@ L’épinglage multiple demande désormais `0024_multiple_shopping_pins`, à app
 
 ## 21. Parcours de vérification
 
+**29 novembre 2026 — Affichage du calendrier.** Le fonctionnement des derniers ajustements de Calendrier → Épicerie est confirmé après essai : montants sans ~, libellés Sous-total estimé ou Sous-total connu et compteurs intégrés au résumé supérieur. La plateforme et les scénarios détaillés ne sont pas précisés. Cette confirmation ne couvre pas séparément iOS, Android et Web.
+
+**29 novembre 2026 — Contrôles des derniers ajustements.** Les derniers résultats consignés donnent 395 tests mobiles réussis et lint/TypeScript sans erreur (108 avertissements existants). Les 61 tests backend ciblés de création/prix et calendrier ont réussi sur PostgreSQL local jetable avant les dernières retouches visuelles. Les exports Web/iOS/Android avec la fonte italique précèdent le dernier déplacement des compteurs du calendrier. Ces contrôles ne sont pas relancés pendant cet audit documentaire et ne remplacent pas les essais par plateforme.
+
 **29 novembre 2026 — Génération depuis Calendrier → Épicerie.** Le fonctionnement de la génération des listes est confirmé après essais, dans l’état comprenant le scénario sélectionné, les créations indépendantes pour une même semaine et l’ajout aux listes récentes. La plateforme et le détail des scénarios testés ne sont pas précisés. Cette confirmation ne constitue pas une validation distincte sur chaque plateforme.
 
 **28 novembre 2026 — Validation manuelle des listes.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Elle porte sur l’état incluant la création manuelle depuis Accueil, les blocs de choix entièrement cliquables, les exemples après les descriptions, les actions par glissement, le point rouge des favoris, les montants compacts et les cartes épinglées.
 
-Les derniers contrôles mobiles consignés donnent **355 tests réussis**, TypeScript et lint sans erreur (109 avertissements), puis **13 tests ciblés réussis** après la dernière modification des blocs. Côté backend, **1 063 tests réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable couvrent l’épinglage multiple ; 50 exports sont cohérents. Les bundles Expo iOS/Android/Web ont été générés avant les dernières retouches d’interface. Ces résultats sont des validations précédentes, sans nouvelle exécution des suites pour cet audit documentaire.
+Les contrôles du 28 novembre donnaient **355 tests réussis**, TypeScript et lint sans erreur (109 avertissements), puis **13 tests ciblés réussis** après la dernière modification des blocs. Côté backend, **1 063 tests réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable couvrent l’épinglage multiple ; 50 exports sont cohérents. Les bundles Expo iOS/Android/Web ont été générés avant les dernières retouches d’interface. Ces résultats sont des validations précédentes, sans nouvelle exécution des suites pour cet audit documentaire.
 
 Les paragraphes suivants conservent les résultats des états antérieurs.
 
@@ -676,4 +680,4 @@ Pour les prochaines vérifications de régression : créer séparément une list
 
 La confirmation globale du 28 novembre ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 29 novembre 2026 ; validation globale des listes du 28 novembre et génération depuis Calendrier confirmée le 29 novembre ; plateformes et scénarios détaillés non précisés.*
+*Dernière mise à jour documentaire : 29 novembre 2026 ; validation globale des listes du 28 novembre et génération et dernier affichage de Calendrier confirmés le 29 novembre ; plateformes et scénarios détaillés non précisés.*
