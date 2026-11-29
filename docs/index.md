@@ -106,7 +106,7 @@ Les périodes ci-dessous reprennent le travail présenté dans le [suivi de proj
 | Ajustements Accueil et exclusions | 22 nov. | 22 nov. | Accueil compact limité à deux repas à venir et gestion simplifiée des ingrédients non suggérés | ✅ Terminé |
 | Besoins sans prix et affichage | 23 nov. | 23 nov. | Conservation de tous les besoins du calendrier, même sans prix, explication du sous-total connu et adaptation des onglets, boutons et panneaux aux appareils | ✅ Terminé |
 | Promotions et marges des listes | 25 nov. | 28 nov. | Promotions locales du 26 novembre au 2 décembre et correction de la marge sous les en-têtes | ✅ Terminé |
-| Ajustements des listes | 28 nov. | 28 nov. | Libellés Items et Listes favorites, suppression confirmée, ajouts asynchrones et résumé réservé aux produits | ✅ Terminé |
+| Ajustements des listes | 28 nov. | 28 nov. | Libellés Items et Listes favorites, suppression confirmée, ajouts asynchrones, actions par glissement et carrousel des listes épinglées sur l’Accueil ; fonctionnement global des listes confirmé le 28 novembre | ✅ Terminé |
 | Version stable et tests utilisateurs | À planifier | À planifier | Validation sur iOS et Android, stabilisation et essais avec des utilisateurs | ⏳ À préparer |
 | Collecte Metro et Super C, préférences et recommandations | À planifier | À planifier | Collecte automatisée des prix, préférences détaillées et recommandations économiques | En attente ; priorité à la stabilisation |
 
