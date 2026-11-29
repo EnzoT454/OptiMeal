@@ -6,9 +6,9 @@ Application React Native / TypeScript / Expo avec React Navigation. Les cinq ong
 
 Recettes propose Découvrir, Mes recettes et Favoris, la création manuelle en cinq étapes, les photos natives/Web et la notation des recettes publiques par version. Petit budget classe les recettes selon le coût connu des quantités utilisées, calculé en PostgreSQL, sans afficher de montant. La publication publique est définitive.
 
-L’Accueil présente au maximum deux repas à venir du jour ou du lendemain dès 21 h, trois listes en cours et huit promotions suivies. L’épinglage reste conservé sans déterminer cette sélection. Le Calendrier garde les portions, notes et restes ; sa vue Épicerie compare quatre scénarios et crée une copie indépendante, même si des besoins restent sans prix.
+L’Accueil présente au maximum deux repas à venir du jour ou du lendemain dès 21 h, toutes les listes épinglées sans limite de nombre dans un carrousel Mes listes, et huit promotions suivies. Les cartes montrent les compteurs illustrés sur deux lignes et le montant compact : 85 $ si complet, ~85 $ si incomplet, - $ si absent. Le Calendrier garde les portions, notes et restes ; sa vue Épicerie compare quatre scénarios et crée une copie indépendante, même si des besoins restent sans prix.
 
-Dans Listes, le + crée une **Liste items** ou une **Liste de produits** vide, nommée **Liste**. Le type est immuable. **Listes récentes** présente cinq copies en cours et **Voir tout** les pagine ; **Listes favorites** contient les sauvegardes génériques réutilisables. Une copie reste indépendante de sa sauvegarde.
+Dans Listes, le + crée une **Liste items** ou une **Liste de produits** vide, nommée **Liste**. Le choix présente deux blocs entièrement cliquables : Items en vert et Produits en bleu, avec leurs icônes, descriptions puis exemples. Le bouton Créer une liste de l’Accueil ouvre ce même choix manuel, sans période du calendrier. Le type est immuable. **Listes récentes** présente cinq copies en cours et **Voir tout** les pagine ; **Listes favorites** contient les sauvegardes génériques réutilisables. Une copie reste indépendante de sa sauvegarde. Le glissement à gauche ou le bouton d’actions propose favori, épinglage et suppression confirmée. Favori et épinglage ne montrent aucun message de succès ; un ajout favori confirmé allume un point rouge sur Listes favorites jusqu’à son ouverture.
 
 Les ajouts et coches apparaissent immédiatement, puis sont envoyés en série depuis une file persistée par compte et liste. Les montants restent ceux du serveur. Une erreur suspend les envois et permet une reprise manuelle ; une réponse incertaine garde sa commande exacte. Le réseau reste requis, sans cache complet ni mode courses hors connexion.
 
@@ -18,7 +18,9 @@ Les magasins défilent sur une ligne. Les produits cochés restent dans leur ray
 
 **Supprimer** remplace Terminer : confirmation rouge puis suppression de la copie et de ses achats, sans toucher aux favoris. Les anciennes listes terminées restent compatibles en base ; aucun bouton Historique ni réouverture n’est proposé par l’index courant.
 
-Le merge du 28 novembre intègre les promotions locales du 26 novembre au 2 décembre et la correction des marges sous les en-têtes des listes, y compris la création vide. Les essais récents sur iOS et Android restent à consigner. La tête serveur est `0023_shopping_list_kind` ; les ajouts et coches en file ne nécessitent aucune migration supplémentaire.
+Le merge du 28 novembre intègre les promotions locales du 26 novembre au 2 décembre et la correction des marges sous les en-têtes des listes, y compris la création vide. La tête serveur est `0024_multiple_shopping_pins`, appliquée et vérifiée sur Supabase le 28 novembre.
+
+Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Les essais détaillés par plateforme restent à consigner.
 
 Voir le [guide des listes](../backend/docs/SHOPPING_GUIDE.md), les [contrats actuels](../backend/docs/SHOPPING_LISTS_CONTRACTS.md) et le [guide de fonctionnement](../README-fonctionnement.md). Les validations datées dans les sections suivantes ne couvrent que l’état décrit à leur date.
 

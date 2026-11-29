@@ -1,5 +1,16 @@
 # Listes d’épicerie — contrats actuels et historique
 
+## Épinglage multiple — 28 novembre 2026
+
+- `GET /api/v1/shopping-list-pins` renvoie `Detail[ShoppingPinsRead]`, avec `item.list_ids` : tous les identifiants épinglés actifs ou brouillons du compte, sans limite de nombre.
+- `PUT /api/v1/shopping-list-pins/{list_id}` reçoit `{ "pinned": true/false }` et `Idempotency-Key`. La mutation ne change que la cible ; elle vérifie le propriétaire et conserve son résultat pour le rejeu.
+- Les routes historiques `GET/PUT /shopping-list-pin` restent compatibles. Leur PUT remplace l’ensemble des épingles par une cible ou aucune ; le mobile courant utilise les routes plurielles.
+
+La migration `0024_multiple_shopping_pins`, appliquée et vérifiée sur Supabase le
+28 novembre, conserve les préférences, RLS et contraintes de propriétaire. Les
+schémas `shopping-list-pins-detail` et `shopping-list-pin-toggle`, leurs exemples
+et OpenAPI sont exportés dans `backend/contracts/v1/`.
+
 ## Suppression d’une liste — 28 novembre 2026
 
 `DELETE /api/v1/shopping-lists/{id}` utilise le corps `ShoppingCommand` avec `expected_revision` et l’en-tête `Idempotency-Key`. La réponse `Detail[ShoppingListDeleted]` contient `id`, `revision` et `deleted: true`. Le propriétaire est issu du jeton. Une révision périmée produit un 409 ; une liste absente ou appartenant à un autre compte produit un 404. La suppression des besoins, achats et références privées liées est transactionnelle. Les listes favorites restent indépendantes. Le résultat est conservé dans le registre des commandes de ressources afin de permettre le rejeu après effacement de la liste. Aucune migration supplémentaire n’est nécessaire.
@@ -16,8 +27,7 @@ configurée et la cohérence du schéma ont été confirmées le 20 novembre 202
 
 Les créations manuelles et calendrier acceptent `kind: articles|products`. Le
 mobile envoie toujours le type ; la vue Épicerie de Calendrier envoie products
-avec un scénario chiffré, tandis que le formulaire historique d’articles depuis
-Accueil conserve kind: articles. Le type est immuable
+avec un scénario chiffré. Depuis Accueil, le choix manuel envoie articles ou products ; le formulaire historique avec période reste compatible avec articles. Le type est immuable
 et figure dans les lectures/snapshots. Une validation commune, avant commit de
 toute mutation, refuse les mélanges (`422 LIST_KIND_CONFLICT`) : aucun produit
 retenu dans articles ; chaque élément actif de products doit avoir un choix

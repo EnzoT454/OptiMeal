@@ -2,6 +2,8 @@
 
 Ce document décrit le fonctionnement présent dans le code au **28 novembre 2026**, après la refonte de Liste et l’intégration des changements de `main`. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
 
+Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés.
+
 Les exemples de prix sont des données d’explication, pas des prix actuels en magasin. La lecture du code ne remplace pas une validation visuelle et fonctionnelle sur iOS et Android.
 
 ## Sommaire
@@ -81,7 +83,10 @@ Détail d’une liste de produits
 ├── … → Actualiser les prix → recalcule les produits choisis au jour courant
 └── Fiche → quantités, produit alternatif, achats partiels et possession
 
-Calendrier / Accueil avec semaine planifiée
+Accueil
+└── Créer une liste → choix manuel Items / Produits, comme le + de Listes
+
+Calendrier → Épicerie
 └── Créer une liste de produits → scénario sélectionné → fiche dans Listes
 ```
 
@@ -94,15 +99,15 @@ Le titre est **Listes**. Un bouton **+ dans un cercle de 48 × 48**, en haut à 
 | Section | Contenu et actions |
 | --- | --- |
 | Listes récentes | Les cinq dernières copies de courses actives ou brouillons, par modification décroissante. Au-delà de cinq, **Voir tout** en bas à gauche ouvre Toutes les listes, avec pagination |
-| Listes favorites | **Il s’agit de vos listes sauvegardées.**, puis les tuiles nom/icône/type ; toucher ouvre la source réutilisable |
+| Listes favorites | Tuiles nom/icône/type, sans phrase introductive ; toucher ouvre la source réutilisable |
 
 La section Historique est retirée. Les listes terminées/archivées sont exclues des récentes et de Toutes les listes. Les anciennes ressources restent conservées pour la compatibilité ; une suppression confirmée retire la liste de courses et ses achats. Le résultat de suppression reste disponible pour la reprise des commandes ; les sauvegardes de Listes favorites restent indépendantes. Les écrans distinguent chargement, erreur avec Réessayer et absence de contenu. Voir tout n’apparaît pas si le serveur annonce cinq listes ou moins.
 
 Une ligne récente de liste items montre le nom et son icône. Pour une liste de produits, elle ajoute le compteur **à acheter** et le nombre de **magasins**, chacun avec une icône. Le nombre total d’articles/produits reste retiré de cet aperçu. Les magasins sont dédupliqués par enseigne/succursale à partir des références choisies et achats conservés, sans compter les propositions périmées non retenues.
 
-Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. La même ligne est réutilisée sur Accueil. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
+Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. L’Accueil présente des cartes épinglées plus étroites, avec les compteurs illustrés sur deux lignes séparées. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
 
-Pour les produits, le montant se trouve **à droite**, sous **Total estimé** ou **Sous-total connu** quand des prix manquent. Le symbole **$** suit le montant (ex. **1,00 $**), sans icône monétaire supplémentaire ; la devise reste CAD dans le contrat et le libellé accessible la précise. Sans prix, Prix indisponible remplace le montant. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
+Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** ; un montant incomplet affiche **~85 $**. Les centimes non nuls restent visibles, par exemple **~85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Total approximatif. Sans aucun montant connu, le résumé affiche **- $**. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
 
 Aucune date de courses ni mention En retard n’est affichée. L’utilisateur ne choisit pas un jour obligatoire pour faire les courses. Le champ serveur `purchase_date` subsiste comme date technique de calcul des prix et de compatibilité ; ce n’est plus une consigne dans l’interface.
 
@@ -110,10 +115,10 @@ Aucune date de courses ni mention En retard n’est affichée. L’utilisateur n
 
 ### Choisir le type
 
-Le **+** propose deux options, chacune avec une courte explication :
+Le **+** propose deux options : Liste items avec icône de liste et bouton vert, et Liste de produits avec icône de panier et bouton bleu. Chacune présente sa courte explication suivie d’un exemple visuel. Le titre Quel type de liste créer ? est réduit et ajusté sur une ligne. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
 
-- **Liste items** : noter ses besoins et cocher ses achats, sans prix ni magasin.
-- **Liste de produits** : choisir des références commerciales en magasin et suivre leur prix/total estimé.
+- **Liste items** : exemple Œufs, un besoin générique sans marque, prix ni magasin ; noter ses besoins et cocher ses achats.
+- **Liste de produits** : exemple Gros œufs – Selection, boîte de 12 avec photo et prix illustratif de 2,95 $ chez Metro ; choisir des références commerciales en magasin et suivre leur prix/total estimé.
 
 Après sélection, la liste vide est réellement enregistrée puis ouverte. Le nom par défaut des nouvelles listes est Liste, pour les items comme pour les produits. Les noms déjà enregistrés restent conservés. Aucun article, prix ou date saisi n’est obligatoire. Le nom reste modifiable dans le menu. En cas d’échec, Réessayer conserve le parcours ; une réponse incertaine se reprend avec la même clé idempotente.
 
@@ -137,13 +142,13 @@ Les demandes sont différées de 250 ms, bornées à trois résultats par page e
 
 Après un ajout par suggestion ou Entrée, la demande est conservée localement et le champ est vidé pour permettre la saisie suivante pendant l’enregistrement serveur. Les lignes en attente indiquent En attente ou Enregistrement. Le serveur reçoit les ajouts dans l’ordre, avec la révision confirmée par la réponse précédente. Les listes favorites utilisent le même mécanisme, en conservant les items déjà confirmés.
 
-Une erreur interrompt les envois et propose **Reprendre les modifications**. Une réponse réseau incertaine est reprise avec la même clé et le même corps. Après un refus explicite, la reprise relit la ressource avant une nouvelle commande ; **Retirer l’ajout refusé** permet de poursuivre avec les suivants. Les demandes restent récupérables après fermeture, sans mise en cache de la liste complète ni reprise automatique hors connexion. Les autres mutations attendent la fin des ajouts. Le bouton Terminé est retiré. Après un ajout accepté localement, la recherche se ferme et un message « … ajouté ! » apparaît pendant deux secondes, au-dessus du résumé fixe ou des onglets. Un toucher ferme ce message sans bloquer l’action touchée ; il est annoncé aux lecteurs d’écran. Si une nouvelle saisie a déjà commencé, elle est conservée. Le comportement du clavier reste à essayer sur appareils.
+Une erreur interrompt les envois et propose **Reprendre les modifications**. Une réponse réseau incertaine est reprise avec la même clé et le même corps. Après un refus explicite, la reprise relit la ressource avant une nouvelle commande ; **Retirer l’ajout refusé** permet de poursuivre avec les suivants. Les demandes restent récupérables après fermeture, sans mise en cache de la liste complète ni reprise automatique hors connexion. Les autres mutations attendent la fin des ajouts. Le bouton Terminé est retiré. Après un ajout accepté localement, la recherche se ferme et un message « … ajouté ! » apparaît pendant deux secondes, au-dessus du résumé fixe ou des onglets. Un toucher ferme ce message sans bloquer l’action touchée ; il est annoncé aux lecteurs d’écran. Si une nouvelle saisie a déjà commencé, elle est conservée. Le détail des essais clavier par plateforme reste à consigner ; la confirmation globale est indiquée en section 21.
 
 ## 5. Création depuis le calendrier
 
 ### Conserver la période choisie
 
-Depuis Calendrier → Épicerie, **Créer une liste de produits** enregistre le scénario sélectionné ; voir la section 17. Le formulaire historique de création d’articles reste utilisé depuis Accueil → **Créer la liste de la semaine**, avec les dates de la semaine réelle déjà renseignées. Les paragraphes ci-dessous décrivent ce formulaire.
+Depuis Calendrier → Épicerie, **Créer une liste de produits** enregistre le scénario sélectionné ; voir la section 17. Accueil → **Créer une liste** ouvre toujours le choix manuel Items ou Produits, sans période ni génération depuis les repas. Les paragraphes ci-dessous décrivent le formulaire historique avec période, conservé pour compatibilité.
 
 Le nom par défaut est **Courses de la semaine**. Un aperçu des besoins est chargé automatiquement au jour courant ; Voir l’aperçu ou Actualiser l’aperçu permet une nouvelle lecture explicite. Aucun champ de date des courses n’est affiché. La sauvegarde crée une liste items.
 
@@ -240,7 +245,7 @@ Le bloc de résumé (compteurs et montant) est réservé aux listes de produits.
 
 Le détail affiche le nom et la barre d’ajout. La phrase « Repas du… Copie indépendante du calendrier. » a été retirée ; les dates et la provenance restent conservées dans les données. Le résumé ne présente plus de titre de statut Liste en cours. Aucune date complète de courses n’est affichée. Le résumé fixe est placé en bas de l’écran, juste au-dessus des onglets et hors du contenu défilant. Trois blocs compacts occupent une seule ligne : À acheter, Magasins et montant. Les indicateurs du total de produits, des achats et des lignes sans prix sont retirés. Ce bloc est absent des listes items. La phrase Copie indépendante d’une liste sauvegardée est retirée de l’écran ; la provenance reste conservée sur le serveur.
 
-Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé indique Total estimé ou Sous-total connu. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, avec son libellé et le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
+Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, précédé de ~ si le chiffrage est incomplet. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
 
 ### À acheter
 
@@ -371,11 +376,11 @@ Le bouton **…** en haut à droite ouvre un panneau d’options. Les actions so
 | Action | Conditions et parcours |
 | --- | --- |
 | Renommer la liste | Liste active ou brouillon → nom modifiable → Enregistrer le nom, ou Annuler |
-| Épingler sur Accueil | Enregistre une préférence privée unique ; le libellé devient Ne plus épingler sur Accueil si cette liste est sélectionnée |
+| Épingler sur Accueil | Ajoute cette liste aux épingles privées, sans remplacer les autres ; le libellé devient Ne plus épingler sur Accueil |
 | Enregistrer dans les listes favorites | Ouvre le formulaire de liste sauvegardée ; possible aussi depuis une liste terminée ou archivée |
 | Supprimer | Confirmation dans l’écran, puis suppression de la liste de courses et de ses achats ; les listes favorites restent indépendantes |
 
-L’épinglage existe encore dans le menu et dans l’API. **L’Accueil intégré le 19 novembre n’utilise toutefois plus le composant de liste épinglée** : il affiche plusieurs listes en cours. Cette préférence n’y détermine donc pas actuellement la liste mise en avant. Le texte Cette liste est épinglée sur ton accueil n’est plus affiché ; seul le libellé du bouton indique l’action disponible. Voir la section 17.
+L’épinglage est disponible dans le menu et par glissement vers la gauche d’une liste récente. Ce glissement révèle le cœur (sauvegarder dans Listes favorites), l’épingle (afficher sur Accueil ou retirer de l’Accueil) et la poubelle (supprimer après confirmation). Un bouton d’actions permet le même accès sans geste. Une seule ligne s’ouvre à la fois. Après une sauvegarde favorite ou un épinglage, aucun message de succès n’est affiché sous la ligne. Une nouvelle sauvegarde depuis les récentes allume un point rouge en haut à droite de Listes favorites ; ouvrir cet onglet le retire. Les erreurs restent affichées. Le cœur crée une sauvegarde indépendante avec le nom et les besoins de la liste ; il conserve la liste source. Les commandes incertaines restent reprenables et une erreur ne retire pas la ligne.
 
 ### Modifier et restaurer les éléments
 
@@ -437,11 +442,11 @@ Un message du formulaire de calendrier renvoie encore à Paramètres pour rétab
 
 L’Accueil affiche au maximum deux repas à venir du jour et masque les repas passés. À partir de 21 h, il présente ceux du lendemain. Un lien donne accès aux autres repas dans le Calendrier. Ces horaires utilisent l’heure de l’appareil au rendu de l’écran ; aucun minuteur dédié ne déclenche le changement. Les données sont rechargées au retour sur l’Accueil.
 
-Mes listes en cours conserve sa sélection de trois copies actives récemment modifiées et ses accès Voir toutes et détail. Elle réutilise la présentation de l’index : nom et icône pour les listes items ; éléments restants, magasins et budget total légendé à droite avec $ lorsqu’un chiffrage réel existe pour les listes de produits. Il n’y a plus de montant arrondi de reste présenté à la place du budget total.
+**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ si complet, ~85 $ si incomplet. Le compteur des produits sans prix est retiré de ces cartes. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
 
-Créer la liste de la semaine transmet réellement le lundi et le dimanche de la semaine courante, avec le mode calendrier. Créer une liste sans semaine planifiée utilise la création vide instantanée.
+Le bouton Créer une liste ouvre toujours le choix manuel Items ou Produits, comme le + de Listes, même si la semaine contient des repas.
 
-L’accueil charge encore la première page de collection current avant son filtrage local. Toucher une copie transmet à l’onglet Listes une pile explicite Listes récentes → ShoppingDetail avec son identifiant. Le contrôle d’accès conserve la pile déjà autorisée pendant la revérification, et bloque le contenu en cas de refus, sans perdre la destination au simple retour de focus. Les copies actives ne disparaissent plus en fonction d’une ancienne date de calcul ; seules les copies terminées ou archivées sont exclues. La préférence d’épinglage est conservée mais n’est pas utilisée par cet Accueil.
+L’Accueil charge les identifiants épinglés par GET /shopping-list-pins, puis les détails correspondants ; il ne dépend pas de la pagination des listes récentes. Toucher une copie transmet à l’onglet Listes une pile explicite Listes récentes → ShoppingDetail avec son identifiant. Le contrôle d’accès conserve la pile déjà autorisée pendant la revérification, et bloque le contenu en cas de refus, sans perdre la destination au simple retour de focus. Les copies actives ne disparaissent plus en fonction d’une ancienne date de calcul ; seules les copies terminées ou archivées sont exclues. Le contenu est rechargé au retour sur l’Accueil. Sans épingle, la carte affiche uniquement Aucune liste épinglée et le bouton Créer une liste ; une panne reste une erreur explicite.
 
 ### Calendrier, vue Épicerie
 
@@ -581,7 +586,8 @@ Les chemins ci-dessous sont sous `/api/v1`. Les écritures passent une clé `Ide
 | Supprimer | `DELETE /shopping-lists/{id}` avec révision et clé idempotente ; les routes complete/reopen restent disponibles pour compatibilité |
 | Consulter, créer et modifier les modèles | `GET/POST /shopping-list-templates`, `GET/PATCH/DELETE /shopping-list-templates/{id}` |
 | Consulter et modifier les exclusions | `GET /shopping-list-exclusions`, `PUT /shopping-list-exclusions/{ingredient_id}` |
-| Lire ou modifier l’épinglage | `GET/PUT /shopping-list-pin` |
+| Lire toutes les épingles | `GET /shopping-list-pins` |
+| Épingler ou désépingler une liste | `PUT /shopping-list-pins/{id}` avec `{ "pinned": true/false }` et clé idempotente |
 
 La route `instantiate` est utilisée par les modèles. Les routes `archive`, `duplicate`, `comparisons` et `apply-comparison` restent disponibles pour compatibilité. `GET /offers` accepte désormais `q` avec pagination et date, comme `GET /ingredients` pour les noms/alias. Les nouveaux champs des contrats sont décrits dans [la note de refonte](SHOPPING_REFACTOR.md).
 
@@ -611,11 +617,17 @@ La route `instantiate` est utilisée par les modèles. Les routes `archive`, `du
 | [service.py](../../backend/app/shopping_lists/service.py) | Persistance, autorisations, révisions et idempotence |
 | [reuse.py](../../backend/app/shopping_lists/reuse.py) | Modèles, copies et exclusions |
 
-La séparation des types demande la migration `0023_shopping_list_kind` avant lancement du backend ; son application sur la base configurée a été confirmée le 20 novembre 2026 (`alembic current` : `0023_shopping_list_kind (head)` ; `alembic check` : aucune opération supplémentaire). Les guides [de création](SHOPPING_CREATION.md), [du recalcul](SHOPPING_COMPARISONS.md) et [des contrats](SHOPPING_LISTS_CONTRACTS.md) apportent les détails techniques. Certaines de leurs sections anciennes décrivent les étapes historiques du développement ; ce document présente les parcours relevés dans le code à la date indiquée.
+L’épinglage multiple demande désormais `0024_multiple_shopping_pins`, à appliquer avant le nouveau backend. Cette migration conserve les épingles existantes ; elle a été appliquée et vérifiée sur Supabase le 28 novembre 2026. La séparation des types demande la migration `0023_shopping_list_kind` avant lancement du backend ; son application sur la base configurée a été confirmée le 20 novembre 2026 (`alembic current` : `0023_shopping_list_kind (head)` ; `alembic check` : aucune opération supplémentaire). Les guides [de création](SHOPPING_CREATION.md), [du recalcul](SHOPPING_COMPARISONS.md) et [des contrats](SHOPPING_LISTS_CONTRACTS.md) apportent les détails techniques. Certaines de leurs sections anciennes décrivent les étapes historiques du développement ; ce document présente les parcours relevés dans le code à la date indiquée.
 
 ## 21. Parcours de vérification
 
-Les derniers ajustements d’interaction du 28 novembre donnent **345 tests mobiles réussis**, TypeScript et lint sans erreur (109 avertissements), 48 exports cohérents et une construction documentaire réussie. Les nouveaux scénarios couvrent les filtres horizontaux, Entrée, le message de deux secondes, le cochage asynchrone, les options selon la source et les refus de retrait et la reprise des commandes. Aucun changement de contrat backend ni nouvelle migration ; les essais sur appareils restent à faire.
+**28 novembre 2026 — Validation manuelle actuelle.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Elle porte sur l’état incluant la création manuelle depuis Accueil, les blocs de choix entièrement cliquables, les exemples après les descriptions, les actions par glissement, le point rouge des favoris, les montants compacts et les cartes épinglées.
+
+Les derniers contrôles mobiles consignés donnent **355 tests réussis**, TypeScript et lint sans erreur (109 avertissements), puis **13 tests ciblés réussis** après la dernière modification des blocs. Côté backend, **1 063 tests réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable couvrent l’épinglage multiple ; 50 exports sont cohérents. Les bundles Expo iOS/Android/Web ont été générés avant les dernières retouches d’interface. Ces résultats sont des validations précédentes, sans nouvelle exécution des suites pour cet audit documentaire.
+
+Les paragraphes suivants conservent les résultats des états antérieurs.
+
+**Repère antérieur aux épingles multiples et aux derniers ajustements visuels.** Les premiers ajustements d’interaction du 28 novembre donnaient **345 tests mobiles réussis**, TypeScript et lint sans erreur (109 avertissements), 48 exports cohérents et une construction documentaire réussie. Les nouveaux scénarios couvrent les filtres horizontaux, Entrée, le message de deux secondes, le cochage asynchrone, les options selon la source et les refus de retrait et la reprise des commandes. Aucun changement de contrat backend ni nouvelle migration ; les essais sur appareils restent à faire.
 
 **28 novembre 2026 — Ajustements des listes.** La suite sur PostgreSQL local jetable donne 1 060 tests backend réussis et 14 tests OCR optionnels ignorés ; les 327 tests mobiles réussissent. Les scénarios couvrent les ajouts successifs pendant un envoi, leur ordre, les conflits, les réponses perdues et la suppression privée révisionnée sans suppression des listes favorites. Les essais natifs de ces changements restent à faire.
 
@@ -632,6 +644,6 @@ La [note de refonte](SHOPPING_REFACTOR.md) consigne les lots, les tests réellem
 
 Pour les prochaines vérifications de régression : créer séparément une liste items et une liste de produits ; retrouver la liste après relance ; ajouter et cocher/décocher ; changer de produit ou actualiser ses prix après un achat ; créer depuis Calendrier avec chacun des quatre scénarios et confirmer les exclusions ; sauvegarder puis réutiliser une liste en articles ; interrompre une réponse et reprendre ; changer de compte pendant une recherche. La comparaison avancée des anciennes listes reste un parcours de compatibilité, pas un bouton des nouvelles listes d’articles.
 
-La validation globale ci-dessus ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
+La confirmation globale du 28 novembre ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 28 novembre 2026 ; validation fonctionnelle globale des listes du 19 novembre, ajustements récents à vérifier sur appareils.*
+*Dernière mise à jour documentaire : 28 novembre 2026 ; validation fonctionnelle globale des listes du 28 novembre, plateforme et scénarios non précisés.*

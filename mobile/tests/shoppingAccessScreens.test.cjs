@@ -15,6 +15,8 @@ function screen(file, options = {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), exports = {};
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
     exports, Error, Date, require(name) {
+      if (name.includes('@expo/vector-icons')) return { __esModule: true, default: 'Icon' };
+      if (name.endsWith('/ProductImage')) return { ProductImage: 'ProductImage' };
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
       if (name === 'react') return {
         useState(initial) { const i = index++; if (!slots[i]) slots[i] = { value: typeof initial === 'function' ? initial() : initial };
@@ -30,7 +32,7 @@ function screen(file, options = {}) {
       if (name === 'react-native') return { Text: 'Text', View: 'View', Pressable: 'Pressable', ActivityIndicator: 'Spinner', Alert: { alert: (...args) => calls.push(['alert', ...args]) } };
       if (name.endsWith('AuthContext')) return { useAuth: () => ({ session: user ? { user: { id: user } } : null }) };
       if (name.endsWith('useListCommand')) return { useListCommand: scope => ({ ready: true, busy: false, pending: options.pending ?? null, error: '', locked: false,
-        run: async command => { calls.push(['command', scope, command]); return options.result ?? { list_id: 'selected', id: 'saved' }; } }) };
+        run: async command => { calls.push(['command', scope, command]); return options.result ?? { list_ids: ['selected'], id: 'saved' }; } }) };
       if (name.endsWith('InstantListCreation')) return { __esModule: true, default: 'InstantCreate' };
       if (name.endsWith('CreationPrices')) return { __esModule: true, default: 'CreationPrices' };
       if (name.endsWith('IngredientPicker') || name.endsWith('RecipeUnitPicker')) return { __esModule: true, default: name };
@@ -39,7 +41,7 @@ function screen(file, options = {}) {
       if (name.endsWith('ListDateField')) return { ListDateField: 'DateField' };
       if (name.endsWith('shoppingAccess')) return {
         loadPinnedList: async account => { calls.push(['pinned', account]); if (options.load) return options.load(account); return list; },
-        fetchPin: async () => { calls.push(['read-pin']); return { list_id: list.id }; }, pinPath: '/api/v1/shopping-list-pin',
+        fetchPins: async () => { calls.push(['read-pin']); return { list_ids: [list.id] }; }, pinsPath: '/api/v1/shopping-list-pins',
       };
       if (name.endsWith('useShoppingPage')) return { useShoppingPage: (scope, fetch) => { calls.push(['scope', scope, fetch]); return { items: [list], total: 1, loading: false, error: '', load: async () => {} }; } };
       if (name.endsWith('/recipes')) return { RecipeButton: 'Button', RecipeField: 'Field', RecipeScreen: 'Screen', RecipeTitle: 'Title', recipeStyles: {}, recipeColors: {} };
@@ -117,7 +119,7 @@ test('épinglage : état cible explicite, commande privée et relecture après r
   assert.doesNotMatch(text(h.render()), /Cette liste est épinglée/);
   nodes(h.render()).find(n => n.props.title === 'Ne plus épingler sur Accueil').props.onPress(); await tick();
   const [, scope, command] = h.calls.find(c => c[0] === 'command');
-  assert.equal(scope, 'pin'); assert.equal(command.method, 'PUT'); assert.equal(command.body.list_id, null);
+  assert.equal(scope, 'pin'); assert.equal(command.method, 'PUT'); assert.equal(command.path, '/api/v1/shopping-list-pins/selected'); assert.equal(command.body.pinned, false);
   assert.equal(h.calls.filter(c => c[0] === 'read-pin').length, 2);
 });
 test('épinglage incertain : reprendre exactement l’ancienne cible, même depuis une autre liste', async () => {
@@ -189,6 +191,28 @@ test('création instantanée : une commande restaurée attend la reprise explici
 test('créer une liste propose Articles ou Produits avant toute écriture', async () => {
   const h = screen('app/CreateListScreen.tsx', { props: { route: { params: undefined } } }); await h.ready();
   assert.equal(h.calls.some(call => call[0] === 'command'), false);
-  button(h, 'Liste de produits').props.onPress();
+  const tree = h.render();
+  assert.ok(nodes(tree).some(n => n.props.accessibilityLabel?.startsWith('Exemple d’item : œufs')));
+  assert.ok(nodes(tree).some(n => n.type === 'ProductImage' && n.props.uri.endsWith('14056251031582.jpg')));
+  assert.match(text(tree), /Gros œufs – Selection/);
+  assert.match(text(tree), /2,95/);
+  const title = nodes(tree).find(n => n.props.accessibilityRole === 'header');
+  assert.equal(title.props.numberOfLines, 1);
+  assert.equal(title.props.children, 'Quel type de liste créer ?');
+  assert.ok(title.props.style.flexShrink === 0 && title.props.style.flex === undefined);
+  const all = nodes(tree);
+  assert.ok(all.findIndex(n => n.props.children === 'Note tes besoins librement et coche tes achats, sans prix ni magasin.') < all.findIndex(n => n.props.accessibilityLabel?.startsWith('Exemple d’item')));
+  assert.ok(all.findIndex(n => n.props.children === 'Choisis des produits en magasin pour suivre leur prix et le total estimé.') < all.findIndex(n => n.props.accessibilityLabel?.startsWith('Exemple de produit')));
+  const choices = all.filter(n => n.props.accessibilityRole === 'button');
+  assert.equal(choices.length, 2);
+  const items = choices.find(n => n.props.accessibilityLabel === 'Liste items');
+  const products = choices.find(n => n.props.accessibilityLabel === 'Liste de produits');
+  assert.ok(nodes(items).some(n => n.props.name === 'format-list-bulleted'));
+  assert.ok(nodes(products).some(n => n.props.name === 'cart-outline'));
+  assert.ok(nodes(items).some(n => n.props.accessibilityLabel?.startsWith('Exemple d’item')));
+  assert.ok(nodes(products).some(n => n.type === 'ProductImage'));
+  assert.equal(products.props.style({ pressed: false })[1].backgroundColor, '#edf3fa');
+  assert.equal(products.props.style({ pressed: true })[1].opacity, 0.75);
+  products.props.onPress();
   assert.equal(h.render().props.kind, 'products');
 });

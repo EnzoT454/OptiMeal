@@ -9,3 +9,11 @@ class ShoppingPinWrite(ContractModel):
 
 class ShoppingPinRead(ContractModel):
     list_id: UUID | None
+
+
+class ShoppingPinsRead(ContractModel):
+    list_ids: list[UUID]
+
+
+class ShoppingPinToggle(ContractModel):
+    pinned: bool

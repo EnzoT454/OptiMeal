@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6 } = {}) {
   const calls = [], navigations = [], loads = [];
-  let section = 'recent';
+  const slots = []; let cursor = 0;
   const page = (scope) => ({ items: empty ? [] : scope === 'templates' ? [{ id: 'template', name: 'Semaine', icon: 'leaf' }]
     : Array.from({ length: scope.includes('current') ? 7 : 5 }, (_, i) => ({ id: `${scope}-${i}`, name: `Courses ${i}` })),
     total: empty ? 0 : total, loading: false, error: '', load: async append => loads.push([scope, append]) });
@@ -14,7 +14,9 @@ function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6 } = {}
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, require(name) {
-    if (name === 'react') return { useEffect: fn => fn(), useState: () => [section, value => { section = value; }] };
+    if (name === '@react-navigation/native') return { useFocusEffect() {} };
+    if (name.endsWith('shoppingAccess')) return { fetchPins: async () => ({ list_ids: [] }) };
+    if (name === 'react') return { useCallback: fn => fn, useEffect: fn => fn(), useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; } };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', ActivityIndicator: 'Spinner' };
     if (name.includes('@expo/vector-icons')) return { __esModule: true, default: 'Icon' };
@@ -23,10 +25,10 @@ function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6 } = {}
     if (name.endsWith('useShoppingPage')) return { useShoppingPage(scope, fetch) { calls.push(['page', scope, fetch]); return page(scope); } };
     if (name.endsWith('shoppingLists')) return { fetchLists: async (...args) => calls.push(['lists', ...args]) };
     if (name.endsWith('shoppingReuse')) return { fetchTemplates: async (...args) => calls.push(['templates', ...args]) };
-    if (name.endsWith('ListSummaryRow')) return { __esModule: true, default: 'Row' };
+    if (name.endsWith('SwipeableListRow') || name.endsWith('ListSummaryRow')) return { __esModule: true, default: 'Row' };
     throw new Error(name);
   } });
-  const render = () => exports.default({ navigation: { navigate: (...args) => navigations.push(args) } });
+  const render = () => { cursor = 0; return exports.default({ navigation: { navigate: (...args) => navigations.push(args) } }); };
   return { render, calls, navigations, loads };
 }
 function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
@@ -39,6 +41,17 @@ test('Liste : deux sections comme Recettes, récentes sélectionnée et créatio
   assert.deepEqual(all.filter(n => n.props.accessibilityRole === 'header').map(n => n.props.children), []);
   assert.doesNotMatch(text(tree), /Mes modèles|Il s’agit de vos listes sauvegardées/);
   all.find(n => n.props.accessibilityLabel === 'Créer une liste').props.onPress(); assert.deepEqual(h.navigations[0], ['CreateList']);
+  const favoritesTab = () => nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites');
+  assert.equal(favoritesTab().props.accessibilityHint, undefined);
+  all.find(n => n.type === 'Row').props.onFavoriteAdded();
+  assert.match(favoritesTab().props.accessibilityHint, /nouvelle liste favorite/);
+  assert.ok(nodes(h.render()).some(n => n.props.style?.backgroundColor === '#c33232'));
+  favoritesTab().props.onPress();
+  assert.equal(favoritesTab().props.accessibilityHint, undefined);
+  assert.equal(nodes(h.render()).some(n => n.props.style?.backgroundColor === '#c33232'), false);
+  nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes récentes').props.onPress();
+  assert.equal(favoritesTab().props.accessibilityHint, undefined);
+
 });
 test('récentes : cinq lignes au maximum, Voir tout à gauche et aucun historique', async () => {
   const h = overview(), tree = h.render();
@@ -59,7 +72,7 @@ test('sections vides : les listes sauvegardées et leur description sont réserv
   assert.equal(nodes(tree).some(n => n.props.accessibilityLabel === 'Voir tout l’historique'), false);
   nodes(tree).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
   const saved = h.render();
-  assert.match(text(saved), /Il s’agit de vos listes sauvegardées/); assert.match(text(saved), /Aucune liste sauvegardée/);
+  assert.doesNotMatch(text(saved), /Il s’agit de vos listes sauvegardées/); assert.match(text(saved), /Aucune liste sauvegardée/);
   assert.doesNotMatch(text(saved), /Aucune liste pour le moment|Mes modèles/);
 });
 test('Listes favorites : ouvrir une liste sauvegardée, pagination, puis revenir aux récentes', async () => {
@@ -108,11 +121,11 @@ function summary(list) {
 const listFixture = () => ({ kind: 'products', name: 'Courses', status: 'active', purchase_date: '2026-11-21',
   totals: { item_count: 8, remaining_item_count: 2, budget_known_amount: '42.50', remaining_known_amount: '10.00', unpriced_item_count: 1, estimate_complete: true },
   assignment: { stale: false, scenario: { needs: [{ lines: [{ amount: '42.50' }] }] } }, product_purchases: [] });
-test('résumé : libellés explicites, articles restants et total du budget', () => {
+test('résumé : montant seul, articles restants et total du budget', () => {
   const list = listFixture(), h = summary(list);
   assert.equal(nodes(h.tree).some(n => n.props.accessibilityLabel === '8 produits au total'), false);
   assert.ok(nodes(h.tree).some(n => n.props.accessibilityLabel === '2 produits restants à acheter'));
-  assert.match(text(h.tree), /Total estimé/); assert.match(text(h.tree), /42,50/);
+  assert.doesNotMatch(text(h.tree), /Total|Sous-total|sans prix|~/); assert.match(text(h.tree), /42,50/);
   assert.doesNotMatch(text(h.tree), /Produits|Articles|En cours/); assert.match(text(h.tree), /42,50/); assert.match(text(h.tree), /\$/);
   assert.equal(nodes(h.tree).some(n => n.props.name === 'currency-usd'), false);
   assert.doesNotMatch(text(h.tree), /10,00|21\/11/);
@@ -128,11 +141,13 @@ test('un achat connu conservé contribue au sous-total même si le panier est p�
   const list = listFixture(); list.assignment.stale = true; list.totals.estimate_complete = false;
   assert.equal(presentation().shoppingPriceText(list), null);
   list.product_purchases = [{ purchased_units: 1 }];
-  assert.match(presentation().shoppingPriceText(list), /Sous-total connu : 42,50.*1 article/);
+  assert.equal(presentation().shoppingPriceText(list), '~42,50 $');
+  assert.match(text(summary(list).tree), /~42,50/);
+  assert.doesNotMatch(text(summary(list).tree), /Sous-total|sans prix/);
 });
 test('un vrai produit gratuit reste distingué de l’absence de choix', () => {
   const list = listFixture(); list.totals.budget_known_amount = '0';
-  assert.match(presentation().shoppingPriceText(list), /Total estimé : 0,00/);
+  assert.equal(presentation().shoppingPriceText(list), '0 $');
 });
 test('les dates de courses ne sont jamais affichées dans le résumé', () => {
   const list = listFixture(); list.purchase_date = '2026-11-16';
@@ -155,4 +170,16 @@ test('magasins : dédupliquer les références, distinguer les succursales et co
   assert.equal(nodes(summary(list).tree).some(n => n.props.accessibilityLabel === '2 magasins'), true);
   list.assignment.stale = true; list.assignment.selected_products = {}; list.product_purchases = [];
   assert.equal(presentation().shoppingStoreCount(list), 0);
+});
+
+test('montants compacts : entier sans centimes, préfixe approximatif seulement si incomplet', () => {
+  const list = listFixture(); list.totals.budget_known_amount = '85.00';
+  assert.equal(presentation().shoppingPriceText(list), '85 $');
+  list.totals.estimate_complete = false;
+  assert.equal(presentation().shoppingPriceText(list), '~85 $');
+  list.totals.budget_known_amount = '85.27';
+  assert.equal(presentation().shoppingPriceText(list), '~85,27 $');
+  list.assignment = null;
+  assert.equal(presentation().shoppingPriceText(list), null);
+  assert.match(text(summary(list).tree), /- \$/);
 });

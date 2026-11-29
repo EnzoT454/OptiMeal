@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { ProductImage } from '../components/ProductImage';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RecipeButton, RecipeField, RecipeScreen, RecipeTitle, recipeColors, recipeStyles as s } from '../components/recipes';
 import InstantListCreation from '../components/lists/InstantListCreation';
@@ -15,11 +17,49 @@ export default function CreateListScreen(props: NativeStackScreenProps<ListStack
   if (!props.route.params?.period) {
     if (kind) return <InstantListCreation kind={kind} onCreated={id => props.navigation.replace('ShoppingDetail', { id })} />;
     return <RecipeScreen avecEntete>
-      <RecipeTitle>Quelle liste souhaites-tu créer ?</RecipeTitle>
-      <View style={s.notice}><RecipeButton title="Liste items" onPress={() => setKind('articles')} />
-        <Text style={s.body}>Note tes besoins librement et coche tes achats, sans prix ni magasin.</Text></View>
-      <View style={s.notice}><RecipeButton title="Liste de produits" onPress={() => setKind('products')} />
-        <Text style={s.body}>Choisis des produits en magasin pour suivre leur prix et le total estimé.</Text></View>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+        style={{ fontFamily: 'DMSans_700Bold', fontSize: 20, lineHeight: 28, color: recipeColors.ink, flexShrink: 0 }}>Quel type de liste créer ?</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="Liste items"
+        accessibilityHint="Créer une liste sans prix ni magasin. Exemple : œufs."
+        onPress={() => setKind('articles')}
+        style={({ pressed }) => [s.notice, { gap: 12, opacity: pressed ? 0.75 : 1 }]}>
+        <View style={[s.button, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+          <MaterialCommunityIcons name="format-list-bulleted" size={22} color="white" accessible={false} />
+          <Text style={[s.buttonText, { flexShrink: 1, color: 'white' }]}>Liste items</Text>
+        </View>
+        <Text style={s.body}>Note tes besoins librement et coche tes achats, sans prix ni magasin.</Text>
+        <View accessible={false} accessibilityLabel="Exemple d’item : œufs, sans marque, prix ni magasin."
+          style={{ padding: 12, gap: 8, borderRadius: 12, backgroundColor: 'white' }}>
+          <Text style={s.note}>Exemple</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: recipeColors.light }}>
+              <MaterialCommunityIcons name="format-list-bulleted" size={24} color={recipeColors.green} accessible={false} />
+            </View>
+            <Text style={s.sectionTitle}>Œufs</Text>
+          </View>
+        </View>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Liste de produits"
+        accessibilityHint="Créer une liste de produits avec magasin et prix. Exemple : Gros œufs Selection chez Metro."
+        onPress={() => setKind('products')}
+        style={({ pressed }) => [s.notice, { gap: 12, backgroundColor: '#edf3fa', opacity: pressed ? 0.75 : 1 }]}>
+        <View style={[s.button, { backgroundColor: '#315b86', flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+          <MaterialCommunityIcons name="cart-outline" size={22} color="white" accessible={false} />
+          <Text style={[s.buttonText, { flexShrink: 1, color: 'white' }]}>Liste de produits</Text>
+        </View>
+        <Text style={s.body}>Choisis des produits en magasin pour suivre leur prix et le total estimé.</Text>
+        <View accessible={false} accessibilityLabel="Exemple de produit : Gros œufs Selection, boîte de 12, 2,95 dollars chez Metro. Prix d’exemple."
+          style={{ padding: 12, gap: 8, borderRadius: 12, backgroundColor: 'white' }}>
+          <Text style={s.note}>Exemple</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <ProductImage uri="https://product-images.metro.ca/images/h9a/h6c/14056251031582.jpg" size={48} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={[s.sectionTitle, { fontSize: 16, lineHeight: 22 }]}>Gros œufs – Selection</Text>
+              <Text style={s.note}>Boîte de 12 · 2,95 $ · Metro</Text>
+            </View>
+          </View>
+        </View>
+      </Pressable>
     </RecipeScreen>;
   }
   return <CalendarListCreation {...props} />;

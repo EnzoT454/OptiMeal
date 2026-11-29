@@ -9,8 +9,7 @@ export default function ShoppingPriceSummary({ list, compact = false }: { list: 
   if (!budget && !unknownOnly && !compact) return null;
   return <View style={compact ? { flex: 1.4, minWidth: 0, alignItems: 'center' } : { alignSelf: 'stretch', alignItems: 'center', paddingTop: 4 }}>
     <View style={{ alignItems: 'center', gap: 4 }}>
-      <Text style={[s.note, { textAlign: 'center' }, compact && { fontSize: 11, lineHeight: 15 }]}>{budget?.label ?? 'Sous-total connu'}</Text>
-      <Text style={[s.title, { flex: 0, textAlign: 'center' }, compact && { fontSize: 20, lineHeight: 26 }]}>{budget?.amount ?? '-'} $</Text>
+      <Text accessibilityLabel={budget ? `${budget.label} : ${budget.amount} dollars canadiens` : 'Prix indisponible'} style={[s.title, { flex: 0, textAlign: 'center' }, compact && { fontSize: 20, lineHeight: 26 }]}>{budget?.text ?? '- $'}</Text>
     </View>
 
   </View>;

@@ -12,16 +12,15 @@ La séparation Articles / Produits exige désormais la migration `0023_shopping_
 Listes favorites conserve uniquement des articles : conversion des produits en ingrédients à la sauvegarde et à la lecture des anciennes sauvegardes, sans reprendre les choix commerciaux. L’ajout utilise le PATCH révisionné existant ; aucune nouvelle migration.
 Le mobile affiche Liste items ou Liste de produits ; il met en file les ajouts et les coches avec reprise manuelle. La suppression confirmée d’une copie utilise DELETE avec révision et clé idempotente : la liste et ses achats sont effacés, les favoris restent indépendants et le résultat est conservé pour le rejeu. Aucune migration supplémentaire. Voir le [guide des listes](docs/SHOPPING_GUIDE.md) et les [contrats courants](docs/SHOPPING_LISTS_CONTRACTS.md).
 
-Le [plan des listes d’épicerie](docs/SHOPPING_LISTS.md) décrit les parcours,
-calculs et validations. Le lot A est livré : routes privées sous
+Le [plan historique des listes d’épicerie](docs/SHOPPING_LISTS.md) conserve les étapes de conception ; le [guide des listes](docs/SHOPPING_GUIDE.md) décrit les parcours actuels. Le lot A est livré : routes privées sous
 `/api/v1/shopping-lists`, brouillons manuels, aperçu puis import indépendant du
 calendrier, édition, révisions et commandes idempotentes. Voir les
 [contrats](docs/SHOPPING_LISTS_CONTRACTS.md) et le
 [suivi de l’étape 5](docs/SHOPPING_LISTS.md#27-api-et-parcours-mobile--étape-5).
 La migration `0017_shopping_lists` est appliquée et vérifiée sur Supabase depuis
 le 14 novembre 2026. Les comparaisons et le [parcours de courses](docs/SHOPPING_COURSES.md) sont livrés dans le dépôt. Les migrations jusqu’à 0019 sont appliquées et vérifiées sur Supabase. Les prix réels demandent des attestations commerciales. L’[étape 13](docs/SHOPPING_ACCESS.md) relie Accueil et Calendrier aux listes identifiées,
-avec épinglage privé et filtrage par période exacte. La tête du dépôt est `0023_shopping_list_kind` (séparation Articles / Produits),
-confirmée sur la base configurée le 20 novembre 2026 avec un schéma conforme aux modèles ;
+avec épinglage privé et filtrage par période exacte. La tête du dépôt est `0024_multiple_shopping_pins` (plusieurs listes épinglées),
+appliquée et vérifiée sur Supabase le 28 novembre 2026, avec schéma conforme et données conservées ;
 0021 a été appliquée et vérifiée sur Supabase le 16 novembre 2026, depuis 0020 déjà présente.
 
 La [normalisation des ventes](docs/SALE_NORMALIZATION.md), étape 6, sépare contenu

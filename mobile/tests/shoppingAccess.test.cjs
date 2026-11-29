@@ -9,7 +9,7 @@ function setup() {
   const r = runtime({ api: async (...args) => {
     calls.push(args);
     if (failure) throw failure;
-    return { item: args[0] === '/api/v1/shopping-list-pin' ? pin : value };
+    return { item: args[0] === '/api/v1/shopping-list-pin' ? pin : args[0] === '/api/v1/shopping-list-pins' ? { list_ids: pin.list_ids ?? [] } : value };
   } });
   return { ...r, calls, service: r.load('services/shoppingAccess.ts'),
     set failure(v) { failure = v; }, set pin(v) { pin = v; }, set value(v) { value = v; } };
@@ -53,4 +53,27 @@ test('la période sélectionnée est envoyée avec les filtres avant pagination,
   const [path, , , , user] = h.calls[0];
   assert.equal(path, '/api/v1/shopping-lists?limit=20&offset=20&start_date=2027-01-04&end_date=2027-01-10');
   assert.equal(user, 'alice');
+});
+
+test('Accueil charge toutes les épingles au-delà de la première page des récentes', async () => {
+  const h = setup();
+  h.pin = { list_ids: Array.from({ length: 27 }, (_, i) => `liste-${i}`) };
+  const lists = await h.service.loadPinnedLists('alice');
+  assert.equal(lists.length, 27);
+  assert.equal(h.calls.length, 28);
+  assert.equal(h.calls[0][0], '/api/v1/shopping-list-pins');
+  assert.ok(h.calls.every(call => call[4] === 'alice'));
+  assert.ok(h.calls.some(call => call[0] === '/api/v1/shopping-lists/liste-26'));
+});
+test('Accueil sans épingle : aucun détail chargé et aucun repli vers les récentes', async () => {
+  const h = setup(); h.pin = { list_ids: [] };
+  assert.equal((await h.service.loadPinnedLists('alice')).length, 0);
+  assert.equal(h.calls.length, 1);
+});
+test('Accueil épinglé : erreur de lecture explicite et listes terminées filtrées', async () => {
+  const h = setup(); h.pin = { list_ids: ['closed'] }; h.value = { ...list(), status: 'completed' };
+  assert.equal((await h.service.loadPinnedLists('alice')).length, 0);
+  h.failure = new Error('offline');
+  await assert.rejects(h.service.loadPinnedLists('alice'), /offline/);
+  assert.equal(h.writes.length, 0);
 });

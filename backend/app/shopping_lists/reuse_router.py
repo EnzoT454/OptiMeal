@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 from backend.app.common.contracts import Detail, Page, IngredientId
 from .router import User, DB, Key, detail, router as list_router
 from . import reuse, access
-from .access_schemas import ShoppingPinRead, ShoppingPinWrite
+from .access_schemas import ShoppingPinRead, ShoppingPinWrite, ShoppingPinsRead, ShoppingPinToggle
 from .schemas import ShoppingCommand, ShoppingListRead
 from .reuse_schemas import (
     ShoppingExclusionRead, ShoppingExclusionWrite, ShoppingTemplateCreate,
@@ -76,3 +76,13 @@ def read_pin(user: User, db: DB):
 @router.put('/shopping-list-pin', response_model=Detail[ShoppingPinRead])
 def write_pin(body: ShoppingPinWrite, user: User, db: DB, key: Key):
     return detail(access.set_pin(db, user, body, key))
+
+
+@router.get('/shopping-list-pins', response_model=Detail[ShoppingPinsRead])
+def read_pins(user: User, db: DB):
+    return detail(access.get_pins(db, user))
+
+
+@router.put('/shopping-list-pins/{list_id}', response_model=Detail[ShoppingPinsRead])
+def toggle_pin(list_id: UUID, body: ShoppingPinToggle, user: User, db: DB, key: Key):
+    return detail(access.toggle_pin(db, user, list_id, body, key))

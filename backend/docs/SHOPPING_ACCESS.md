@@ -3,9 +3,27 @@
 > **Note historique de réalisation.** Les sections datées ci-dessous décrivent
 > les étapes et validations initiales. Pour les écrans actuels, consulter le
 > [guide des listes](SHOPPING_GUIDE.md) et les [contrats courants](SHOPPING_LISTS_CONTRACTS.md).
-> La tête Alembic est 0023, contrôlée sur la base configurée le 20 novembre 2026 ;
+> La tête du dépôt et de la base configurée est 0024, appliquée et vérifiée le 28 novembre 2026 ;
 > les mentions de révisions antérieures ou d’absence de lint décrivent ces anciens essais.
 > Le lint est désormais configuré ; voir le [guide mobile](../../mobile/README.md#vérifier-le-code-avec-eslint).
+
+## Parcours actuel — 28 novembre 2026
+
+Mes listes affiche toutes les listes épinglées actives ou brouillons dans un
+carrousel horizontal, sans limite de nombre. Le glissement à gauche d’une liste
+récente et le bouton d’actions proposent favoris, épinglage et suppression confirmée.
+Le menu du détail conserve également l’épinglage et le désépinglage.
+
+- `GET /api/v1/shopping-list-pins` renvoie `item.list_ids`, sans pagination des récentes.
+- `PUT /api/v1/shopping-list-pins/{id}` reçoit `{ "pinned": true/false }` et une clé idempotente ; seule la cible est modifiée.
+- Les anciennes routes au singulier restent compatibles : leur PUT remplace l’ensemble des épingles par une cible ou aucune.
+- La migration `0024_multiple_shopping_pins` conserve les épingles existantes et autorise plusieurs listes par compte. Elle a été appliquée et vérifiée sur Supabase le 28 novembre 2026.
+
+Les écritures vérifient le propriétaire, sérialisent les commandes par compte et
+conservent leur résultat pour le rejeu. Les épingles d’une liste supprimée sont
+retirées par cascade ; les listes terminées ou archivées sont masquées.
+
+Les sections suivantes décrivent le parcours historique, remplacé pour l’Accueil.
 
 ## Présentation compacte d’Accueil — 16 novembre 2026
 

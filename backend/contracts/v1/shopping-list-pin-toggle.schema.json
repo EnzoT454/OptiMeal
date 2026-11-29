@@ -1,0 +1,14 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "pinned": {
+      "title": "Pinned",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "pinned"
+  ],
+  "title": "ShoppingPinToggle",
+  "type": "object"
+}
