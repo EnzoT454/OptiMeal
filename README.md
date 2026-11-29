@@ -25,7 +25,7 @@ Nous concentrons maintenant le travail sur la stabilisation de l’application e
 - Recettes personnelles avec création guidée en cinq étapes, recherche, filtres, publication et favoris.
 - Évaluations des recettes et classement par notes ou par coût estimé avec Petit budget.
 - Calendrier hebdomadaire des repas.
-- Accueil avec les repas à venir, les listes en cours et les promotions suivies.
+- Accueil avec les repas à venir, les listes épinglées et les promotions suivies.
 - Listes d’épicerie d’items ou de produits, ajout par recherche et suivi des achats.
 - Création depuis le calendrier, comparaison des prix par magasin et listes favorites réutilisables.
 - Promotions et consultation des circulaires.
@@ -381,7 +381,8 @@ OptiMeal/
 │   │       ├── 0020_shopping_reuse.py # Modèles et réutilisation des listes
 │   │       ├── 0021_shopping_list_pin.py # Préférence d’épinglage
 │   │       ├── 0022_product_follows.py # Produits suivis par compte
-│   │       └── 0023_shopping_list_kind.py # Types Articles / Produits
+│   │       ├── 0023_shopping_list_kind.py # Types Articles / Produits
+│   │       └── 0024_multiple_shopping_pins.py # Plusieurs listes épinglées
 │   ├── docs/                         # Guides techniques du backend
 │   │   ├── APIFY.md                  # Utilisation du connecteur Maxi
 │   │   ├── PCX_PILOT.md              # Utilisation et limites du pilote PC Express

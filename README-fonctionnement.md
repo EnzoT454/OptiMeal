@@ -117,19 +117,19 @@ La connexion s’ouvre dans une fenêtre. « Continuer sans compte » et le reto
 
 [HomeScreen.tsx](mobile/app/HomeScreen.tsx) affiche la date, une salutation et un bouton **Mon compte** en haut à droite. Ce bouton ouvre [MenuCompte.tsx](mobile/components/MenuCompte.tsx), avec Listes favorites, Produits suivis, Ingrédients non suggérés et Paramètres. Il remplace l’ancien accès direct par roue dentée.
 
-Sans compte, l’accueil présente une invitation à découvrir les recettes, promotions et circulaires. Avec une session, il charge les repas de la semaine et de la suivante, la première page des listes, les offres et les produits suivis.
+Sans compte, l’accueil présente une invitation à découvrir les recettes, promotions et circulaires. Avec une session, il charge les repas de la semaine et de la suivante, toutes les listes épinglées, les offres et les produits suivis.
 
 | Zone | Comportement actuel |
 | --- | --- |
 | Aujourd’hui / Demain | Jusqu’à deux repas à venir du jour ; à partir de 21 h, présentation de ceux du lendemain. Les repas passés sont masqués. Un lien vers le Calendrier donne accès aux autres repas. Une recette accessible ouvre sa fiche dans la pile Accueil. |
-| Mes listes en cours | Jusqu’à trois listes actives ou brouillons, par modification récente, sans masquage lié à la date technique des prix. Voir toutes ouvre Liste ; toucher une ligne ouvre son détail. |
+| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, précédé de ~ si incomplet. Voir toutes ouvre Listes ; toucher une carte ouvre son détail. |
 | Promos suivies | Jusqu’à huit offres actives correspondant aux produits suivis ; accès au détail, aux suivis et aux promotions. |
 
 Les horaires sont ceux de l’appareil. Le déjeuner est considéré comme passé à 11 h, le dîner à 15 h et le souper à 21 h ; la collation reste affichable jusqu’à la fin du jour. Si tous les repas prévus pour le jour affiché sont passés, une carte « Plus rien de prévu aujourd’hui » ouvre le Calendrier. Ces choix sont évalués lors du rendu de l’écran, sans minuteur dédié au changement d’heure. Les données sont rechargées au retour sur l’Accueil.
 
-Les lignes de listes d’Accueil et de Liste partagent la même présentation : les listes items affichent leur nom et leur icône ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, **Total estimé** ou **Sous-total connu** à droite, avec le symbole $ après le montant. Le budget connu inclut les achats enregistrés. L’accueil filtre encore la première page reçue ; une liste masquée reste accessible dans Liste.
+Les cartes d’Accueil et les lignes de Listes reprennent les mêmes informations : les listes items affichent leur nom et leur icône ; les cartes d’Accueil ajoutent leur nombre d’items restants ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, le montant seul, avec le symbole $ après le montant et le préfixe ~ si le chiffrage est incomplet. Le budget connu inclut les achats enregistrés. Toutes les épingles sont chargées ; les autres listes restent accessibles dans Listes.
 
-**Créer la liste de la semaine** transmet le lundi et le dimanche de la semaine courante au parcours calendrier. Sans repas planifié, **Créer une liste** propose Liste items ou Liste de produits avant de créer la liste vide persistante. L’épinglage est conservé en base et dans le menu d’une liste, mais cet Accueil ne l’utilise pas pour choisir ses lignes.
+**Créer une liste** ouvre toujours le choix manuel Liste items ou Liste de produits, comme le + de Listes, même si des repas sont planifiés. Aucune période du calendrier n’est transmise. L’Accueil recharge les identifiants épinglés et leurs détails depuis le serveur, indépendamment des cinq listes récentes. Sans épingle, il affiche Aucune liste épinglée et le bouton Créer une liste, sans phrase explicative.
 
 ### Paramètres
 
@@ -859,15 +859,15 @@ flowchart TD
 
 Une **empreinte** résume les données utilisées pour un aperçu. À la création, le serveur vérifie les empreintes du calendrier et des prix : si les données ont changé, il refuse le devis plutôt que d’enregistrer un panier différent sans confirmation. Le prix d’une ligne est rapproché par ingrédient, car le devis et le calendrier ont des identifiants temporaires distincts. La reprise réseau conserve la même commande pour éviter les doublons. Aucun premier appui sur Actualiser les prix n’est nécessaire.
 
-Depuis Accueil, **Créer la liste de la semaine** conserve un autre parcours : confirmer ou modifier les besoins, puis créer une liste items sans magasin ni prix.
+Depuis Accueil, **Créer une liste** ouvre le même choix manuel Items ou Produits que le + de Listes. La génération à partir des repas reste accessible dans Calendrier → Épicerie.
 
 ### Listes : articles, produits et sauvegardes
 
-Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et les cas particuliers. L’onglet **Listes** sépare **Listes récentes** et **Listes favorites**. Les récentes montrent les cinq dernières listes actives ou brouillons ; **Voir tout** ouvre une page paginée des listes en cours. **Listes favorites** contient les sauvegardes réutilisables.
+Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et les cas particuliers. L’onglet **Listes** sépare **Listes récentes** et **Listes favorites**. Un glissement vers la gauche sur une liste récente révèle trois icônes : cœur pour créer une sauvegarde dans Listes favorites, épingle pour ajouter ou retirer la liste de l’Accueil, et poubelle pour demander sa suppression. Le bouton d’actions donne accès aux mêmes choix sans geste. Une seule ligne reste ouverte à la fois ; le glissement seul ne déclenche aucune écriture. La suppression exige une confirmation. Les récentes montrent les cinq dernières listes actives ou brouillons ; **Voir tout** ouvre une page paginée des listes en cours. **Listes favorites** contient les sauvegardes réutilisables.
 
 #### Créer et ajouter
 
-Le **+** propose Liste items ou Liste de produits. Le choix crée immédiatement une liste active vide sur le serveur, appelée **Liste**, puis ouvre son détail. Une création échouée reste une erreur avec reprise ; aucun détail fictif n’est affiché. Le nom est modifiable. La date de calcul reste une donnée technique, sans date de courses imposée dans ce parcours.
+Le **+** propose Liste items avec une icône de liste et un bouton vert, ou Liste de produits avec une icône de panier et un bouton bleu, comme les repères des listes récentes. Le titre Quel type de liste créer ? utilise une police plus petite, sans flex susceptible de masquer sa hauteur, et s’ajuste sur une ligne. Après chaque description, un exemple illustre la différence : Œufs comme besoin générique, puis Gros œufs – Selection, boîte de 12, avec photo et prix d’exemple de 2,95 $ chez Metro. Le choix crée immédiatement une liste active vide sur le serveur, appelée **Liste**, puis ouvre son détail. Une création échouée reste une erreur avec reprise ; aucun détail fictif n’est affiché. Le nom est modifiable. La date de calcul reste une donnée technique, sans date de courses imposée dans ce parcours. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
 
 | Type | Ajout proposé | Affichage et achats |
 | --- | --- | --- |
@@ -893,7 +893,7 @@ La barre d’ajout utilise le type de liste pour interroger les ingrédients **o
 
 L’ajout conserve les droits, révisions et commandes de reprise. Le bouton **Actualiser les prix**, réservé aux options des listes de produits, reste désactivé pendant une recherche ouverte ou des modifications en attente. Un produit sans prix valide conserve son identité sans montant inventé.
 
-Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Sans montant connu, elle affiche **Sous-total connu · - $**. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
+Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Le montant est affiché seul : **85 $** si complet, **~85 $** si incomplet et **- $** si aucun montant n’est connu. Les libellés de total et le compteur de produits sans prix sont retirés des résumés. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
 
 #### Calculer les besoins et les montants
 
@@ -915,7 +915,7 @@ Les conversions certaines couvrent notamment kg → g, L → ml, tasse → 250 m
 
 Le scénario **Le moins cher** compare le coût des produits entiers nécessaires pour chaque ingrédient parmi les références disponibles. Il peut répartir les achats sur plusieurs magasins ; il ne calcule pas les frais ou le temps de déplacement. Les promotions sont évaluées à la date du calcul, avec leur limite de quantité et le prix après limite lorsqu’ils sont connus. Le calcul utilise la même source d’offres que Promos : JSON ou PostgreSQL selon `OFFERS_SOURCE`. Il ne déclenche aucune collecte.
 
-Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. **Total estimé** signifie que les besoins sont chiffrés ; **Sous-total connu** signale un montant incomplet. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
+Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. Dans les résumés des listes, un montant seul signifie que les besoins sont chiffrés ; le préfixe **~** signale un montant incomplet. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
 
 Si un ingrédient a des quantités dans des unités incompatibles, comme 12 g d’ail et 2 unités, elles restent séparées et aucun montant n’est calculé pour ce besoin. La ligne garde « - $ ». L’avertissement technique sur les unités n’apparaît pas en rouge dans le détail. Un bloc ambré avec une icône « ! », placé après la barre d’ajout dans le contenu défilant, explique que le sous-total comprend uniquement les montants connus et que les articles sans prix restent dans la liste. Les erreurs de sauvegarde et de réseau gardent leur affichage distinct.
 
@@ -951,7 +951,7 @@ Le budget connu additionne les achats conservés et le complément nouvellement 
 
 Dans **Listes favorites**, **Utiliser cette liste** crée une nouvelle copie active d’articles avec un nouvel identifiant. Le retour mène aux récentes. Les sauvegardes peuvent être renommées, modifiées et supprimées ; leur barre d’ajout utilise la même recherche d’ingrédients et le même texte libre que les listes d’articles. Les anciennes sauvegardes de produits sont aussi présentées et utilisées comme articles. Les routes backend gardent le nom historique `shopping-list-templates`.
 
-Le menu **…** permet de renommer, épingler, enregistrer dans les listes favorites ou **Supprimer** la liste. La suppression ouvre une fenêtre de confirmation centrée, avec les actions destructives en rouge, puis retire définitivement la liste de courses et ses achats. Les listes favorites restent indépendantes. Lorsque tous les besoins sont couverts, **Supprimer la liste** ouvre la même confirmation. L’épinglage reste conservé côté serveur, sans déterminer les listes affichées sur l’Accueil.
+Le menu **…** permet de renommer, épingler, enregistrer dans les listes favorites ou **Supprimer** la liste. La suppression ouvre une fenêtre de confirmation centrée, avec les actions destructives en rouge, puis retire définitivement la liste de courses et ses achats. Les listes favorites restent indépendantes. Lorsque tous les besoins sont couverts, **Supprimer la liste** ouvre la même confirmation. Plusieurs listes peuvent être épinglées : seules ces listes apparaissent dans Mes listes sur l’Accueil.
 
 Les anciennes listes terminées restent en base et accessibles par l’API, sans bouton Historique dans l’index courant. Les nouveaux parcours mobiles remplacent Terminer par Supprimer et ne proposent plus de réouverture.
 
@@ -1024,6 +1024,7 @@ flowchart LR
 | `0021_shopping_list_pin.py` | Préférence privée d’épinglage d’une liste |
 | `0022_product_follows.py` | Produits suivis par compte, avec RLS et suppression en cascade du profil |
 | `0023_shopping_list_kind.py` | Type Articles / Produits des listes et sauvegardes ; anciennes listes conservées avec un type NULL |
+| `0024_multiple_shopping_pins.py` | Plusieurs listes épinglées par compte, en conservant les épingles existantes |
 
 Les commandes se lancent depuis la racine, après configuration du serveur :
 
@@ -1038,7 +1039,7 @@ L’import des ingrédients peut actualiser le référentiel sans supprimer les 
 
 L’import des offres valide le catalogue, puis insère ou actualise les catégories et les produits dans une transaction. Il exige que les ingrédients existent déjà en base et ne supprime pas les offres absentes du fichier. Modifier les fichiers de prix demande donc de reconstruire le catalogue commun et de relancer cet import pour les lectures PostgreSQL.
 
-La tête de migration présente dans le dépôt est `0023_shopping_list_kind`. Le contrôle du 20 novembre 2026 confirme cette révision sur la base configurée et un schéma conforme aux modèles (`alembic check`). Les migrations 0022 (suivis) et 0023 (types de listes) sont donc appliquées. Ce contrôle ne valide pas la synchronisation des suivis entre appareils.
+La tête de migration présente dans le dépôt est `0024_multiple_shopping_pins`. La migration 0024 a été appliquée et vérifiée sur la base Supabase configurée le 28 novembre 2026. Le contrôle du 20 novembre 2026 confirmait la révision `0023_shopping_list_kind` sur la base configurée et un schéma conforme aux modèles (`alembic check`). Les migrations 0022 (suivis) et 0023 (types de listes) sont donc appliquées. Ce contrôle ne valide pas la synchronisation des suivis entre appareils.
 
 Une migration crée la structure mais ne remplit pas les nouvelles colonnes avec les données du catalogue : les imports restent nécessaires. Les tables et les politiques Storage sont des configurations distinctes ; la commande de configuration des images ne remplace pas Alembic.
 
@@ -1304,17 +1305,25 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Domaine | Fonctionnement courant | Limite à garder visible |
 | --- | --- | --- |
 | Comptes | Visiteur, inscription, connexion, profil et suppression | Tester les erreurs et changements de compte sur appareils |
-| Accueil | Deux repas à venir au maximum du jour ou lendemain, listes en cours et promos suivies | Horaires évalués au rendu ; première page de listes filtrée localement ; épinglage non utilisé |
+| Accueil | Deux repas à venir au maximum du jour ou lendemain, carrousel de toutes les listes épinglées et promos suivies | Horaires évalués au rendu ; liste complète des épingles relue au focus |
 | Recettes | Création manuelle en cinq étapes, photos natives/Web, visibilité, favoris, filtres, Petit budget et notation | Publication définitive ; photos publiques dans le prototype |
 | Promos | Recherche avec suggestions, catégories, magasins, grille/liste et circulaires | Fraîcheur dépendante des collectes et imports |
 | Idées repas | Rapprochement recettes/promos et deux tris | Cent promotions chargées ; économies non ajustées aux quantités des recettes |
 | Suivis | Stockage local et persistance serveur complémentaire | Initialisation ponctuelle, pas de synchronisation garantie entre appareils |
 | Calendrier | Repas, portions, notes, restes et vue Épicerie | Recettes courantes, sans historique figé des anciennes semaines |
-| Listes | Création Items / Produits, génération de produits depuis Calendrier, coches et actualisation ; fonctionnement global confirmé le 19 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
+| Listes | Création Items / Produits, génération de produits depuis Calendrier, coches et actualisation ; fonctionnement global confirmé le 28 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
 | Listes sauvegardées | Création, édition, suppression et utilisation mobile ; backend historique des modèles conservé | Nouvelle liste indépendante sans achats ni prix hérités |
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**28 novembre 2026 — Audit après validation des listes.** Documentation alignée sur les parcours actuels et la confirmation manuelle ci-dessous. Les 460 liens locaux de 27 documents ont été vérifiés ; les 50 exports de contrats sont cohérents et le site Zensical se construit sans erreur. Les suites applicatives et la migration n’ont pas été relancées pour cet audit.
+
+**28 novembre 2026 — Validation manuelle des listes.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Les derniers contrôles mobiles consignés donnent 355 tests réussis, puis 13 tests ciblés réussis après le passage aux blocs de création entièrement cliquables. TypeScript et lint passent sans erreur (109 avertissements). Les derniers bundles Expo précèdent ces retouches d’interface ; ils ne valent pas validation native de cet état final.
+
+**28 novembre 2026 — Migration Supabase 0024.** Passage de 0023 à `0024_multiple_shopping_pins` dans une transaction, puis révision et clé primaire `(owner_id, list_id)` confirmées sur une nouvelle connexion après commit. `alembic check` ne détecte aucune différence et RLS reste active. Les empreintes et comptages des 27 tables applicatives ainsi que le nombre de comptes Auth sont inchangés ; aucune épingle n’était présente avant la migration.
+
+**28 novembre 2026 — Épinglage multiple et carrousel.** Les actions par glissement ou bouton, la sauvegarde favorite directe, la suppression confirmée et le carrousel Mes listes sont intégrés. Vérifications : **1 063 tests backend réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable, **354 tests mobiles réussis**, TypeScript et lint sans erreur (109 avertissements), **50 exports cohérents**, construction Zensical et bundles Expo iOS/Android/Web avec Node 22.23.3. La migration 0024 conserve les épingles existantes et refuse un retour qui en supprimerait. La migration 0024 a ensuite été appliquée et vérifiée sur Supabase le 28 novembre ; aucun essai sur appareil n’avait alors été consigné. La confirmation globale ultérieure est indiquée ci-dessus.
 
 **28 novembre 2026 — Audit documentaire.** Les parcours décrits ont été comparés au code et au dernier merge. Les contrôles relancés pour cet audit donnent **47 tests catalogue/contrats réussis** (2 avertissements), **48 exports cohérents** et une construction Zensical sans erreur. Le contrôle mobile TypeScript/lint réussit également, sans erreur et avec 109 avertissements. Les suites complètes de tests mobiles et backend ci-dessous restent celles des validations précédentes.
 
@@ -1363,10 +1372,9 @@ flowchart TD
     P --> E[Vue Épicerie : besoins et quatre scénarios de prix]
     E --> S[Choisir un scénario avec tous les besoins, même sans prix]
     S --> LP[Créer une liste de produits avec son panier déjà chiffré]
-    P --> A[Depuis Accueil : confirmer les besoins de la semaine]
-    A --> LA[Créer une liste items sans prix]
-    PLUS[Bouton + de Listes] --> K{Quel type ?}
-    K -->|Articles| LA
+    ACC[Accueil : Créer une liste] --> K{Quel type ?}
+    PLUS[Bouton + de Listes] --> K
+    K -->|Articles| LA[Créer une liste items sans prix]
     K -->|Produits| LV[Créer une liste de produits vide]
     LV --> CP[Choisir des produits dans la recherche]
     CP --> PC[Panier de produits enregistrés]
