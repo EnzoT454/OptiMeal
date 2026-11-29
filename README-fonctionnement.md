@@ -127,9 +127,9 @@ Sans compte, l’accueil présente une invitation à découvrir les recettes, pr
 
 Les horaires sont ceux de l’appareil. Le déjeuner est considéré comme passé à 11 h, le dîner à 15 h et le souper à 21 h ; la collation reste affichable jusqu’à la fin du jour. Si tous les repas prévus pour le jour affiché sont passés, une carte « Plus rien de prévu aujourd’hui » ouvre le Calendrier. Ces choix sont évalués lors du rendu de l’écran, sans minuteur dédié au changement d’heure. Les données sont rechargées au retour sur l’Accueil.
 
-Les lignes de listes d’Accueil et de Liste partagent le même résumé : reste à acheter et magasins illustrés par des icônes puis **Total estimé** ou **Sous-total connu** uniquement lorsqu’un produit chiffré a été retenu ou acheté. Une liste items n’affiche pas de montant ; les produits présentent leur montant à droite sous Total estimé ou Sous-total connu, avec le symbole $ après le montant, sans icône monétaire supplémentaire. Le budget connu inclut les achats enregistrés. L’accueil filtre encore la première page reçue ; une liste masquée reste accessible dans Liste.
+Les lignes de listes d’Accueil et de Liste partagent la même présentation : les listes items affichent leur nom et leur icône ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, **Total estimé** ou **Sous-total connu** à droite, avec le symbole $ après le montant. Le budget connu inclut les achats enregistrés. L’accueil filtre encore la première page reçue ; une liste masquée reste accessible dans Liste.
 
-**Créer la liste de la semaine** transmet le lundi et le dimanche de la semaine courante au parcours calendrier. Sans repas planifié, **Créer une liste** propose Articles ou Produits avant de créer la liste vide persistante. L’épinglage est conservé en base et dans le menu d’une liste, mais cet Accueil ne l’utilise pas pour choisir ses lignes.
+**Créer la liste de la semaine** transmet le lundi et le dimanche de la semaine courante au parcours calendrier. Sans repas planifié, **Créer une liste** propose Liste items ou Liste de produits avant de créer la liste vide persistante. L’épinglage est conservé en base et dans le menu d’une liste, mais cet Accueil ne l’utilise pas pour choisir ses lignes.
 
 ### Paramètres
 
@@ -139,7 +139,7 @@ En mode visiteur, Paramètres propose la connexion sans demander le profil priv�
 
 ### Données conservées sur le téléphone
 
-Les listes et leurs achats sont sauvegardés sur le serveur. Le mobile ne conserve plus de cache complet des listes ni de file de synchronisation hors connexion. Il conserve, par compte, les commandes dont la réponse reste incertaine pour permettre une reprise manuelle avec la même clé.
+Les listes et leurs achats sont sauvegardés sur le serveur. Le mobile ne conserve plus de cache complet des listes ni de file de synchronisation hors connexion. Il conserve, par compte et liste, une file d’ajouts et de coches, ainsi que les commandes dont la réponse reste incertaine pour permettre une reprise manuelle avec la même clé.
 
 Les produits suivis ont un stockage local par compte et une persistance serveur complémentaire, décrits dans la section Promos. Les trois ajouts récents proposés par la recherche des listes sont aussi conservés par compte, après un ajout réussi ; les références de produits y sont gardées sans prix. Le choix grille/liste de Promos est une préférence locale d’affichage. Les anciennes clés de l’ancien moteur de listes restent inutilisées, sans parcours d’import proposé à l’utilisateur.
 
@@ -871,15 +871,15 @@ Le **+** propose Liste items ou Liste de produits. Le choix crée immédiatement
 
 | Type | Ajout proposé | Affichage et achats |
 | --- | --- | --- |
-| Articles | Ingrédient du catalogue ou texte libre | Besoins cochables, sans magasin ni montant |
+| Items (`articles` dans l’API) | Ingrédient du catalogue ou texte libre | Besoins cochables, sans magasin ni montant |
 | Produits | Produit précis d’une enseigne et d’un magasin | Référence commerciale, format et prix disponible ; achats cochables |
 
 Le type d’une nouvelle liste est immuable. Le backend refuse une modification qui mélangerait articles et produits. Les anciennes listes sans type restent compatibles ; le mobile bloque les nouveaux ajouts dans celles qui sont mixtes.
 
 ```mermaid
 flowchart TD
-    PLUS[Créer une liste] --> TYPE{Articles ou Produits ?}
-    TYPE -->|Articles| A[Enregistrer une liste vide d’articles]
+    PLUS[Créer une liste] --> TYPE{Items ou Produits ?}
+    TYPE -->|Items| A[Enregistrer une liste vide d’articles]
     TYPE -->|Produits| P[Enregistrer une liste vide de produits]
     A --> IA[Choisir un ingrédient ou saisir du texte libre]
     P --> IP[Choisir une référence commerciale]
@@ -889,9 +889,11 @@ flowchart TD
     SP --> CP[Cocher un achat de produit]
 ```
 
-La barre d’ajout utilise le type de liste pour interroger les ingrédients **ou** les offres. Elle attend brièvement après la frappe, annule les recherches dépassées et présente trois résultats par page. Récents et suggestions apparaissent seulement dans le champ actif pendant la saisie ; Entrée ou le choix d’un résultat ferme le panneau après prise en compte locale, avec un message « … ajouté ! » pendant deux secondes, fermable au toucher. Le bouton Terminé est retiré. Pour un produit, Entrée exige un résultat unique ; plusieurs résultats demandent une sélection explicite. Les trois récents sont séparés par compte et par nature d’ajout. Une liste items accepte le texte libre avec Entrée : aucun ingrédient n’est déduit automatiquement de ce texte. Une liste de produits exige de toucher une référence commerciale. Un ingrédient déjà présent propose regroupement ou ligne séparée.
+La barre d’ajout utilise le type de liste pour interroger les ingrédients **ou** les offres. Elle attend brièvement après la frappe, annule les recherches dépassées et présente trois résultats par page. Récents et suggestions apparaissent seulement dans le champ actif pendant la saisie ; Entrée ou le choix d’un résultat ferme le panneau après prise en compte locale, avec un message « … ajouté ! » pendant deux secondes, fermable au toucher. Le bouton Terminé est retiré. Pour un produit, Entrée exige un résultat unique ; plusieurs résultats demandent une sélection explicite. Les trois récents sont séparés par compte et par nature d’ajout. Une liste items accepte le texte libre avec Entrée : aucun ingrédient n’est déduit automatiquement de ce texte. Une liste de produits exige une référence commerciale explicite, sélectionnée au toucher ou validée par Entrée si elle est l’unique résultat courant. Un ingrédient déjà présent propose regroupement ou ligne séparée.
 
 L’ajout conserve les droits, révisions et commandes de reprise. Le bouton **Actualiser les prix**, réservé aux options des listes de produits, reste désactivé pendant une recherche ouverte ou des modifications en attente. Un produit sans prix valide conserve son identité sans montant inventé.
+
+Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Sans montant connu, elle affiche **Sous-total connu · - $**. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
 
 #### Calculer les besoins et les montants
 
@@ -915,7 +917,7 @@ Le scénario **Le moins cher** compare le coût des produits entiers nécessaire
 
 Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. **Total estimé** signifie que les besoins sont chiffrés ; **Sous-total connu** signale un montant incomplet. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
 
-Si un ingrédient a des quantités dans des unités incompatibles, comme 12 g d’ail et 2 unités, elles restent séparées et aucun montant n’est calculé pour ce besoin. La ligne garde « - $ ». L’avertissement technique sur les unités n’apparaît pas en rouge dans le détail. Un bloc ambré avec une icône « ! », placé entre le résumé et le bouton Actualiser les prix, explique que le sous-total comprend uniquement les montants connus et que les articles sans prix restent dans la liste. Les erreurs de sauvegarde et de réseau gardent leur affichage distinct.
+Si un ingrédient a des quantités dans des unités incompatibles, comme 12 g d’ail et 2 unités, elles restent séparées et aucun montant n’est calculé pour ce besoin. La ligne garde « - $ ». L’avertissement technique sur les unités n’apparaît pas en rouge dans le détail. Un bloc ambré avec une icône « ! », placé après la barre d’ajout dans le contenu défilant, explique que le sous-total comprend uniquement les montants connus et que les articles sans prix restent dans la liste. Les erreurs de sauvegarde et de réseau gardent leur affichage distinct.
 
 #### Acheter, modifier et actualiser
 
@@ -925,7 +927,7 @@ Le détail garde les produits achetés dans leur magasin et leur rayon, avec la 
 
 Toucher une ligne ouvre sa fiche. Pour les articles, elle permet de changer le nom et la quantité. Pour les produits, le nom est immuable ; **Définir la quantité** demande un nombre entier total d’emballages et **Choisir dans un autre magasin** propose des produits du même ingrédient hors du magasin courant.
 
-**J’en ai déjà** retire la ligne après confirmation. **Ne plus suggérer** enregistre d’abord une exclusion d’ingrédient pour les futures générations calendrier, puis retire la ligne ; ces deux écritures restent reprenables séparément. L’exclusion est annulable depuis le menu du compte. **Retirer de la liste** est restaurable. Les anciennes listes mixtes et les routes historiques conservent les déclarations de possession et d’achats partiels.
+Dans les listes issues du calendrier, **J’en ai déjà** retire la ligne après confirmation. **Ne plus suggérer** enregistre d’abord une exclusion d’ingrédient pour les futures générations calendrier, puis retire la ligne ; ces deux écritures restent reprenables séparément. L’exclusion est annulable depuis le menu du compte. **Retirer de la liste** est restaurable. Les anciennes listes mixtes et les routes historiques conservent les déclarations de possession et d’achats partiels.
 
 **… → Actualiser les prix**, dans les options des listes de produits, recalcule les produits au jour courant en gardant les références explicites. Modifier la quantité ou retirer un produit recalcule le panier dans la même transaction. Une erreur annule l’ensemble de cette modification.
 
@@ -955,7 +957,7 @@ Les anciennes listes terminées restent en base et accessibles par l’API, sans
 
 #### Réseau, conflits et reprise
 
-Les ajouts d’items et de produits sont conservés dans une file locale par compte et liste. Le champ se libère après cette sauvegarde locale, pendant que le serveur traite les demandes dans l’ordre. Les lignes en attente restent visibles ; les autres mutations attendent leur confirmation. Une erreur suspend la file et propose une reprise manuelle. Une commande déjà envoyée garde exactement sa clé et son corps lorsque sa réponse est incertaine. Les ajouts aux listes favorites suivent le même principe sans écraser les items précédents.
+Les ajouts et les coches sont conservés dans une file locale par compte et liste, puis envoyés dans l’ordre avec les révisions confirmées. Les ajouts apparaissent comme lignes en cours, sans prix ni identifiant fictif. Les coches réagissent immédiatement ; seule la case concernée attend sa réponse, et un refus restaure son état confirmé. Une erreur suspend la file. Une demande jamais envoyée reçoit la dernière révision connue ; une commande à réponse incertaine garde exactement sa clé et son corps pour une reprise manuelle. Les autres mutations, dont les retraits, attendent la fin de la file et la confirmation du serveur. Les ajouts aux listes favorites suivent le même principe sans écraser les items précédents.
 
 Les listes exigent un compte et un serveur accessible. [ListAccessRequired.tsx](mobile/components/lists/ListAccessRequired.tsx) vérifie une lecture privée à l’entrée et au retour sur l’onglet. Le navigateur déjà autorisé reste monté pendant cette vérification pour préserver la destination demandée depuis Accueil ; un échec affiche Réessayer. Aucun contrôle périodique ni cache complet de listes ne fournit de mode courses hors connexion.
 
@@ -980,7 +982,7 @@ sequenceDiagram
     end
 ```
 
-Un refus explicite 404, 409 ou 422 libère la commande locale. Une erreur réseau ou 503 conserve la demande incertaine pour une reprise manuelle. Un conflit demande de relire l’état courant ; il ne devient pas une réécriture silencieuse. Les réponses dépassées par un changement de compte sont ignorées dans les parcours concernés.
+Pour les commandes directes gérées par `useListCommand`, un refus explicite 404, 409 ou 422 libère la commande locale. Dans la file d’ajouts et de coches, il marque la demande comme refusée et suspend les suivantes ; la reprise relit la ressource avant une nouvelle commande, ou permet d’abandonner la demande refusée. Une erreur réseau ou 503 conserve la commande incertaine avec sa clé et son corps exacts. Un conflit exige une relecture, sans réécriture silencieuse. Les réponses dépassées par un changement de compte sont ignorées dans les parcours concernés.
 
 La migration `0023_shopping_list_kind` ajoute le type nullable aux listes et sauvegardes. Les nouvelles listes mobiles sont typées ; les anciennes gardent leur compatibilité. Le contrôle du 20 novembre 2026 confirme que cette migration est appliquée sur la base configurée et que le schéma correspond aux modèles.
 
@@ -1087,7 +1089,7 @@ Les captures ne garantissent pas le prix ni le stock actuels en magasin. Épicer
 
 Les fichiers sources sont `data/catalog/maxi/data_final/produits.json`, `data/catalog/metro/produits.json` et `data/catalog/superc/produits.json`. Ils conservent les prix réguliers et promotionnels, dates, formats, liens produits et photos, ainsi que les limites promotionnelles lorsqu’elles sont documentées.
 
-Les données ont reçu une mise à jour hebdomadaire le 19 novembre. Cela ne signifie pas que chaque fiche possède un nouveau relevé ou que tous les produits sont en promotion. Les dates, prix et conditions de chaque fiche font foi ; les promotions expirées ne doivent pas être présentées comme actuelles.
+Le dernier merge inclut une actualisation locale des promotions Maxi, Metro et Super C pour la période du **26 novembre au 2 décembre 2026**, ainsi que la reconstruction du catalogue commun. Il ne déclenche ni import PostgreSQL ni import de circulaires. Le backend doit être redémarré pour recharger le JSON ; les lectures PostgreSQL, dont Petit budget, nécessitent un import explicite. Cela ne signifie pas que chaque fiche possède un nouveau relevé ou que tous les produits sont en promotion. Les dates, prix et conditions de chaque fiche font foi ; les promotions expirées ne doivent pas être présentées comme actuelles.
 
 Après vérification et mise à jour des sources, reconstruire le catalogue depuis la racine :
 
@@ -1176,12 +1178,14 @@ Les commandes, résultats et limites sont expliqués dans [RECEIPTS.md](backend/
 | [app/HomeScreen.tsx](mobile/app/HomeScreen.tsx) et [components/MenuCompte.tsx](mobile/components/MenuCompte.tsx) | Tableau de bord et menu du compte |
 | [components/EpicerieSemaine.tsx](mobile/components/EpicerieSemaine.tsx) | Aperçu des besoins/prix et accès aux listes depuis Calendrier |
 | [app/ListScreen.tsx](mobile/app/ListScreen.tsx) et [app/ShoppingListDetailScreen.tsx](mobile/app/ShoppingListDetailScreen.tsx) | Listes, détail et suivi des courses |
-| [app/CreateListScreen.tsx](mobile/app/CreateListScreen.tsx) et [InstantListCreation.tsx](mobile/components/lists/InstantListCreation.tsx) | Choix Articles / Produits et création vide ; confirmation des besoins calendrier depuis Accueil |
+| [app/CreateListScreen.tsx](mobile/app/CreateListScreen.tsx) et [InstantListCreation.tsx](mobile/components/lists/InstantListCreation.tsx) | Choix Items / Produits et création vide ; confirmation des besoins calendrier depuis Accueil |
 | [app/ShoppingAllListsScreen.tsx](mobile/app/ShoppingAllListsScreen.tsx) | Pagination des listes en cours au-delà des cinq récentes |
 | [app/ShoppingTemplateDetailScreen.tsx](mobile/app/ShoppingTemplateDetailScreen.tsx) et [app/ShoppingReuseScreen.tsx](mobile/app/ShoppingReuseScreen.tsx) | Sauvegardes réutilisables et création de copies d’articles |
 | [components/lists/ListQuickAdd.tsx](mobile/components/lists/ListQuickAdd.tsx) et [services/shoppingRecents.ts](mobile/services/shoppingRecents.ts) | Recherche selon le type de liste et trois récents par compte |
-| [services/shoppingCalendarProducts.ts](mobile/services/shoppingCalendarProducts.ts) | Nom hebdomadaire, sélection des besoins chiffrables et contrôle des produits du scénario |
+| [services/shoppingCalendarProducts.ts](mobile/services/shoppingCalendarProducts.ts) | Nom hebdomadaire, conservation de tous les besoins et contrôle du scénario choisi |
 | [components/lists/useListCommand.ts](mobile/components/lists/useListCommand.ts) et [services/shoppingLists.ts](mobile/services/shoppingLists.ts) | Commandes privées, révisions, idempotence et reprise |
+| [services/shoppingAddQueue.ts](mobile/services/shoppingAddQueue.ts) et [components/lists/useListAddQueue.ts](mobile/components/lists/useListAddQueue.ts) | File persistée des ajouts et coches, ordre et reprise manuelle |
+| [components/lists/ListFeedback.tsx](mobile/components/lists/ListFeedback.tsx) | Retour d’ajout de deux secondes, fermable au toucher |
 | [app/PromoDetailScreen.tsx](mobile/app/PromoDetailScreen.tsx) | Prix, format, dates et lien vers le produit |
 | [app/CookWithPromosScreen.tsx](mobile/app/CookWithPromosScreen.tsx) | Idées repas, tris par écarts de prix affichés ou nombre de promotions |
 | [app/CircularsScreen.tsx](mobile/app/CircularsScreen.tsx) et [app/CircularScreen.tsx](mobile/app/CircularScreen.tsx) | Choix du magasin et lecture des pages de la circulaire |
@@ -1202,6 +1206,8 @@ Les types TypeScript aident le développeur à utiliser les données correctemen
 ### Adapter l’affichage aux appareils
 
 La barre des cinq onglets réserve une hauteur pour les icônes et les libellés, puis ajoute la marge de sécurité du bas fournie par l’appareil. Les libellés restent sous les icônes, y compris en paysage. Leur taille peut augmenter jusqu’à 1,4 fois la taille de référence, avec ajustement à la largeur disponible. Les boutons partagés utilisent une hauteur minimale, un texte centré pouvant revenir à la ligne et une largeur limitée par leur conteneur. Les boutons de recette utilisent directement la variante grasse de DM Sans.
+
+Les écrans de listes qui ont un en-tête de navigation utilisent `RecipeScreen avecEntete` pour éviter de réserver une seconde marge supérieure. Le détail garde sa gestion des marges latérales ; l’index sans en-tête conserve sa marge supérieure. Le correctif du 25 novembre, intégré au dernier merge, couvre aussi la création vide via `InstantListCreation`. Son rendu reste à vérifier sur appareils.
 
 Les panneaux d’ajout et d’action sur les repas respectent les marges de sécurité du bas et des côtés. Leur hauteur est limitée et leur contenu défile pour garder les actions accessibles sur un petit écran. Ces règles réduisent les différences dues aux polices et aux barres système ; elles doivent être vérifiées sur iOS et Android, en portrait et paysage, avec le texte agrandi. Les ajustements du 23 novembre n’ont pas encore fait l’objet d’un nouvel essai natif consigné.
 
@@ -1304,11 +1310,15 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Idées repas | Rapprochement recettes/promos et deux tris | Cent promotions chargées ; économies non ajustées aux quantités des recettes |
 | Suivis | Stockage local et persistance serveur complémentaire | Initialisation ponctuelle, pas de synchronisation garantie entre appareils |
 | Calendrier | Repas, portions, notes, restes et vue Épicerie | Recettes courantes, sans historique figé des anciennes semaines |
-| Listes | Création Articles / Produits, génération de produits depuis Calendrier, coches et actualisation ; fonctionnement global confirmé le 19 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
+| Listes | Création Items / Produits, génération de produits depuis Calendrier, coches et actualisation ; fonctionnement global confirmé le 19 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
 | Listes sauvegardées | Création, édition, suppression et utilisation mobile ; backend historique des modèles conservé | Nouvelle liste indépendante sans achats ni prix hérités |
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**28 novembre 2026 — Audit documentaire.** Les parcours décrits ont été comparés au code et au dernier merge. Les contrôles relancés pour cet audit donnent **47 tests catalogue/contrats réussis** (2 avertissements), **48 exports cohérents** et une construction Zensical sans erreur. Le contrôle mobile TypeScript/lint réussit également, sans erreur et avec 109 avertissements. Les suites complètes de tests mobiles et backend ci-dessous restent celles des validations précédentes.
+
+**28 novembre 2026 — Vérification après merge.** Le merge `a113756` intègre les promotions locales Maxi, Metro et Super C du 26 novembre au 2 décembre, leur catalogue commun reconstruit et les corrections de marge sous les en-têtes des listes. Les contrôles consignés après intégration donnent **345 tests mobiles réussis**, TypeScript et lint sans erreur (109 avertissements), **681 tests backend réussis et 393 ignorés**, **47 tests ciblés du catalogue et des exports réussis**, **48 exports cohérents** et un site construit sans erreur. La suite backend a été exécutée sans base PostgreSQL de test : les scénarios de base et l’OCR optionnel restent ignorés. La suite complète avec PostgreSQL indiquée ci-dessous précède ce merge. Aucun nouvel import Supabase, export Expo ni essai sur appareil n’est déduit de ces contrôles.
 
 **28 novembre 2026 — Interactions des listes.** Filtres magasins horizontaux, nom par défaut Liste, suppression du bouton Terminé, suggestions limitées à la saisie active, retour d’ajout de deux secondes, cochage immédiat et retrait confirmé avec reprise sont intégrés. Les derniers contrôles mobiles donnent **345 tests réussis**, TypeScript et lint sans erreur (109 avertissements). Les 48 exports restent cohérents et le site se construit. Ces changements ne modifient pas les contrats backend ; les essais clavier, défilement et accessibilité sur appareils restent à faire.
 

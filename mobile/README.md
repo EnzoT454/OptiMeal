@@ -1,88 +1,26 @@
 # Mobile OptiMeal
 
-Dans Liste, le « + » est réservé au bouton **+ Créer une liste** ; les titres des
-pages de création n’en portent plus. Des séparateurs et espacements distinguent
-En cours, Historique et Mes modèles.
+Application React Native / TypeScript / Expo avec React Navigation. Les cinq onglets sont **Accueil, Promos, Recettes, Calendrier et Listes**. Le menu du compte est accessible depuis l’Accueil ; les données privées exigent une session et sont contrôlées côté serveur.
 
-**Ton épicerie** sur Accueil utilise le même résumé compact avec icônes que Liste :
-articles, magasins, date et coût total, avec le nom de la liste épinglée.
+## Parcours actuels
 
-Le détail montre les produits et prix sauvegardés, avec les achats déjà effectués
-visibles par défaut. Une seule action **Recalculer les prix** recalcule le reste
-avec les prix directs et l’arrondi supérieur, en conservant les achats passés.
-Les anciens boutons/panneau de comparaison sont retirés. **Le prendre ailleurs**
-ouvre les alternatives et enregistre le changement avec ce même recalcul.
+Recettes propose Découvrir, Mes recettes et Favoris, la création manuelle en cinq étapes, les photos natives/Web et la notation des recettes publiques par version. Petit budget classe les recettes selon le coût connu des quantités utilisées, calculé en PostgreSQL, sans afficher de montant. La publication publique est définitive.
 
-Le détail des listes possède un menu **…** : renommer, épingler sur Accueil,
-utiliser comme modèle, marquer comme terminée et modifier les articles
-(ajout/suppression). Une liste terminée peut être rouverte depuis ce menu.
+L’Accueil présente au maximum deux repas à venir du jour ou du lendemain dès 21 h, trois listes en cours et huit promotions suivies. L’épinglage reste conservé sans déterminer cette sélection. Le Calendrier garde les portions, notes et restes ; sa vue Épicerie compare quatre scénarios et crée une copie indépendante, même si des besoins restent sans prix.
 
-L’[onglet Liste](../backend/docs/SHOPPING_OVERVIEW.md) exige un compte et une
-vérification réseau à l’entrée. Ordre : **+ Créer une liste → En cours → Historique → Mes modèles**.
-Les listes en cours et historiques utilisent des résumés avec icônes : articles,
-magasins, date des courses et coût total (ou sous-total indiqué par « ≥ »).
-La [création complète](../backend/docs/SHOPPING_CREATION.md) prépare les articles
-dans **1. Ingrédients**, avec ajustement direct des quantités du calendrier.
-**Suivant** ouvre **2. Prix par magasin** : Maxi, Metro, Super C, puis Moins cher.
-Toucher un magasin affiche ses produits ; Moins cher les regroupe par magasin.
-Toucher un produit permet de changer son magasin et de recalculer le panier.
-Le prix direct est multiplié par le nombre de produits arrondi au supérieur.
-La validation finale enregistre une liste active avec les prix choisis en une
-requête. Aucun brouillon intermédiaire n’est créé par ce parcours.
+Dans Listes, le + crée une **Liste items** ou une **Liste de produits** vide, nommée **Liste**. Le type est immuable. **Listes récentes** présente cinq copies en cours et **Voir tout** les pagine ; **Listes favorites** contient les sauvegardes génériques réutilisables. Une copie reste indépendante de sa sauvegarde.
 
-Synchronisation, cache des listes, contrôles périodiques et anciennes versions
-consultables sont retirés. Les achats s’enregistrent lors de l’action ; les
-lectures se font à l’ouverture. L’historique des listes terminées reste limité
-à trois lignes sur l’accueil, avec **Voir tout** vers la page complète.
-Les modèles pour les occasions gardent leur menu **…** : modifier le nom,
-supprimer le modèle, ajouter un produit. La reprise d’une demande incertaine
-reste manuelle et idempotente. Les anciens états de file/cache ne sont plus lus.
-Les sections datées ci-dessous décrivent aussi les étapes historiques ; ces
-choix actuels remplacent les propositions de synchronisation et de révisions.
+Les ajouts et coches apparaissent immédiatement, puis sont envoyés en série depuis une file persistée par compte et liste. Les montants restent ceux du serveur. Une erreur suspend les envois et permet une reprise manuelle ; une réponse incertaine garde sa commande exacte. Le réseau reste requis, sans cache complet ni mode courses hors connexion.
 
-Le [parcours de courses](../backend/docs/SHOPPING_COURSES.md) de l’onglet Liste
-est livré dans le dépôt : fiches défilantes, coches de produits, achats partiels,
-possession annulable et compléments. La migration 0019 est appliquée et vérifiée
-sur Supabase depuis le 16 novembre 2026 ; essais des nouveaux écrans sur appareils
-à compléter. Calendrier ouvre les listes sauvegardées pour la période sélectionnée.
+Les suggestions et récents apparaissent pendant la saisie active non vide. Entrée ou sélection ferme le panneau après acceptation locale ; un message « … ajouté ! » reste deux secondes, fermable au toucher. Un produit exige une référence explicite ; Entrée ne le valide qu’avec un résultat courant unique. Aucun bouton Terminé.
 
-La barre de navigation contient Accueil, Promos, Recettes, Calendrier et Liste.
-Les paramètres s’ouvrent depuis la roue dentée en haut à droite de l’accueil,
-avec un retour vers celui-ci. Cet accès reste disponible sans compte.
-L’onglet Liste permet de créer un brouillon manuel ou une copie indépendante
-d’une période du calendrier avec aperçu et confirmation des exclusions, puis
-de compléter et reprendre ses listes enregistrées. Les visiteurs doivent se connecter avant d’accéder à Liste. Les réponses incertaines
-se reprennent avec la même commande, enregistrée localement par compte.
-Le serveur doit disposer de la migration `0017_shopping_lists` et des routes du
-lot A. Cette migration est appliquée et vérifiée sur la base Supabase configurée
-depuis le 14 novembre 2026. Accueil et Calendrier ouvrent désormais les listes par identifiant. Le détail permet maintenant de comparer Maxi, Metro, Super C et Moins cher,
-puis d'appliquer explicitement une proposition. Les choix manuels sont conservés
-et les prix inconnus restent signalés. Cette extension nécessite la migration
-`0018_shopping_comparisons`, appliquée et vérifiée sur Supabase le 16 novembre
-2026 après les tests locaux. Voir le [guide des comparaisons](../backend/docs/SHOPPING_COMPARISONS.md).
-Voir [le suivi de l’étape 5](../backend/docs/SHOPPING_LISTS.md#27-api-et-parcours-mobile--étape-5).
-`expo-crypto`, compatible SDK 58, génère les UUID des commandes idempotentes ;
-il est inclus dans Expo Go. Un client de développement compilé avant son ajout
-doit être reconstruit pour inclure le module natif.
+Les magasins défilent sur une ligne. Les produits cochés restent dans leur rayon, nom barré en rouge. **Retirer de la liste** est rouge, demande confirmation puis attend le serveur ; les achats sauvegardés restent conservés. **J’en ai déjà** et **Ne plus suggérer** sont masqués dans les listes manuelles. Le résumé fixe est réservé aux produits et présente À acheter / Magasins / montant au-dessus des onglets. **Actualiser les prix** est dans les options des listes de produits non vides.
 
-Socle Expo/TypeScript avec React Navigation : inscription, confirmation de
-courriel, connexion, restauration et renouvellement de session, déconnexion,
-profil minimal et recettes manuelles avec photo obligatoire à la création, choisie dans la galerie.
-Les cinq onglets sont présents : Accueil, Promos, Recettes, Calendrier et
-Liste. Promos permet de consulter les offres, les circulaires et les
-recettes associées aux ingrédients en promotion. Calendrier permet de conserver
-et modifier les repas d’une semaine ; les essais sur appareil et les
-instantanés historiques restent à compléter.
-Les parcours comptes, recettes, photos et Promos sont confirmés sur iOS et
-Android au 27 octobre 2026. Aucune fonction IA n’est intégrée.
+**Supprimer** remplace Terminer : confirmation rouge puis suppression de la copie et de ses achats, sans toucher aux favoris. Les anciennes listes terminées restent compatibles en base ; aucun bouton Historique ni réouverture n’est proposé par l’index courant.
 
-Les ajustements de Recettes du 5 novembre sont confirmés fonctionnels sur
-téléphone : cartes compactes et cliquables, favoris directs, filtre Faciles,
-icônes, retrait de la difficulté saisie par l’auteur et tri par création dans
-Mes recettes. La confirmation inclut les derniers ajustements du formulaire,
-le sélecteur d’unités, la publication définitive et les moyennes par critère
-avec icônes. La plateforme n’est pas précisée ; la validation distincte iOS
-et Android et les scénarios d’erreur détaillés restent à compléter.
+Le merge du 28 novembre intègre les promotions locales du 26 novembre au 2 décembre et la correction des marges sous les en-têtes des listes, y compris la création vide. Les essais récents sur iOS et Android restent à consigner. La tête serveur est `0023_shopping_list_kind` ; les ajouts et coches en file ne nécessitent aucune migration supplémentaire.
+
+Voir le [guide des listes](../backend/docs/SHOPPING_GUIDE.md), les [contrats actuels](../backend/docs/SHOPPING_LISTS_CONTRACTS.md) et le [guide de fonctionnement](../README-fonctionnement.md). Les validations datées dans les sections suivantes ne couvrent que l’état décrit à leur date.
 
 ## Consultation sans compte
 
@@ -296,13 +234,12 @@ version courante : une suppression ou une perte d’accès conserve le repas
 avec le libellé « Recette indisponible ». Pour ce repas, seules les actions
 Portions, Déplacer et Retirer restent proposées. Le calendrier recharge les
 données à chaque retour dans l’onglet. La migration `0010_preserve_meals` est
-requise côté serveur, appliquée sur Supabase le 1er novembre. Les
-instantanés historiques et les listes d’épicerie restent à développer. Voir
+requise côté serveur, appliquée sur Supabase le 1er novembre. Les listes d’épicerie sont intégrées ; les instantanés historiques sont retirés du périmètre. Voir
 le [guide du calendrier](../backend/docs/PLANNING.md) pour les routes, les
 limites et les scénarios détaillés. Hamza a confirmé le 1er novembre
 l’application de `0008_meal_plan` sur Supabase et le fonctionnement du
 calendrier sur iOS. Les essais Android et les scénarios d’erreur détaillés
-restent à compléter ; l’historique par instantanés reste à développer.
+restent à compléter ; l’historique par instantanés est retiré du périmètre.
 
 ## Supprimer son compte
 
@@ -509,8 +446,7 @@ une recette et un favori du premier compte jusqu’à sa reconnexion.
 
 Les recettes initiales sont partagées et ne proposent pas d’édition ni de
 suppression. Les confirmations de suppression utilisent le dialogue natif.
-Le calcul du coût, le filtre Petit budget et les parcours IA restent à développer.
-Leur accès affiche « Disponible prochainement ».
+Petit budget classe les recettes sur le coût connu des quantités utilisées, sans montant affiché. Les parcours IA utilisateur sont retirés du périmètre.
 
 ### iPhone : renouveler la signature du compte Apple gratuit
 
@@ -577,15 +513,13 @@ distinct de l’erreur de profil de signature.
 ### Parcours Promos et circulaires
 
 Depuis Promos, rechercher un produit, filtrer par magasin et ouvrir le détail
-pour consulter le prix, le format, les dates et le lien marchand. La liste
-charge les 100 premières offres actives ; recherche et filtre sont appliqués
-ensuite dans le mobile. « Ajouter à la liste » reste en attente.
+pour consulter le prix, le format, les dates et le lien marchand. La liste charge toutes les pages des offres actives ; recherche et filtres sont appliqués dans le mobile. « Ajouter à la liste » reste en attente.
 
 « Cuisiner avec les promos » rapproche les recettes accessibles et les offres
 par `ingredient_id`, puis classe les recettes par nombre d’ingrédients en
 promotion. Le prix affiché le plus bas est retenu pour chaque ingrédient,
 sans comparaison des formats ni calcul du coût complet de la recette.
-Ce parcours fonctionne sans IA ; Petit budget reste à développer.
+Ce parcours fonctionne sans IA et propose deux tris : économies affichées ou nombre de promotions. Il lit au plus cent promotions, contrairement à l’onglet Promos. Petit budget, dans Recettes, utilise un calcul distinct sur les quantités consommées.
 
 Chaque carte affiche également la note courante et son effectif, sans changer
 le classement par ingrédients en promotion. Ouvrir la carte réutilise le
@@ -608,7 +542,7 @@ des parcours intégrés a été confirmé sur iOS et Android le 27 octobre.
 La liste reprend les sections Découvrir/Mes recettes/Favoris, la recherche et
 les filtres Toutes/Rapides/Faciles/Petit budget. Les grandes cartes avec photos
 et la police DM Sans sont conservées. Le filtre Petit budget utilise le symbole
-$ ; son fonctionnement reste un message d’attente.
+$ ; il classe les recettes selon le coût connu des ingrédients utilisés, calculé côté serveur sans montant affiché.
 
 Le bouton **+ dans un cercle**, à droite du titre Recettes, ouvre directement
 le formulaire manuel pour un compte connecté. Un visiteur doit d’abord se
@@ -677,7 +611,7 @@ par Hamza le 27 octobre ; son coéquipier l’a aussi vérifié sur Android.
 npm test
 ```
 
-Les 100 tests couvrent les photos, les quantités, les badges, les accès visiteurs,
+La suite mobile couvre les photos, les quantités, les badges, les accès visiteurs,
 les sessions, les sections et la publication des recettes, ainsi que les repas
 indisponibles et les actions du calendrier. Ils couvrent aussi le formulaire
 de notation, ses erreurs, le blocage des autres mutations du détail, les notes
@@ -713,7 +647,7 @@ seulement après validation du formulaire, à l’enregistrement. L’URL publiq
 est enregistrée dans `recipe.image_url` par FastAPI. Un refus Storage ou une
 erreur réseau conserve le formulaire et permet de réessayer. Si l’envoi réussit
 mais que FastAPI échoue, l’URL reste dans le formulaire pour éviter un second
-envoi. Sans photo choisie ou URL déjà obtenue, le bouton d’enregistrement est désactivé et la création est refusée. Un échec d’envoi de la photo empêche aussi la création. Les anciennes recettes sans photo restent modifiables.
+envoi. Sans photo choisie ou URL déjà obtenue, la validation de la présentation bloque la progression et la création est refusée. Un échec d’envoi de la photo empêche aussi la création. Les anciennes recettes sans photo restent modifiables.
 
 Vérifier sur téléphone : créer avec une photo, relancer l’application,
 remplacer la photo, annuler le sélecteur, retirer la sélection avant création et vérifier le blocage,
@@ -761,7 +695,7 @@ npm run ios -- --device
 ```
 
 Les cinq onglets utilisent Ionicons via `@expo/vector-icons` et `expo-font` :
-maison, étiquette, couverts, calendrier et engrenage, dans cet ordre. Les associations sont
+maison, étiquette, couverts, calendrier et liste, dans cet ordre. Les associations sont
 définies dans `App.tsx`, avec une variante pleine en vert pour l’onglet actif
 et une variante de contour pour les autres. Ces ressources sont incluses
 dans l’application ; elles ne dépendent pas de Supabase.
@@ -785,7 +719,7 @@ n’affichent pas d’actions d’édition/suppression ; les données de deux co
 restent séparées. Le 27 octobre, Hamza a confirmé les parcours comptes,
 recettes, photos et Promos sur iOS et Android ; son coéquipier les a également
 essayés sur Android. Les scénarios d’erreur complémentaires restent à
-effectuer. Voir les [résultats actuels](../README.md#tests).
+effectuer. Voir les [résultats et limites datés](../README-fonctionnement.md#13-état-validations-et-limites).
 AsyncStorage est utilisé pour ce socle, conformément au guide de démarrage
 Supabase ; le stockage sécurisé des jetons peut être renforcé avant livraison.
 `npm audit` signale actuellement des alertes transitives dans l’outillage
@@ -798,29 +732,13 @@ Le 1er novembre 2026, Hamza a confirmé le fonctionnement sur iOS du mode visite
 Sources : [Supabase React Native](https://supabase.com/docs/guides/auth/quickstarts/react-native)
 et [React Navigation](https://reactnavigation.org/docs/getting-started/).
 
-## Liste d’achats : chargement incomplet et erreurs locales
+## Listes : chargement et erreurs locales
 
-Les listes sont sauvegardées par FastAPI. Leur création depuis le calendrier
-passe par un aperçu explicite qui signale les repas indisponibles ; modifier le
-calendrier ne modifie pas les besoins déjà enregistrés. Une panne de lecture
-reste une erreur, jamais une liste vide inventée.
+Une panne de lecture reste une erreur, sans liste vide inventée. Le contrôle d’accès privé se fait à l’entrée et au retour sur l’onglet. Le navigateur déjà autorisé reste monté pendant la vérification pour préserver la destination ouverte depuis l’Accueil.
 
-Le détail conserve un cache complet par compte et une file persistante d’états
-cibles d’achat pour la reprise après interruption. L’entrée dans Liste exige
-toujours une session et une connexion au serveur. Les coches locales sont signalées en attente ; les compteurs et
-montants restent ceux confirmés par le serveur. Après réponse perdue, la reprise
-réutilise exactement la même commande. Un conflit incompatible demande une
-décision explicite. Une lecture réussie ne confirme pas une écriture incertaine.
-Voir [le parcours hors connexion](../backend/docs/SHOPPING_OFFLINE.md).
+`shoppingAddQueue.ts` et `useListAddQueue.ts` persistent les ajouts et coches par compte/liste. Une commande jamais envoyée reçoit la dernière révision confirmée ; une commande incertaine garde sa clé et son corps. Après un refus explicite 404/409/422, la file se suspend, la coche revient à son état confirmé et la reprise relit la ressource ou abandonne l’entrée refusée. Les autres mutations passent par `useListCommand`, qui libère une commande explicitement refusée et conserve une réponse réseau incertaine. Les retraits attendent leur confirmation serveur.
 
-Les formulaires et erreurs restent visibles après refus. Les commandes et caches
-appartiennent au compte d’origine ; un changement de compte masque immédiatement
-les anciennes données. Le parcours de récupération des anciens ajouts privés a été retiré.
-
-Tests actuels : `shoppingListCommands.test.cjs`, `shoppingOffline.test.cjs`,
-`offlineCoursesHook.test.cjs`, `shoppingCourses.test.cjs`,
-`shoppingAccess.test.cjs`. Les anciens tests de
-chargement/calcul local et de sa vue ont été retirés avec ce parcours à l’étape 14.
+Les tests pertinents comprennent `shoppingListCommands.test.cjs`, `shoppingAddQueue.test.cjs`, `shoppingCourses.test.cjs`, `shoppingAccess.test.cjs` et `shoppingAccessScreens.test.cjs`. Le [guide des listes](../backend/docs/SHOPPING_GUIDE.md) décrit les scénarios de régression ; l’ancien guide hors connexion est historique.
 
 ## Identité des produits suivis et choisis
 
@@ -849,22 +767,19 @@ de changement de compte restent à consigner sur les deux plateformes.
 ## Données locales par compte
 
 Les listes et achats sont sauvegardés côté serveur et isolés par propriétaire.
-Sur le téléphone, `services/accountStorage.ts` sépare cache complet, commandes,
-préférence épinglée et suivis par identifiant Supabase. Les écritures
-d’une même clé sont ordonnées, même entre écrans. Le cache et les résultats
-asynchrones d’un ancien compte ne remplacent pas ceux du compte courant.
+Sur le téléphone, `services/accountStorage.ts` sépare les commandes, la file d’ajouts/coches, les récents et les suivis par identifiant Supabase. Les anciennes clés de cache complet ne sont plus utilisées. Les écritures
+d’une même clé sont ordonnées, même entre écrans. Les résultats asynchrones d’un ancien compte ne remplacent pas ceux du compte courant.
 
 Sans compte, aucune donnée privée n’est chargée ou écrite. Une déconnexion masque
-les données locales ; une reconnexion au même compte retrouve son cache et ses
-commandes. Après suppression distante confirmée, la purge bloque les écritures
+les données locales ; une reconnexion au même compte retrouve ses commandes persistées. Après suppression distante confirmée, la purge bloque les écritures
 tardives et retire l’espace de ce compte. Les listes et la préférence épinglée
-sont partagées entre appareils par le serveur ; les suivis restent locaux.
+sont conservées par le serveur ; les suivis combinent stockage local et persistance serveur complémentaire, sans synchronisation continue garantie.
 
 Les anciennes clés `shoppingList.*` sont conservées. L’ancien import des ajouts manuels et du garde-manger est retiré. Les clés communes sans propriétaire ne sont ni lues ni attribuées au
 premier compte connecté. Le retrait de l’ancien moteur ne déclenche aucune purge.
 
 Tests : `localAccountIsolation.test.cjs`, `accountPurge.test.cjs`,
-`shoppingOffline.test.cjs` et les tests des accès.
+`shoppingAddQueue.test.cjs` et les tests des accès.
 Essais appareils : créer et cocher sous A, passer en visiteur puis sous B,
 revenir sous A, redémarrer, vérifier les reprises et le refus d’accès sans réseau. Les résultats iOS/Android restent à consigner.
 
@@ -882,4 +797,4 @@ avant son redémarrage. Le prix promotionnel est utilisé uniquement pendant
 une période confirmée active. Les contrôles automatisés couvrent cet affichage ;
 les essais sur appareil restent à effectuer.
 
-*Dernière mise à jour : 16 novembre 2026*
+*Dernière mise à jour : 28 novembre 2026*

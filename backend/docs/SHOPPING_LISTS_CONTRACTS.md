@@ -4,7 +4,7 @@
 
 `DELETE /api/v1/shopping-lists/{id}` utilise le corps `ShoppingCommand` avec `expected_revision` et l’en-tête `Idempotency-Key`. La réponse `Detail[ShoppingListDeleted]` contient `id`, `revision` et `deleted: true`. Le propriétaire est issu du jeton. Une révision périmée produit un 409 ; une liste absente ou appartenant à un autre compte produit un 404. La suppression des besoins, achats et références privées liées est transactionnelle. Les listes favorites restent indépendantes. Le résultat est conservé dans le registre des commandes de ressources afin de permettre le rejeu après effacement de la liste. Aucune migration supplémentaire n’est nécessaire.
 
-Le mobile envoie les ajouts en série depuis une file locale persistée par compte et liste, tout en permettant de poursuivre la saisie. Une commande jamais envoyée reçoit la dernière révision confirmée ; une commande à réponse incertaine conserve sa clé et son corps. Les erreurs suspendent les envois jusqu’à une reprise manuelle.
+Le mobile envoie les ajouts et les coches en série depuis une file locale persistée par compte et liste, tout en permettant de poursuivre la saisie et de cocher d’autres lignes. Le retrait reste une commande directe confirmée, sans disparition locale anticipée. Une commande jamais envoyée reçoit la dernière révision confirmée ; une commande à réponse incertaine conserve sa clé et son corps. Les erreurs suspendent les envois jusqu’à une reprise manuelle.
 
 ## Séparation Articles / Produits — ajustements courants
 

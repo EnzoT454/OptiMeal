@@ -437,7 +437,7 @@ Un message du formulaire de calendrier renvoie encore à Paramètres pour rétab
 
 L’Accueil affiche au maximum deux repas à venir du jour et masque les repas passés. À partir de 21 h, il présente ceux du lendemain. Un lien donne accès aux autres repas dans le Calendrier. Ces horaires utilisent l’heure de l’appareil au rendu de l’écran ; aucun minuteur dédié ne déclenche le changement. Les données sont rechargées au retour sur l’Accueil.
 
-Mes listes en cours conserve sa sélection de trois copies actives récemment modifiées et ses accès Voir toutes et détail. Elle réutilise désormais le même résumé que Liste : éléments restants, magasins et budget total légendé à droite avec $ lorsqu’un chiffrage réel existe. Il n’y a plus de montant arrondi de reste présenté à la place du budget total.
+Mes listes en cours conserve sa sélection de trois copies actives récemment modifiées et ses accès Voir toutes et détail. Elle réutilise la présentation de l’index : nom et icône pour les listes items ; éléments restants, magasins et budget total légendé à droite avec $ lorsqu’un chiffrage réel existe pour les listes de produits. Il n’y a plus de montant arrondi de reste présenté à la place du budget total.
 
 Créer la liste de la semaine transmet réellement le lundi et le dimanche de la semaine courante, avec le mode calendrier. Créer une liste sans semaine planifiée utilise la création vide instantanée.
 
@@ -469,8 +469,8 @@ sa fiche ; une ligne avec produit conserve le nombre d’emballages.
 Des unités incompatibles restent affichées séparément, par exemple 12 g et
 2 unités d’ail. Aucun total de quantité ni prix n’est calculé pour ce besoin.
 Le détail masque le message rouge INCOMPATIBLE_UNITS. L’explication du sous-total
-partiel apparaît une seule fois dans un bloc ambré avec une icône !, après le
-résumé et avant Actualiser les prix. Les autres avertissements et erreurs de
+partiel apparaît une seule fois dans un bloc ambré avec une icône !, après la
+barre d’ajout dans le contenu défilant. Actualiser les prix est dans les options. Les autres avertissements et erreurs de
 commande restent visibles ; les codes techniques de l’API sont conservés.
 
 Le mobile transmet le devis complet avec `pricing.accept_partial: true` lorsque
@@ -511,7 +511,7 @@ Cette reprise peut être retrouvée après fermeture de l’application. Elle n�
 
 Chaque écriture modifiant une ressource existante transmet sa révision attendue. Si un autre appareil a modifié la liste, le serveur refuse l’ancien état avec un conflit. Le compteur de révision protège les écritures ; il ne représente pas un historique consultable.
 
-Les refus explicites 404, 409 ou 422 retirent la commande de reprise dans le mobile. La suite consiste à relire la ressource, corriger les champs ou refaire le devis selon le message. Les erreurs réseau et 503 restent incertaines et conservent la commande.
+Pour les commandes directes gérées par `useListCommand`, un refus explicite 404, 409 ou 422 libère la commande locale. Dans la file d’ajouts et de coches, il marque la demande comme refusée et suspend les suivantes ; la reprise relit la ressource avant une nouvelle commande, ou permet d’abandonner la demande refusée. Une erreur réseau ou 503 conserve la commande incertaine avec sa clé et son corps exacts. Un conflit exige une relecture, sans réécriture silencieuse.
 
 | Exemple | Suite logique |
 | --- | --- |
@@ -634,4 +634,4 @@ Pour les prochaines vérifications de régression : créer séparément une list
 
 La validation globale ci-dessus ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 23 novembre 2026 ; validation fonctionnelle globale des listes du 19 novembre, ajustements récents à vérifier sur appareils.*
+*Dernière mise à jour documentaire : 28 novembre 2026 ; validation fonctionnelle globale des listes du 19 novembre, ajustements récents à vérifier sur appareils.*

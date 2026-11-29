@@ -459,10 +459,9 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 ### Travail réalisé
 
 - **Listes d’épicerie** : les listes créées depuis le calendrier conservent tous les ingrédients nécessaires, même sans produit ou prix compatible avec le magasin choisi. Une liste peut être créée même si aucun prix n’est connu ; les besoins restent modifiables et cochables sans montant.
-- **Prix incomplets** : affichage du nombre d’articles sans prix et d’une explication du sous-total connu. Les quantités dans des unités incompatibles restent distinctes et sans prix calculé.
-- **Affichage** : adaptation de la barre des cinq onglets, des boutons et des panneaux de repas aux marges de sécurité, aux textes agrandis et aux petits écrans.
+- **Prix incomplets** : nombre d’articles sans prix dans l’aperçu du calendrier et explication du sous-total connu dans la liste. Les quantités dans des unités incompatibles restent distinctes et sans prix calculé.
+- **Affichage** : adaptation des onglets, boutons et panneaux aux marges de sécurité, aux textes agrandis et aux petits écrans ; correction de l’espace sous les en-têtes des listes.
 - **Utilisation des listes** : libellés Items et Listes favorites, remplacement de Terminer par une suppression avec confirmation, et résumé réservé aux listes de produits. Les ajouts sont enregistrés dans l’ordre pendant que la saisie continue ; une erreur permet une reprise manuelle. Les filtres magasins défilent horizontalement, les suggestions se ferment après validation avec un retour bref, et l’ajout et le cochage réagissent immédiatement à l’écran pendant leur sauvegarde. Le retrait demande une confirmation et attend la réponse du serveur.
-- **Vérifications** : contrôles automatisés du backend, du mobile et des contrats réussis le 23 novembre, notamment pour les listes partiellement ou entièrement sans prix, les reprises après une réponse réseau incertaine et la conservation des achats. Les essais OCR optionnels n’ont pas été exécutés ; les essais récents sur appareils restent à faire. Les contrôles du 28 novembre couvrent aussi les ajouts asynchrones et la suppression des listes sans toucher aux favoris.
 
 ### Décisions et ajustements
 

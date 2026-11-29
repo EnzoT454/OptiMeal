@@ -42,7 +42,7 @@ Les principaux objectifs sont les suivants :
 - **Préparer les achats** : regrouper les ingrédients nécessaires, comparer les prix par magasin et suivre les achats dans une liste modifiable.
 - **Aider aux choix économiques** : consulter les promotions et les circulaires, retrouver les recettes associées aux promotions et signaler les besoins sans prix connu.
 
-Le 17 novembre 2026, nous avons décidé de concentrer le projet sur la stabilisation du socle actuel et les tests utilisateurs. Les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations et la contribution par reçu sont retirés du périmètre. Les listes terminées restent conservées en base, sans accès à un historique depuis l’index actuel. Les outils de lecture locale des reçus sont conservés.
+Le 17 novembre 2026, nous avons décidé de concentrer le projet sur la stabilisation du socle actuel et les tests utilisateurs. Les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations et la contribution par reçu sont retirés du périmètre. 
 
 Les principales fonctionnalités sont intégrées : recettes, calendrier, promotions, circulaires et listes d’épicerie. Nous poursuivons la stabilisation de l’application, les vérifications sur iOS et Android et la préparation des tests utilisateurs.
 
@@ -77,7 +77,7 @@ L’évaluation reposera sur des scénarios reproductibles et des données dont 
 | Protection et conservation des données | Vérifier avec deux comptes que les données privées restent séparées, qu’une liste créée reste indépendante des changements du calendrier et qu’un recalcul conserve les achats enregistrés. |
 | Utilisabilité et gestion des erreurs | Faire essayer les parcours de recettes, de planification et d’achat à des utilisateurs ; recueillir leurs retours et relever les blocages. Vérifier les états de chargement, de contenu vide et d’erreur réseau, ainsi que la clarté des avertissements. |
 
-Les résultats, les limites observées et les fonctionnalités effectivement réalisées seront présentés dans la [synthèse](synthese.md), qui reste à finaliser. 
+Les résultats, les limites observées et les fonctionnalités effectivement réalisées seront présentés dans la [synthèse](synthese.md), qui reste à finaliser.
 
 
 ## Échéancier
@@ -105,6 +105,7 @@ Les périodes ci-dessous reprennent le travail présenté dans le [suivi de proj
 | Parcours Recettes | 20 nov. | 20 nov. | Création guidée en cinq étapes, photos sur navigateur et classement Petit budget | ✅ Terminé |
 | Ajustements Accueil et exclusions | 22 nov. | 22 nov. | Accueil compact limité à deux repas à venir et gestion simplifiée des ingrédients non suggérés | ✅ Terminé |
 | Besoins sans prix et affichage | 23 nov. | 23 nov. | Conservation de tous les besoins du calendrier, même sans prix, explication du sous-total connu et adaptation des onglets, boutons et panneaux aux appareils | ✅ Terminé |
+| Promotions et marges des listes | 25 nov. | 28 nov. | Promotions locales du 26 novembre au 2 décembre et correction de la marge sous les en-têtes | ✅ Terminé |
 | Ajustements des listes | 28 nov. | 28 nov. | Libellés Items et Listes favorites, suppression confirmée, ajouts asynchrones et résumé réservé aux produits | ✅ Terminé |
 | Version stable et tests utilisateurs | À planifier | À planifier | Validation sur iOS et Android, stabilisation et essais avec des utilisateurs | ⏳ À préparer |
 | Collecte Metro et Super C, préférences et recommandations | À planifier | À planifier | Collecte automatisée des prix, préférences détaillées et recommandations économiques | En attente ; priorité à la stabilisation |

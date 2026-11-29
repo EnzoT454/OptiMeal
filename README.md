@@ -438,8 +438,10 @@ OptiMeal/
 │   │   ├── RecipeRatingPanel.tsx     # Moyennes par critère et formulaire d’évaluation
 │   │   ├── AccountRequired.tsx       # Protection des écrans personnels
 │   │   ├── recipes.tsx               # Composants partagés du parcours Recettes
-│   │   └── promos.ts                 # Chargement des offres/circulaires et présentation
-│   ├── services/                     # Auth, client FastAPI et sélection/envoi des photos
+│   │   ├── promos.ts                 # Chargement des offres/circulaires et présentation
+│   │   └── lists/                    # Ajout, coches, confirmations et reprise des listes
+│   ├── services/                     # Auth, client FastAPI, photos et commandes de listes
+│   │   ├── shoppingAddQueue.ts        # File persistée des ajouts et coches
 │   │   └── recipeForm.ts             # Règles de quantités et badges des recettes
 │   ├── tests/                        # Tests des services mobiles
 │   │   ├── recipeImages.test.cjs     # Photos sur téléphone et navigateur avec doubles
