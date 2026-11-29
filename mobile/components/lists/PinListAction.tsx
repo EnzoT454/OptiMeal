@@ -2,9 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { View } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
-import { fetchPin, pinPath } from '../../services/shoppingAccess';
+import { fetchPins, pinsPath } from '../../services/shoppingAccess';
 import { listCommand } from '../../services/shoppingLists';
-import type { ShoppingPin } from '../../types/shoppingLists';
+import type { ShoppingPins } from '../../types/shoppingLists';
 import { RecipeButton } from '../recipes';
 import { Message } from '../ui';
 import { useListCommand } from './useListCommand';
@@ -15,21 +15,21 @@ export default function PinListAction({ id, disabled }: { id: string; disabled: 
   const current = useRef({ user, id });
   if (current.current.user !== user || current.current.id !== id) current.current = { user, id };
   const token = current.current;
-  const [pin, setPin] = useState<{ user: string; value: ShoppingPin } | null>(null);
+  const [pin, setPin] = useState<{ user: string; value: ShoppingPins } | null>(null);
   const [error, setError] = useState('');
-  const command = useListCommand<ShoppingPin>('pin');
-  const pinned = pin !== null && pin.user === user && pin.value.list_id === id;
+  const command = useListCommand<ShoppingPins>('pin');
+  const pinned = pin !== null && pin.user === user && pin.value.list_ids.includes(id);
   useFocusEffect(useCallback(() => {
     let active = true; setPin(null); setError('');
-    if (user) void fetchPin(user).then(value => { if (active && current.current === token) setPin({ user, value }); })
+    if (user) void fetchPins(user).then(value => { if (active && current.current === token) setPin({ user, value }); })
       .catch(() => { if (active && current.current === token) setError('Épinglage indisponible. Reviens sur cet écran pour réessayer.'); });
     return () => { active = false; };
   }, [user, id]));
   async function save() {
-    const result = await command.run(command.pending ?? listCommand(pinPath, { list_id: pinned ? null : id }, 'PUT'));
+    const result = await command.run(command.pending ?? listCommand(`${pinsPath}/${id}`, { pinned: !pinned }, 'PUT'));
     if (result && user && current.current === token) {
       // Replay may be older than a later preference: reread the authoritative value.
-      try { const value = await fetchPin(user); if (current.current === token) { setPin({ user, value }); setError(''); } }
+      try { const value = await fetchPins(user); if (current.current === token) { setPin({ user, value }); setError(''); } }
       catch { if (current.current === token) setError('Préférence enregistrée. Actualise pour vérifier la liste épinglée.'); }
     }
   }

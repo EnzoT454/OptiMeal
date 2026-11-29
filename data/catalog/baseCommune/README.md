@@ -7,6 +7,12 @@ PostgreSQL. Les catégories et fiches produits sont importables dans
 `category` et `product_offer`, utilisées par les routes des offres lorsque
 `OFFERS_SOURCE=database` est configuré côté serveur.
 
+## Actualisation locale du 28 novembre 2026
+
+Les fichiers `produits.json` de Maxi, Metro et Super C ont été mis à jour pour les promotions du **26 novembre au 2 décembre 2026**, puis `baseCommune/ingredients.json` a été reconstruit. Les 31 ingrédients et 93 fiches produits sont conservés. Chaque fiche garde ses propres dates ; tous les produits n’ont pas été relevés à nouveau. Le fichier Maxi `promos.json` reste un relevé historique distinct.
+
+Le merge ne déclenche aucun import PostgreSQL ni import de circulaire. Pour les lectures JSON, redémarrer FastAPI ; pour les offres en base et le classement Petit budget, importer explicitement les offres après vérification. L’import des PDF de circulaires reste indépendant des prix.
+
 ## Générer le fichier
 
 Depuis la racine du projet, avec l’environnement Python activé :
@@ -101,9 +107,7 @@ L’import actualise les prix courants sans conserver leurs anciennes valeurs.
 
 Avec `OFFERS_SOURCE=database`, les routes `/api/v1/offers` et leur détail
 lisent PostgreSQL sans repli silencieux sur JSON. Le catalogue JSON reste
-nécessaire au référentiel d’ingrédients pour la liste des offres. L’historique
-des prix et la comparaison des formats pour les listes d’achats restent à
-développer. Les circulaires ont un import distinct ; voir le
+nécessaire au référentiel d’ingrédients pour la liste des offres. Les listes comparent les emballages nécessaires et conservent les prix des achats déjà enregistrés ; l’historique stable des prix est retiré du périmètre. Les circulaires ont un import distinct ; voir le
 [guide backend](../../../backend/README.md#promos-et-circulaires-de-la-semaine).
 
-*Dernière mise à jour : 27 octobre 2026*
+*Dernière mise à jour : 28 novembre 2026*

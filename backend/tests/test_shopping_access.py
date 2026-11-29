@@ -146,3 +146,71 @@ def test_concurrent_pin_commands_keep_one_private_target(concurrent_database):
     with engine.connect() as connection:
         assert connection.scalar(select(func.count()).select_from(ShoppingListPin)) == 1
         assert connection.scalar(select(ShoppingListPin.list_id)) in ids
+
+PINS = '/api/v1/shopping-list-pins'
+
+
+def toggle(client, list_id, pinned=True, key=None):
+    return client.put(PINS + '/' + list_id, json={'pinned': pinned},
+                      headers={'Idempotency-Key': str(key or uuid4())})
+
+
+def test_multiple_pins_private_replayable_and_independent(accounts):
+    client, app = accounts
+    assert client.get(PINS).status_code == 401
+    login(app, ALICE)
+    resources = [command(client, body={'name': f'Liste {i}'}).json()['item'] for i in range(7)]
+    for resource in resources:
+        response = toggle(client, resource['id'])
+        assert response.status_code == 200, response.text
+    ids = {r['id'] for r in resources}
+    assert set(client.get(PINS).json()['item']['list_ids']) == ids
+    # L'ajout répété ne crée pas de doublon et ne change pas la liste de courses.
+    assert set(toggle(client, resources[0]['id']).json()['item']['list_ids']) == ids
+    assert client.get(ROOT + '/' + resources[0]['id']).json()['item'] == resources[0]
+    key = uuid4()
+    removed = toggle(client, resources[0]['id'], False, key)
+    assert set(removed.json()['item']['list_ids']) == ids - {resources[0]['id']}
+    toggle(client, resources[1]['id'], False)
+    assert toggle(client, resources[0]['id'], False, key).json() == removed.json()
+    assert set(client.get(PINS).json()['item']['list_ids']) == ids - {resources[0]['id'], resources[1]['id']}
+    assert toggle(client, resources[0]['id'], True, key).status_code == 409
+    login(app, BOB)
+    assert client.get(PINS).json()['item'] == {'list_ids': []}
+    assert toggle(client, resources[2]['id']).status_code == 404
+    assert toggle(client, resources[2]['id'], False).status_code == 404
+    login(app, ALICE)
+    # La suppression d'une liste retire seulement son épingle par cascade.
+    response = client.request('DELETE', ROOT + '/' + resources[2]['id'], json={'expected_revision': 1},
+                              headers={'Idempotency-Key': str(uuid4())})
+    assert response.status_code == 200
+    assert set(client.get(PINS).json()['item']['list_ids']) == ids - {r['id'] for r in resources[:3]}
+
+
+def test_multiple_pins_hide_archived_and_validate_contract(accounts):
+    client, app = accounts
+    login(app, ALICE)
+    resource = command(client).json()['item']
+    toggle(client, resource['id'])
+    command(client, ROOT + '/' + resource['id'] + '/archive', {'expected_revision': 1})
+    assert client.get(PINS).json()['item']['list_ids'] == []
+    assert toggle(client, resource['id']).status_code == 409
+    assert toggle(client, resource['id'], False).status_code == 200
+    assert client.put(PINS + '/' + resource['id'], json={'pinned': True, 'owner_id': str(BOB.id)},
+                      headers={'Idempotency-Key': str(uuid4())}).status_code == 422
+
+
+def test_multiple_pins_migration_preserves_existing_and_refuses_loss(accounts, postgres):
+    from sqlalchemy.exc import DBAPIError
+    client, app = accounts
+    login(app, ALICE)
+    a, b = [command(client).json()['item'] for _ in range(2)]
+    pin(client, a['id'])
+    alembic.downgrade(alembic_config(postgres), '0023_shopping_list_kind')
+    alembic.upgrade(alembic_config(postgres), 'head')
+    assert client.get(PINS).json()['item']['list_ids'] == [a['id']]
+    toggle(client, b['id'])
+    with pytest.raises(DBAPIError), postgres.begin_nested():
+        alembic.downgrade(alembic_config(postgres), '0023_shopping_list_kind')
+    assert set(client.get(PINS).json()['item']['list_ids']) == {a['id'], b['id']}
+    alembic.check(alembic_config(postgres))

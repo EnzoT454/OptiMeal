@@ -75,11 +75,17 @@ formats, reporter les prix dans les `produits.json`, reconstruire le catalogue
 avec `python -m backend.cli.build_common_catalog`, puis importer les offres.
 La procédure complète figure dans le [guide backend](../README.md#promos-et-circulaires-de-la-semaine).
 
+## Actualisation locale du 28 novembre 2026
+
+Les fichiers `produits.json` de Maxi, Metro et Super C ont été mis à jour pour les promotions du **26 novembre au 2 décembre 2026**, puis `baseCommune/ingredients.json` a été reconstruit. Les 31 ingrédients et 93 fiches produits sont conservés. Chaque fiche garde ses propres dates ; tous les produits n’ont pas été relevés à nouveau. Le fichier Maxi `promos.json` reste un relevé historique distinct.
+
+Le merge ne déclenche aucun import PostgreSQL ni import de circulaire. Pour les lectures JSON, redémarrer FastAPI ; pour les offres en base et le classement Petit budget, importer explicitement les offres après vérification. L’import des PDF de circulaires reste indépendant des prix.
+
 ## Données Super C
 
-`data/catalog/superc/produits.json` reprend le tableau de `data/message.txt` : 31 ingrédients avec catégorie, alias et produits associés à la succursale `605`. Les champs et valeurs d’origine sont conservés, notamment les identifiants sous forme de texte, les prix, unités, quantités, dates, indicateurs de promotion et URL. `DateFin: null` reste une date inconnue ; aucune date n’est inventée.
+`data/catalog/superc/produits.json` reprend le tableau de `data/message.txt` : 31 ingrédients avec catégorie, alias et produits associés à la succursale `605`. Le format conserve les identifiants sous forme de texte, les prix, unités, quantités, dates, indicateurs de promotion et URL. Les mises à jour de prix sont effectuées dans ce fichier, sans réécrire le message initial. `DateFin: null` reste une date inconnue ; aucune date n’est inventée.
 
-Ce fichier est une mise en forme des données fournies, pas une vérification des prix ni une collecte lancée par le backend. Aucune confirmation humaine Super C n’a encore été consignée. Ce format n’est pas directement compatible avec les exports `catalog-pilot-1.0` chargés par FastAPI ; une adaptation sera nécessaire pour l’intégration.
+La présence de ces données ne constitue pas une vérification en magasin ni une collecte automatique. Elles sont intégrées aux routes v1 via le catalogue commun, puis importables dans PostgreSQL. Le format marchand reste distinct des exports historiques `catalog-pilot-1.0`.
 
 ## Fichiers d’une collecte Maxi
 
@@ -162,4 +168,4 @@ Créer un nouveau dossier par collecte, plutôt que remplacer une capture exista
 
 La réorganisation conserve le contenu des fichiers. Des notes historiques et métadonnées peuvent encore mentionner les anciens chemins ; l’arborescence de ce guide fait référence pour leur emplacement actuel.
 
-*Dernière mise à jour : 27 octobre 2026*
+*Dernière mise à jour : 28 novembre 2026*

@@ -9,19 +9,18 @@ piste reste expérimentale et ne remplace pas les sources actuelles.
 La [refonte Liste du 19 novembre](docs/SHOPPING_REFACTOR.md) ajoute la création
 active vide, la sélection ciblée d’un produit et la comparaison facultative.
 La séparation Articles / Produits exige désormais la migration `0023_shopping_list_kind`, testée localement et confirmée sur la base configurée le 20 novembre 2026 ; contrats historiques et achats conservés.
-Mes listes conserve uniquement des articles : conversion des produits en ingrédients à la sauvegarde et à la lecture des anciennes sauvegardes, sans reprendre les choix commerciaux. L’ajout utilise le PATCH révisionné existant ; aucune nouvelle migration.
-Voir le [guide des listes](docs/SHOPPING_GUIDE.md) et les [contrats courants](docs/SHOPPING_LISTS_CONTRACTS.md).
+Listes favorites conserve uniquement des articles : conversion des produits en ingrédients à la sauvegarde et à la lecture des anciennes sauvegardes, sans reprendre les choix commerciaux. L’ajout utilise le PATCH révisionné existant ; aucune nouvelle migration.
+Le mobile affiche Liste items ou Liste de produits ; il met en file les ajouts et les coches avec reprise manuelle. La suppression confirmée d’une copie utilise DELETE avec révision et clé idempotente : la liste et ses achats sont effacés, les favoris restent indépendants et le résultat est conservé pour le rejeu. Aucune migration supplémentaire. Voir le [guide des listes](docs/SHOPPING_GUIDE.md) et les [contrats courants](docs/SHOPPING_LISTS_CONTRACTS.md).
 
-Le [plan des listes d’épicerie](docs/SHOPPING_LISTS.md) décrit les parcours,
-calculs et validations. Le lot A est livré : routes privées sous
+Le [plan historique des listes d’épicerie](docs/SHOPPING_LISTS.md) conserve les étapes de conception ; le [guide des listes](docs/SHOPPING_GUIDE.md) décrit les parcours actuels. Le lot A est livré : routes privées sous
 `/api/v1/shopping-lists`, brouillons manuels, aperçu puis import indépendant du
 calendrier, édition, révisions et commandes idempotentes. Voir les
 [contrats](docs/SHOPPING_LISTS_CONTRACTS.md) et le
 [suivi de l’étape 5](docs/SHOPPING_LISTS.md#27-api-et-parcours-mobile--étape-5).
 La migration `0017_shopping_lists` est appliquée et vérifiée sur Supabase depuis
 le 14 novembre 2026. Les comparaisons et le [parcours de courses](docs/SHOPPING_COURSES.md) sont livrés dans le dépôt. Les migrations jusqu’à 0019 sont appliquées et vérifiées sur Supabase. Les prix réels demandent des attestations commerciales. L’[étape 13](docs/SHOPPING_ACCESS.md) relie Accueil et Calendrier aux listes identifiées,
-avec épinglage privé et filtrage par période exacte. La tête du dépôt est `0023_shopping_list_kind` (séparation Articles / Produits),
-confirmée sur la base configurée le 20 novembre 2026 avec un schéma conforme aux modèles ;
+avec épinglage privé et filtrage par période exacte. La tête du dépôt est `0024_multiple_shopping_pins` (plusieurs listes épinglées),
+appliquée et vérifiée sur Supabase le 28 novembre 2026, avec schéma conforme et données conservées ;
 0021 a été appliquée et vérifiée sur Supabase le 16 novembre 2026, depuis 0020 déjà présente.
 
 La [normalisation des ventes](docs/SALE_NORMALIZATION.md), étape 6, sépare contenu
@@ -183,7 +182,7 @@ des identifiants partagés et des prix décimaux en chaînes.
 Le [guide des contrats](docs/CONTRACTS.md) détaille les filtres, dates et limites.
 Les [schémas et exemples](contracts/v1/README.md) peuvent être régénérés avec
 `python -m backend.cli.export_shared_contracts`. La connexion PostgreSQL/Supabase
-est disponible avec quinze migrations couvrant ingrédients, recettes, profils,
+est disponible avec les migrations jusqu’à `0023_shopping_list_kind`, couvrant ingrédients, recettes, profils,
 favoris, catégories, offres, circulaires, photos de produits, repas planifiés,
 visibilité des recettes, conservation des repas après suppression de leur recette,
 évaluations, dates des recettes, versions des votes, unités de cuisine et
@@ -195,8 +194,7 @@ La liste et le détail des offres les exposent avec les deux sources de lecture.
 Les images sont téléchargées directement depuis les serveurs des magasins ;
 elles ne sont pas hébergées dans Storage. Voir les [contrats](docs/CONTRACTS.md#photos-des-produits)
 et les [migrations](docs/MIGRATIONS.md#photos-des-produits). Les imports des ingrédients,
-recettes et offres sont rejouables. Le calendrier est disponible ; les listes
-et l’historique stable par instantanés restent à développer.
+recettes et offres sont rejouables. Le calendrier et les listes sont disponibles ; l’historique stable par instantanés est retiré du périmètre.
 Supabase Auth, les profils et les recettes personnelles sont disponibles ;
 voir le [guide Auth](docs/AUTH.md) et le [mobile](../mobile/README.md).
 
@@ -353,4 +351,4 @@ sont retirés du périmètre. Garder les routes HTTP courtes et les traitements 
 
 Le [guide des données](docs/DATA.md) décrit les fichiers locaux. Le [guide de la base](docs/DATABASE.md) distingue les tables actuelles du modèle étendu proposé pour l’historique, les reçus et les estimations.
 
-*Dernière mise à jour : 20 novembre 2026*
+*Dernière mise à jour : 28 novembre 2026*

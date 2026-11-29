@@ -1,14 +1,17 @@
 import type { ShoppingListRead } from '../types/shoppingLists';
 import { localDate } from './shoppingLists';
 
+function budgetAmount(list: ShoppingListRead): string {
+  const [whole, fraction = ''] = list.totals.budget_known_amount.split('.');
+  const cents = fraction.padEnd(2, '0');
+  return cents === '00' ? whole : `${whole},${cents}`;
+}
+
 export function shoppingPriceText(list: ShoppingListRead): string | null {
   const selected = !list.assignment?.stale && list.assignment?.scenario.needs.some(need => need.lines.length > 0);
   const bought = list.product_purchases?.some(purchase => purchase.purchased_units > 0);
   if (!selected && !bought) return null;
-  const [whole, fraction = ''] = list.totals.budget_known_amount.split('.');
-  const amount = `${whole},${fraction.padEnd(2, '0')} $`;
-  return list.totals.estimate_complete ? `Total estimé : ${amount}`
-    : `Sous-total connu : ${amount} · ${list.totals.unpriced_item_count} article(s) sans prix`;
+  return `${list.totals.estimate_complete ? '' : '~'}${budgetAmount(list)} $`;
 }
 
 export function shoppingDateText(value: string): string {
@@ -29,12 +32,12 @@ export function shoppingListKind(list: ShoppingListRead): 'articles' | 'products
 }
 
 export function shoppingBudget(list: ShoppingListRead) {
-  if (!shoppingPriceText(list)) return null;
-  const [whole, fraction = ''] = list.totals.budget_known_amount.split('.');
+  const text = shoppingPriceText(list);
+  if (!text) return null;
   return {
-    label: list.totals.estimate_complete ? 'Total estimé' : 'Sous-total connu',
-    amount: `${whole},${fraction.padEnd(2, '0')}`,
-    missing: list.totals.unpriced_item_count,
+    label: list.totals.estimate_complete ? 'Total' : 'Total approximatif',
+    amount: budgetAmount(list),
+    text,
   };
 }
 

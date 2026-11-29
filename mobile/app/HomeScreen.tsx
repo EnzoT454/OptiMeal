@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
@@ -7,9 +7,9 @@ import type { HomeStackParams } from "../types/navigation";
 import { useAuth } from "../context/AuthContext";
 import { RecipeScreen, recipeColors as c, recipeStyles } from "../components/recipes";
 import { MEALS, MEAL_COLORS, MEAL_LABELS, dayFullName, getPlan, mealName, mondayOf, recipeUnavailable, toISODate } from "../components/planning";
-import ListSummaryRow from '../components/lists/ListSummaryRow';
+import HomeListCard from '../components/lists/HomeListCard';
 import { shoppingListDestination } from '../services/shoppingNavigation';
-import { fetchLists } from "../services/shoppingLists";
+import { loadPinnedLists } from "../services/shoppingAccess";
 import { storeName } from "../components/promos";
 import { fetchAllOffers, isOnPromo } from "../components/search";
 import { followsOffer } from "../components/follows";
@@ -21,12 +21,11 @@ import type { ShoppingListRead } from "../types/shoppingLists";
 // =====================================================================
 // Accueil : en-tête (avatar à droite → menu du compte) + 3 sections
 //   1. Aujourd'hui / Demain → les repas du jour qui compte (appui = la recette)
-//   2. Mes listes en cours  → une ligne par liste (appui = la liste)
+//   2. Mes listes → carrousel des listes épinglées (appui = la liste)
 //   3. Promos suivies       → 1 carte large, 2 cartes côte à côte, ou un carrousel (3 et plus)
 // =====================================================================
 
 const HEURE_BASCULE = 21;       // à partir de 21 h, on montre les repas de demain
-const NB_LISTES_MAX = 3;
 const NB_REPAS_MAX = 2;        // au-delà : « +N autres repas » ouvre le Calendrier
 const NB_PROMOS_MAX = 8;
 
@@ -128,7 +127,7 @@ export default function HomeScreen({ navigation }: NativeStackScreenProps<HomeSt
       </View>
 
       {session ? (
-        <TableauDeBord />
+        <TableauDeBord key={session.user.id} />
       ) : (
         <View style={styles.carte}>
           <Text style={styles.titreCarte}>Bienvenue dans OptiMeal</Text>
@@ -145,13 +144,16 @@ export default function HomeScreen({ navigation }: NativeStackScreenProps<HomeSt
 }
 
 function TableauDeBord() {
+  const { session } = useAuth();
+  const user = session?.user.id;
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.min(300, Math.max(216, width - 112));
   const navigation = useNavigation<any>();
   const maintenant = new Date();
   const jour = jourQuiCompte(maintenant);
 
   // Repas : cette semaine + la suivante (demain peut tomber la semaine prochaine)
   const [repas, setRepas] = useState<MealPlanEntry[]>([]);
-  const [nbRepasSemaine, setNbRepasSemaine] = useState(0);
   const [chargementRepas, setChargementRepas] = useState(true);
   const [erreurRepas, setErreurRepas] = useState(false);
 
@@ -179,13 +181,12 @@ function TableauDeBord() {
       .then(([cetteSemaine, semaineProchaine]) => {
         if (annule) return;
         setRepas([...cetteSemaine.entries, ...semaineProchaine.entries]);
-        setNbRepasSemaine(cetteSemaine.entries.filter((e) => !e.is_leftover).length);
       })
       .catch(() => { if (!annule) setErreurRepas(true); })
       .finally(() => { if (!annule) setChargementRepas(false); });
 
-    fetchLists(0, 'current')
-      .then((page) => { if (!annule) setListes(page.items); })
+    if (user) loadPinnedLists(user)
+      .then((page) => { if (!annule) setListes(page); })
       .catch(() => { if (!annule) setErreurListes(true); })
       .finally(() => { if (!annule) setChargementListes(false); });
 
@@ -199,7 +200,7 @@ function TableauDeBord() {
       .finally(() => { if (!annule) setChargementPromos(false); });
 
     return () => { annule = true; };
-  }, [essai, rechargerSuivis]));
+  }, [essai, rechargerSuivis, user]));
 
   // Navigation
   const ouvrirSemaine = () => navigation.navigate("Calendrier", { vue: "repas" });
@@ -211,11 +212,9 @@ function TableauDeBord() {
     }
   };
   const ouvrirListes = () => navigation.navigate("Liste", { screen: "Lists" });
-  const creerListe = () => {
-    const start = mondayOf(new Date());
-    const period = { start_date: toISODate(start), end_date: toISODate(plusJours(start, 6)) };
-    navigation.navigate("Liste", { screen: "CreateList", ...(nbRepasSemaine > 0 ? { params: { period } } : {}), initial: false });
-  };
+  const creerListe = () => navigation.navigate("Liste", {
+    screen: "CreateList", params: { period: undefined, kind: undefined }, initial: false,
+  });
   const ouvrirListe = (id: string) => (navigation.getParent?.() ?? navigation).navigate("Liste", shoppingListDestination(id));
   const ouvrirSuivis = () => navigation.navigate("Promos", { screen: "Follows", initial: false });
   const ouvrirPromos = () => navigation.navigate("Promos", { screen: "List" });
@@ -232,8 +231,8 @@ function TableauDeBord() {
   // Seulement les repas à venir : à l'heure du dîner, le déjeuner déjà passé n'est plus montré
   const repasAVenir = repasDuJour.filter((e) => !estPasse(e, maintenant));
 
-  const listesAffichees = listesEnCours(listes).slice(0, NB_LISTES_MAX);
-  const chargement = chargementListes || chargementRepas;
+  const listesAffichees = listesEnCours(listes);
+  const chargement = chargementListes;
 
   const suivisEnPromo = offres
     .filter((o) => follows.some((f) => followsOffer(f, o)) && isOnPromo(o))
@@ -325,9 +324,9 @@ function TableauDeBord() {
         )}
       </View>
 
-      {/* ================= 2. Mes listes en cours ================= */}
+      {/* ================= 2. Mes listes ================= */}
       <View style={styles.section}>
-        <TitreSection titre="Mes listes en cours" lien="Voir toutes" onLien={ouvrirListes} />
+        <TitreSection titre="Mes listes" lien="Voir toutes" onLien={ouvrirListes} />
 
         {chargement && <View style={styles.carte}><ActivityIndicator color={c.green} /></View>}
 
@@ -342,31 +341,27 @@ function TableauDeBord() {
           <View style={styles.carte}>
             <View style={styles.ligneIcone}>
               <View style={styles.tuileIcone}>
-                <MaterialCommunityIcons name={nbRepasSemaine > 0 ? "calendar-check" : "basket-outline"} size={22} color={c.green} accessible={false} />
+                <MaterialCommunityIcons name="basket-outline" size={22} color={c.green} accessible={false} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.nom}>{nbRepasSemaine > 0 ? "Ta semaine est planifiée" : "Aucune liste en cours"}</Text>
-                <Text style={styles.detail}>
-                  {nbRepasSemaine > 0
-                    ? `${nbRepasSemaine} repas planifié${nbRepasSemaine > 1 ? "s" : ""}, pas encore de liste.`
-                    : "Planifie tes repas ou crée une liste à la main."}
-                </Text>
+                <Text style={styles.nom}>Aucune liste épinglée</Text>
               </View>
             </View>
             <Pressable accessibilityRole="button" onPress={creerListe}
               style={({ pressed }) => [styles.boutonVert, pressed && styles.appuye]}>
               <MaterialCommunityIcons name="plus" size={18} color="white" accessible={false} />
               <Text style={styles.texteBoutonVert}>
-                {nbRepasSemaine > 0 ? "Créer la liste de la semaine" : "Créer une liste"}
+                Créer une liste
               </Text>
             </Pressable>
           </View>
         )}
 
         {!chargement && !erreurListes && listesAffichees.length > 0 && (
-          <View style={[styles.carte, { paddingVertical: 4, gap: 0 }]}>
-            {listesAffichees.map(list => <ListSummaryRow key={list.id} list={list} onPress={() => ouvrirListe(list.id)} />)}
-          </View>
+          <FlatList horizontal data={listesAffichees} keyExtractor={list => list.id}
+            showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={cardWidth + 12}
+            contentContainerStyle={{ gap: 12, paddingVertical: 4 }}
+            renderItem={({ item }) => <HomeListCard list={item} width={cardWidth} onPress={() => ouvrirListe(item.id)} />} />
         )}
       </View>
 

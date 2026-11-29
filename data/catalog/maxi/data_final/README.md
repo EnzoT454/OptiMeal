@@ -18,7 +18,13 @@ marchands doivent être assemblés dans le catalogue commun avant l’import
 PostgreSQL utilisé par `/api/v1/offers`. Les routes historiques `/catalog`
 attendent un export distinct au format `catalog-pilot-1.0`.
 
-## Actualisation du 14 novembre 2026
+## Actualisation locale du 28 novembre 2026
+
+Les fichiers `produits.json` de Maxi, Metro et Super C ont été mis à jour pour les promotions du **26 novembre au 2 décembre 2026**, puis `baseCommune/ingredients.json` a été reconstruit. Les 31 ingrédients et 93 fiches produits sont conservés. Chaque fiche garde ses propres dates ; tous les produits n’ont pas été relevés à nouveau. Le fichier Maxi `promos.json` reste un relevé historique distinct.
+
+Le merge ne déclenche aucun import PostgreSQL ni import de circulaire. Pour les lectures JSON, redémarrer FastAPI ; pour les offres en base et le classement Petit budget, importer explicitement les offres après vérification. L’import des PDF de circulaires reste indépendant des prix.
+
+## Historique : actualisation du 14 novembre 2026
 
 Les 31 références de `produits.json` ont été retrouvées par identifiant dans
 trois nouvelles collectes Apify pour la succursale 8661. Le catalogue commun

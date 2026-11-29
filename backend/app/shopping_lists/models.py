@@ -256,4 +256,4 @@ class ShoppingListPin(Base):
         ForeignKeyConstraint(['list_id', 'owner_id'], ['shopping_list.id', 'shopping_list.owner_id'], ondelete='CASCADE'),
     )
     owner_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey('profile.id', ondelete='CASCADE'), primary_key=True)
-    list_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    list_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

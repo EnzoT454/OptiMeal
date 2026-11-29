@@ -5,6 +5,20 @@ héberge PostgreSQL ; ne pas créer ces mêmes tables depuis son éditeur SQL
 ou une seconde chaîne de migrations Supabase. Les révisions sont versionnées
 dans `backend/alembic/versions/` et leur application dans `public.alembic_version`.
 
+## Épinglage de plusieurs listes — 0024
+
+La tête du dépôt est **0024_multiple_shopping_pins**. Elle remplace la clé primaire
+`owner_id` de `shopping_list_pin` par `(owner_id, list_id)`, sans supprimer les
+préférences existantes. Les clés étrangères composées, cascades et RLS restent
+actives. Le retour à 0023 refuse de perdre des épingles lorsqu’un compte en a
+plusieurs. Appliquer cette migration avant le nouveau backend :
+
+```bash
+python -m alembic -c backend/alembic.ini upgrade head
+```
+
+La migration 0024 a été appliquée à la base Supabase configurée le 28 novembre 2026. Une nouvelle connexion après commit confirme la révision et la clé primaire composée. `alembic check` ne détecte aucune différence ; RLS reste active. Les empreintes et comptages des 27 tables applicatives ainsi que le nombre de comptes Auth sont inchangés. Aucune épingle n’était enregistrée avant la migration.
+
 ## Séparation des listes Articles / Produits — 0023
 
 `0023_shopping_list_kind` suit `0022_product_follows`. Elle ajoute une colonne
@@ -29,8 +43,7 @@ type et perd donc cette distinction pour les listes nouvelles ; il ne doit pas
 
 ## Installer le schéma et charger le référentiel
 
-La tête du dépôt est **0023_shopping_list_kind**, confirmée sur la base configurée
-le 20 novembre 2026. La migration **0021_shopping_list_pin** ajoute une liste épinglée
+La tête du dépôt et de la base Supabase configurée est **0024_multiple_shopping_pins**, appliquée et vérifiée le 28 novembre 2026. Le contrôle du 20 novembre portait sur **0023_shopping_list_kind**. La migration **0021_shopping_list_pin** ajoute une liste épinglée
 privée par compte, une référence composée empêchant l’épinglage d’une liste
 étrangère, RLS et cascades. Après validation sur PostgreSQL local jetable, **0021 a été appliquée et vérifiée
 sur Supabase le 16 novembre 2026, depuis 0020 déjà présente**. Révision confirmée
@@ -246,7 +259,7 @@ Les dates inconnues restent à la fin, avec départage stable par identifiant.
 
 Le tri `sort=budget`, ajouté le 20 novembre, calcule un coût temporaire depuis
 les tables existantes `recipe_ingredient` et `product_offer`. Il n’ajoute aucune
-colonne ni migration ; la tête reste `0023_shopping_list_kind`. La création ou
+colonne ni migration ; cette livraison conservait alors la tête `0023_shopping_list_kind`. La création ou
 la modification d’une recette n’enregistre pas de coût. Voir
 [Petit budget](CONTRACTS.md#petit-budget) pour le calcul et l’actualisation.
 

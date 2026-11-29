@@ -9,7 +9,7 @@ from .schemas import (
     ShoppingComparisonRead, ShoppingApplyComparison, ShoppingChoiceWrite, ShoppingProductPurchaseWrite, ShoppingCompleteWrite,
 )
 
-from .access_schemas import ShoppingPinRead, ShoppingPinWrite
+from .access_schemas import ShoppingPinRead, ShoppingPinWrite, ShoppingPinsRead, ShoppingPinToggle
 from .reuse_schemas import (
     ShoppingDuplicateWrite, ShoppingExclusionRead, ShoppingExclusionWrite,
     ShoppingTemplateCreate, ShoppingTemplateRead,
@@ -17,6 +17,8 @@ from .reuse_schemas import (
 )
 
 MODELS = {
+    'shopping-list-pins-detail': Detail[ShoppingPinsRead],
+    'shopping-list-pin-toggle': ShoppingPinToggle,
     'shopping-list-deleted-detail': Detail[ShoppingListDeleted],
     'shopping-list-recalculate-prices': ShoppingRecalculatePricesWrite,
     'shopping-draft-pricing-write': ShoppingDraftPricingWrite,
@@ -125,6 +127,8 @@ def examples() -> dict:
         'shopping-list-recalculate-prices': {'expected_revision': 4},
         'shopping-draft-pricing-write': draft_request.model_dump(mode='json'),
         'shopping-draft-pricing-detail': {'item': draft_quote.model_dump(mode='json'), 'meta': meta},
+        'shopping-list-pins-detail': {'item': {'list_ids': [list_id]}, 'meta': meta},
+        'shopping-list-pin-toggle': {'pinned': True},
         'shopping-list-pin-write': {'list_id': list_id},
         'shopping-list-pin-detail': {'item': {'list_id': list_id}, 'meta': meta},
         'shopping-list-duplicate-write': {'source_revision': 4, 'name': 'Copie indépendante', 'purchase_date': '2026-11-20'},
@@ -169,7 +173,7 @@ def examples() -> dict:
             'message': 'La liste a changé. Relis les modifications.', 'list_id': list_id,
             'expected_revision': 3, 'current_revision': 4}},
     }
-    responses = {'shopping-list-deleted-detail', 'shopping-draft-pricing-detail', 'shopping-list-pin-detail', 'shopping-list-comparison-detail', 'shopping-list-calendar-preview-detail', 'shopping-list-detail',
+    responses = {'shopping-list-pins-detail', 'shopping-list-deleted-detail', 'shopping-draft-pricing-detail', 'shopping-list-pin-detail', 'shopping-list-comparison-detail', 'shopping-list-calendar-preview-detail', 'shopping-list-detail',
                  'shopping-lists-page', 'shopping-list-conflict'}
     responses.update({'shopping-template-detail', 'shopping-templates-page', 'shopping-exclusion-detail',
                       'shopping-exclusions-page'})

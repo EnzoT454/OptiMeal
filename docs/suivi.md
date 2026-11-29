@@ -447,4 +447,33 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 - Stabiliser l’application et valider les parcours complets sur iOS et Android pour commencer les tests utilisateurs.
 - Préparer les scénarios de tests utilisateurs, recueillir les retours et corriger les problèmes prioritaires.
 
-*Dernière mise à jour : 23 novembre 2026*
+---
+
+## Semaine 13 (23 – 29 novembre)
+
+### Objectifs de la période
+
+- Poursuivre la stabilisation des listes et de l’affichage sur les différents appareils.
+- Vérifier la conservation des besoins dont le prix est inconnu.
+
+### Travail réalisé
+
+- **Listes d’épicerie** : les listes créées depuis le calendrier conservent tous les ingrédients nécessaires, même sans produit ou prix compatible avec le magasin choisi. Une liste peut être créée même si aucun prix n’est connu ; les besoins restent modifiables et cochables sans montant.
+- **Prix incomplets** : nombre d’articles sans prix dans l’aperçu du calendrier et montant précédé de ~ dans les résumés lorsque le total est incomplet. Les quantités dans des unités incompatibles restent distinctes et sans prix calculé.
+- **Affichage** : adaptation des onglets, boutons et panneaux aux marges de sécurité, aux textes agrandis et aux petits écrans ; correction de l’espace sous les en-têtes des listes.
+- **Utilisation des listes** : libellés Items et Listes favorites, remplacement de Terminer par une suppression avec confirmation, et résumé réservé aux listes de produits. Les ajouts sont enregistrés dans l’ordre pendant que la saisie continue ; une erreur permet une reprise manuelle. Les filtres magasins défilent horizontalement, les suggestions se ferment après validation avec un retour bref, et l’ajout et le cochage réagissent immédiatement à l’écran pendant leur sauvegarde. Le retrait demande une confirmation et attend la réponse du serveur.
+- **Accès aux listes** : actions par glissement dans les listes récentes pour les favoris, l’épinglage et la suppression confirmée ; l’Accueil présente toutes les listes épinglées dans un carrousel Mes listes. Le fonctionnement de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre ; la plateforme et les scénarios détaillés ne sont pas précisés.
+
+### Décisions et ajustements
+
+- Conserver les besoins sans prix dans les listes du calendrier et signaler un montant incomplet par ~ dans les résumés.
+- Garder les achats et leurs prix enregistrés lors des recalculs, sans inventer de conversion entre unités incompatibles.
+
+### Prochaines étapes
+
+- Compléter le relevé des essais par plateforme, notamment pour les listes sans prix, l’affichage, l’Accueil et les exclusions d’ingrédients.
+- Rejouer les parcours complets, y compris les erreurs réseau et les changements de compte, et consigner les résultats par plateforme.
+- Préparer les scénarios de tests utilisateurs, recueillir les retours et corriger les problèmes prioritaires.
+- Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
+
+*Dernière mise à jour : 28 novembre 2026*

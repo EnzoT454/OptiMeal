@@ -91,8 +91,11 @@ export interface ShoppingPage<T> {
 }
 
 // Utilisé par le contrôle des exemples exportés ; aucun fetch implicite.
+export interface ShoppingPins { list_ids: string[]; }
 export interface ShoppingPin { list_id: string | null; }
 export interface ShoppingContractExamples {
+  'shopping-list-pins-detail': ShoppingDetail<ShoppingPins>;
+  'shopping-list-pin-toggle': { pinned: boolean };
   'shopping-list-deleted-detail': ShoppingDetail<ShoppingListDeleted>;
   'shopping-list-pin-write': ShoppingPin;
   'shopping-list-pin-detail': ShoppingDetail<ShoppingPin>;
