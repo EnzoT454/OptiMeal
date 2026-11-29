@@ -116,7 +116,7 @@ export default function ShoppingTemplateDetailScreen({ route, navigation }: Nati
     setMenu(false);
     if (panel === 'delete') { setPanel(null); setError(''); }
   }
-  return <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { feedback.dismiss(); return false; }}><RecipeScreen>
+  return <View style={{ flex: 1 }} onStartShouldSetResponderCapture={() => { feedback.dismiss(); return false; }}><RecipeScreen avecEntete>
     <RecipeTitle>{template?.name ?? 'Ma liste sauvegardée'}</RecipeTitle>
     {!!(error || command.error) && <>
       <Text accessibilityRole="alert" style={s.requiredItem}>{error || command.error}</Text>

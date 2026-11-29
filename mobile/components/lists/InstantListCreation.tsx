@@ -17,7 +17,7 @@ export default function InstantListCreation({ kind = 'articles', onCreated }: { 
       void create();
     }
   }, [command.ready]);
-  return <RecipeScreen>
+  return <RecipeScreen avecEntete>
     <RecipeTitle>Créer une liste</RecipeTitle>
     {command.busy && <ActivityIndicator color={recipeColors.green} accessibilityLabel="Création de la liste" />}
     {!!command.error && <Text accessibilityRole="alert" style={s.requiredItem}>{command.error}</Text>}

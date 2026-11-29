@@ -37,7 +37,7 @@ export default function ShoppingReuseScreen({ route, navigation }: NativeStackSc
     else navigation.replace('TemplateDetail', { id: result.id });
   }
   const locked = command.locked || loading;
-  return <RecipeScreen><RecipeTitle>{mode === 'copy' ? 'Copier les besoins' : 'Enregistrer dans les listes favorites'}</RecipeTitle>
+  return <RecipeScreen avecEntete><RecipeTitle>{mode === 'copy' ? 'Copier les besoins' : 'Enregistrer dans les listes favorites'}</RecipeTitle>
     <Text style={s.body}>Les produits seront enregistrés comme articles ou ingrédients, sans magasin ni référence commerciale. Les quantités sont conservées ; achats, possession et prix ne sont pas repris.</Text>
     {!!(error || command.error) && <Text accessibilityRole="alert" style={s.requiredItem}>{error || command.error}</Text>}
     {loading && <ActivityIndicator accessibilityLabel="Chargement de la liste" />}

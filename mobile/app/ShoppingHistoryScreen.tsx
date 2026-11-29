@@ -10,7 +10,7 @@ import type { ListStackParams } from '../types/navigation';
 export default function ShoppingHistoryScreen({ navigation }: NativeStackScreenProps<ListStackParams, 'History'>) {
   const { session } = useAuth();
   const page = useShoppingPage('lists:history', offset => fetchLists(offset, 'history', undefined, session?.user.id), item => item.id);
-  return <RecipeScreen>
+  return <RecipeScreen avecEntete>
     <RecipeTitle>Historique</RecipeTitle>
     {page.loading && <ActivityIndicator accessibilityLabel="Chargement de l’historique" color={recipeColors.green} />}
     {!!page.error && <Text accessibilityRole="alert" style={s.requiredItem}>{page.error}</Text>}
