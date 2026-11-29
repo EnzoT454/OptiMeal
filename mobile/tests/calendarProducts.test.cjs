@@ -173,7 +173,8 @@ test('montants incomplets ou inconnus : sous-total explicite, jamais de faux zé
   data.scenarios[1].needs.forEach(n => { n.amount = null; n.lines = []; });
   const h = harness({ partial: true, prices: async () => data }); await h.ready();
   assert.match(visibleText(h.render()), /Sous-total connu/);
-  assert.match(visibleText(radios(h)[0]), /~3,00/);
+  assert.match(visibleText(radios(h)[0]), /3,00/);
+  assert.doesNotMatch(visibleText(h.render()), /~/);
   assert.match(visibleText(radios(h)[1]), /- \$/);
   assert.doesNotMatch(visibleText(radios(h)[1]), /0,00/);
   radios(h)[1].props.onPress();
@@ -264,5 +265,22 @@ for (const [label, selectedScenario] of [['Le moins cher', 'cheapest'], ['Maxi',
     assert.equal(saved[0].scenario, 'cheapest');
     assert.equal(saved[1].scenario, selectedScenario);
     assert.equal(h.reads.filter(r => r[0] === 'lists').length, 0);
+  });
+}
+
+for (const complete of [true, false]) {
+  test(`résumé supérieur : libellé ${complete ? 'estimé' : 'connu'} et compteurs intégrés`, async () => {
+    const h = harness({ partial: !complete }); await h.ready();
+    const tree = h.render();
+    const card = nodes(tree).find(n => n.type === 'View' && n.props.style?.paddingVertical === 16
+      && nodes(n).some(child => child.props.style?.fontSize === 30));
+    assert.ok(card);
+    assert.match(visibleText(card), complete ? /Sous-total estimé/ : /Sous-total connu/);
+    assert.doesNotMatch(visibleText(card), /~/);
+    assert.deepEqual(nodes(card).filter(n => typeof n.type === 'function' && n.props.label).map(n => [n.props.label, n.props.value]),
+      [['Articles', complete ? 1 : 2], ['Magasins', 1], ['Sans prix', complete ? 0 : 1]]);
+    const withoutCard = nodes(tree).filter(n => typeof n.type === 'function' && n.props.label);
+    assert.equal(withoutCard.length, 3);
+    assert.equal(radios(h).length, 4);
   });
 }

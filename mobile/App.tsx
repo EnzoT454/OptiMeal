@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useFonts } from 'expo-font';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
 import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { DMSans_700Bold_Italic } from '@expo-google-fonts/dm-sans/700Bold_Italic';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -146,7 +147,7 @@ function Content() {
   </>;
 }
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, DMSans_700Bold_Italic });
   if (!fontsLoaded && !fontError) return <SafeAreaProvider><Screen><Text>Chargement…</Text></Screen></SafeAreaProvider>;
   return <SafeAreaProvider><AuthProvider><StatusBar style="dark" /><Content /></AuthProvider></SafeAreaProvider>;
 }

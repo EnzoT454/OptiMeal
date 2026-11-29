@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ShoppingListRead } from '../../types/shoppingLists';
-import { shoppingBudget, shoppingListKind, shoppingStoreCount } from '../../services/shoppingPresentation';
+import { shoppingBudget, shoppingListKind, shoppingStoreCount, shoppingColors, shoppingPriceStyle } from '../../services/shoppingPresentation';
 import { recipeColors, recipeStyles as s } from '../recipes';
 
 export default function ListSummaryRow({ list, onPress }: { list: ShoppingListRead; onPress: () => void }) {
@@ -9,12 +9,12 @@ export default function ListSummaryRow({ list, onPress }: { list: ShoppingListRe
   const product = shoppingListKind(list) === 'products';
   const stores = shoppingStoreCount(list);
   const unit = product ? 'produits' : 'items';
-  const accent = product ? '#315b86' : recipeColors.green;
+  const accent = product ? shoppingColors.products : recipeColors.green;
   const status = list.status === 'completed' ? 'Terminée' : list.status === 'archived' ? 'Archivée' : 'En cours';
   return <Pressable accessibilityRole="button"
     accessibilityLabel={`Ouvrir ${list.name}. ${status}. ${list.totals.remaining_item_count} ${unit} à acheter.${product ? ` ${stores} magasins. ${budget ? ` ${budget.label} : ${budget.amount} dollars canadiens.` : ' Prix indisponible.'}` : ''}`}
     onPress={onPress} style={{ minHeight: 80, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: recipeColors.border }}>
-    <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: product ? '#edf3fa' : recipeColors.light }}>
+    <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: product ? shoppingColors.productsBackground : recipeColors.light }}>
       <MaterialCommunityIcons name={product ? 'cart-outline' : 'format-list-bulleted'} size={24} color={accent} accessible={false} />
     </View>
     <View style={{ flex: 1, gap: 6 }}>
@@ -31,7 +31,7 @@ export default function ListSummaryRow({ list, onPress }: { list: ShoppingListRe
       </View>}
     </View>
     {product && <View style={{ alignItems: 'flex-end', flexShrink: 1, maxWidth: '38%', gap: 3 }}>
-      <Text style={[s.sectionTitle, { color: accent }]}>{budget?.text ?? '- $'}</Text>
+      <Text style={[s.sectionTitle, shoppingPriceStyle(list, accent)]}>{budget?.text ?? '- $'}</Text>
     </View>}
   </Pressable>;
 }

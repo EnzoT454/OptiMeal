@@ -196,9 +196,17 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
         <>
           <View style={styles.total}>
             <Text style={styles.surtitreTotal}>
-              {scenario ? scenario.complete ? 'Total estimé' : 'Sous-total connu' : 'Prix indisponibles'} · {nomScenario}
+              {scenario?.complete ? 'Sous-total estimé' : 'Sous-total connu'} · {nomScenario}
             </Text>
             <Text style={styles.montantTotal}>{montant ?? '- $'}</Text>
+
+            <View style={styles.compteurs}>
+              <Compteur icon="basket-outline" value={articles.length} label="Articles" />
+              <View style={styles.separateurCompteur} />
+              <Compteur icon="store-outline" value={scenario?.store_count ?? 0} label="Magasins" />
+              <View style={styles.separateurCompteur} />
+              <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" />
+            </View>
           </View>
 
           <View accessibilityRole="radiogroup" accessibilityLabel="Comparer les scénarios de prix"
@@ -207,7 +215,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
               const resultat = prix?.scenarios.find(value => value.scenario === s.id);
               const valeur = montantScenario(resultat);
               const actif = s.id === choix;
-              const montantCarte = valeur ? `${resultat?.complete ? '' : '~'}${valeur}` : '- $';
+              const montantCarte = valeur ?? '- $';
               return <Pressable key={s.id} accessibilityRole="radio"
                 accessibilityLabel={`${s.label}, ${valeur ? resultat?.complete ? 'total estimé' : 'sous-total connu' : 'prix indisponible'}, ${montantCarte}`}
                 accessibilityState={{ checked: actif, selected: actif, disabled: locked || !resultat }}
@@ -219,14 +227,6 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
                 <Text style={[styles.prixScenario, actif && styles.scenarioTexteActif]}>{montantCarte}</Text>
               </Pressable>;
             })}
-          </View>
-
-          <View style={styles.compteurs}>
-            <Compteur icon="basket-outline" value={articles.length} label="Articles" />
-            <View style={styles.separateurCompteur} />
-            <Compteur icon="store-outline" value={scenario?.store_count ?? 0} label="Magasins" />
-            <View style={styles.separateurCompteur} />
-            <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" />
           </View>
 
           {/* Les articles, par rayon */}
@@ -261,7 +261,7 @@ function Compteur({ icon, value, label }: {
   icon: 'basket-outline' | 'store-outline' | 'help-circle-outline'; value: number; label: string;
 }) {
   return <View accessible accessibilityLabel={`${value} ${label.toLocaleLowerCase('fr')}`} style={styles.compteur}>
-    <MaterialCommunityIcons name={icon} size={18} color={c.muted} accessible={false} />
+    <MaterialCommunityIcons name={icon} size={18} color={VERT_PALE} accessible={false} />
     <Text style={styles.nombreTotal}>{value}</Text>
     <Text style={styles.texteTotal}>{label.toLocaleLowerCase('fr')}</Text>
   </View>;
@@ -314,11 +314,11 @@ const styles = StyleSheet.create({
   total: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: c.green, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 8 },
   surtitreTotal: { fontFamily: 'DMSans_500Medium', fontSize: 13, lineHeight: 18, color: VERT_PALE, textAlign: 'center' },
   montantTotal: { fontFamily: 'DMSans_700Bold', fontSize: 30, lineHeight: 38, color: 'white' },
-  texteTotal: { fontFamily: 'DMSans_500Medium', fontSize: 11, lineHeight: 16, color: c.muted, textAlign: 'center', flexShrink: 1 },
-  compteurs: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.light, paddingVertical: 10, borderRadius: 14, gap: 4, paddingHorizontal: 4 },
+  texteTotal: { fontFamily: 'DMSans_500Medium', fontSize: 11, lineHeight: 16, color: VERT_PALE, textAlign: 'center', flexShrink: 1 },
+  compteurs: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingTop: 8, gap: 4 },
   compteur: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4 },
-  nombreTotal: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: c.ink },
-  separateurCompteur: { width: 1, height: 22, backgroundColor: c.border },
+  nombreTotal: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: 'white' },
+  separateurCompteur: { width: 1, height: 22, backgroundColor: 'rgba(255,255,255,0.25)' },
 
   scenarios: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   scenario: { flexGrow: 1, minWidth: 0, minHeight: 80, paddingTop: 19, paddingBottom: 10, paddingHorizontal: 4, gap: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: c.light },

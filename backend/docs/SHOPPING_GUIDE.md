@@ -107,7 +107,7 @@ Une ligne récente de liste items montre le nom et son icône. Pour une liste de
 
 Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. L’Accueil présente des cartes épinglées plus étroites, avec les compteurs illustrés sur deux lignes séparées. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
 
-Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** ; un montant incomplet affiche **~85 $**. Les centimes non nuls restent visibles, par exemple **~85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Total approximatif. Sans aucun montant connu, le résumé affiche **- $**. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
+Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** dans le style habituel ; un montant incomplet affiche **85 $** en brun italique, sans ~. Les centimes non nuls restent visibles, par exemple **85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Sous-total connu. Sans aucun montant connu, le résumé affiche **- $** en brun italique. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
 
 Aucune date de courses ni mention En retard n’est affichée. L’utilisateur ne choisit pas un jour obligatoire pour faire les courses. Le champ serveur `purchase_date` subsiste comme date technique de calcul des prix et de compatibilité ; ce n’est plus une consigne dans l’interface.
 
@@ -245,7 +245,7 @@ Le bloc de résumé (compteurs et montant) est réservé aux listes de produits.
 
 Le détail affiche le nom et la barre d’ajout. La phrase « Repas du… Copie indépendante du calendrier. » a été retirée ; les dates et la provenance restent conservées dans les données. Le résumé ne présente plus de titre de statut Liste en cours. Aucune date complète de courses n’est affichée. Le résumé fixe est placé en bas de l’écran, juste au-dessus des onglets et hors du contenu défilant. Trois blocs compacts occupent une seule ligne : À acheter, Magasins et montant. Les indicateurs du total de produits, des achats et des lignes sans prix sont retirés. Ce bloc est absent des listes items. La phrase Copie indépendante d’une liste sauvegardée est retirée de l’écran ; la provenance reste conservée sur le serveur.
 
-Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, précédé de ~ si le chiffrage est incomplet. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
+Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, en brun italique si le chiffrage est incomplet, sans ~. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
 
 ### À acheter
 
@@ -442,7 +442,7 @@ Un message du formulaire de calendrier renvoie encore à Paramètres pour rétab
 
 L’Accueil affiche au maximum deux repas à venir du jour et masque les repas passés. À partir de 21 h, il présente ceux du lendemain. Un lien donne accès aux autres repas dans le Calendrier. Ces horaires utilisent l’heure de l’appareil au rendu de l’écran ; aucun minuteur dédié ne déclenche le changement. Les données sont rechargées au retour sur l’Accueil.
 
-**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ si complet, ~85 $ si incomplet. Le compteur des produits sans prix est retiré de ces cartes. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
+**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ dans le style habituel si complet, 85 $ en brun italique si incomplet, sans ~. Dans ce dernier cas, une icône d’aide et le nombre d’articles sans prix apparaissent sous le nombre de magasins ; si ce nombre vaut zéro mais que le chiffrage est incomplet, la ligne indique Prix incomplets. Les produits utilisent les mêmes icônes bleues et le même fond bleu clair que les récentes ; les items gardent le vert. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
 
 Le bouton Créer une liste ouvre toujours le choix manuel Items ou Produits, comme le + de Listes, même si la semaine contient des repas.
 
@@ -469,9 +469,11 @@ Les quatre cartes Le moins cher, Maxi, Metro et Super C affichent simultanément
 les montants du devis. La sélection met à jour les ingrédients, le montant
 principal et les compteurs sans nouvelle requête de prix. Les cartes passent
 sur deux lignes si nécessaire pour les petites largeurs et les textes agrandis.
-Un montant partiel porte **~** dans la comparaison et **Sous-total connu** dans
-la carte verte ; un montant absent reste **- $**. Le montant complet est intitulé
-**Total estimé**. Une barre claire séparée affiche Articles, Magasins et Sans prix.
+Les montants ne portent plus **~**, y compris dans les quatre petites cartes
+dont le style reste identique. La carte verte indique **Sous-total estimé** lorsque
+le chiffrage est complet et **Sous-total connu** sinon ; un montant absent reste
+**- $**. Articles, Magasins et Sans prix sont intégrés dans cette même carte,
+sous le montant, avec leurs icônes et des textes clairs sur le fond vert.
 
 Après une création confirmée, le détail s’ouvre dans Listes avec un retour vers
 Listes récentes. L’identifiant confirmé déclenche une relecture des récentes,
