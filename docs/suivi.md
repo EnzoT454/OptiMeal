@@ -447,4 +447,33 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 - Stabiliser l’application et valider les parcours complets sur iOS et Android pour commencer les tests utilisateurs.
 - Préparer les scénarios de tests utilisateurs, recueillir les retours et corriger les problèmes prioritaires.
 
-*Dernière mise à jour : 23 novembre 2026*
+---
+
+## Semaine 13 (23 – 29 novembre)
+
+### Objectifs de la période
+
+- Poursuivre la stabilisation des listes et de l’affichage sur les différents appareils.
+- Vérifier la conservation des besoins dont le prix est inconnu.
+
+### Travail réalisé
+
+- **Listes d’épicerie** : les listes créées depuis le calendrier conservent tous les ingrédients nécessaires, même sans produit ou prix compatible avec le magasin choisi. Une liste peut être créée même si aucun prix n’est connu ; les besoins restent modifiables et cochables sans montant.
+- **Prix incomplets** : affichage du nombre d’articles sans prix et d’une explication du sous-total connu. Les quantités dans des unités incompatibles restent distinctes et sans prix calculé.
+- **Affichage** : adaptation de la barre des cinq onglets, des boutons et des panneaux de repas aux marges de sécurité, aux textes agrandis et aux petits écrans.
+- **Utilisation des listes** : libellés Items et Listes favorites, remplacement de Terminer par une suppression avec confirmation, et résumé réservé aux listes de produits. Les ajouts sont enregistrés dans l’ordre pendant que la saisie continue ; une erreur permet une reprise manuelle. Les filtres magasins défilent horizontalement, les suggestions se ferment après validation avec un retour bref, et l’ajout et le cochage réagissent immédiatement à l’écran pendant leur sauvegarde. Le retrait demande une confirmation et attend la réponse du serveur.
+- **Vérifications** : contrôles automatisés du backend, du mobile et des contrats réussis le 23 novembre, notamment pour les listes partiellement ou entièrement sans prix, les reprises après une réponse réseau incertaine et la conservation des achats. Les essais OCR optionnels n’ont pas été exécutés ; les essais récents sur appareils restent à faire. Les contrôles du 28 novembre couvrent aussi les ajouts asynchrones et la suppression des listes sans toucher aux favoris.
+
+### Décisions et ajustements
+
+- Conserver les besoins sans prix dans les listes du calendrier et présenter un sous-total connu lorsque le chiffrage est incomplet.
+- Garder les achats et leurs prix enregistrés lors des recalculs, sans inventer de conversion entre unités incompatibles.
+
+### Prochaines étapes
+
+- Vérifier sur iOS et Android les listes sans prix, les derniers ajustements d’affichage, l’Accueil et les exclusions d’ingrédients.
+- Rejouer les parcours complets, y compris les erreurs réseau et les changements de compte, et consigner les résultats par plateforme.
+- Préparer les scénarios de tests utilisateurs, recueillir les retours et corriger les problèmes prioritaires.
+- Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
+
+*Dernière mise à jour : 28 novembre 2026*
