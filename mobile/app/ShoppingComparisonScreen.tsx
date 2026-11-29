@@ -49,7 +49,7 @@ export default function ShoppingComparisonScreen({ route, navigation }: NativeSt
     if (result && current.current === context) navigation.goBack();
   }
   const locked = command.locked || loading;
-  return <RecipeScreen>
+  return <RecipeScreen avecEntete>
     <RecipeTitle>Comparer les prix</RecipeTitle>
     <Text style={s.body}>Comparer ne modifie pas ta liste. Applique une proposition seulement si elle te convient.</Text>
     {loading && <ActivityIndicator color={recipeColors.green} accessibilityLabel="Comparaison des prix" />}
