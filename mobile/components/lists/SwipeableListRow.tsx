@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Modal, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Modal, PanResponder, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listCommand, listsPath } from '../../services/shoppingLists';
@@ -29,7 +29,7 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, onReve
   const error = favorite.error || pin.error || deletion.error;
 
   useEffect(() => {
-    Animated.timing(translation, { toValue: open ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: true }).start();
+    Animated.timing(translation, { toValue: open ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [open, translation]);
 
   const gesture = useMemo(() => PanResponder.create({
@@ -39,9 +39,9 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, onReve
     onPanResponderRelease: (_, g) => {
       const reveal = g.dx < -45 || (open && g.dx < 45);
       onReveal(reveal);
-      Animated.timing(translation, { toValue: reveal ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: true }).start();
+      Animated.timing(translation, { toValue: reveal ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
     },
-    onPanResponderTerminate: () => Animated.timing(translation, { toValue: open ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: true }).start(),
+    onPanResponderTerminate: () => Animated.timing(translation, { toValue: open ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start(),
   }), [open, pending, onReveal, translation]);
 
   async function saveFavorite() {

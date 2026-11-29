@@ -203,8 +203,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   const points: Record<string, MealType[]> = {};
   for (const e of entries) points[e.date] = [...(points[e.date] ?? []), e.meal];
 
-  return (
-    <RecipeScreen compact>
+  const entete = <>
       <RecipeTitle>Calendrier</RecipeTitle>
 
       {/* ---- Repas | Épicerie de la semaine sélectionnée ---- */}
@@ -252,13 +251,17 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
         </Pressable>
       </View>
 
-      {/* ---- Épicerie : les ingrédients de la semaine, calculés en direct ---- */}
-      {vue === "epicerie" && (
-        <EpicerieSemaine
-          period={{ start_date: debut, end_date: fin }}
-          onOpen={(id) => navigation.navigate("Liste", shoppingListDestination(id))}
-        />
-      )}
+    </>;
+
+  if (vue === "epicerie") return <EpicerieSemaine
+    header={entete}
+    period={{ start_date: debut, end_date: fin }}
+    onOpen={(id) => navigation.navigate("Liste", shoppingListDestination(id))}
+  />;
+
+  return (
+    <RecipeScreen compact>
+      {entete}
 
       {vue === "repas" && (<>
         {chargement && <ActivityIndicator color={recipeColors.green} style={{ marginTop: 12 }} />}

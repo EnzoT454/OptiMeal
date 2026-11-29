@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
-function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6 } = {}) {
+function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error = '' } = {}) {
   const calls = [], navigations = [], loads = [];
   const slots = []; let cursor = 0;
   const page = (scope) => ({ items: empty ? [] : scope === 'templates' ? [{ id: 'template', name: 'Semaine', icon: 'leaf' }]
     : Array.from({ length: scope.includes('current') ? 7 : 5 }, (_, i) => ({ id: `${scope}-${i}`, name: `Courses ${i}` })),
-    total: empty ? 0 : total, loading: false, error: '', load: async append => loads.push([scope, append]) });
+    total: empty ? 0 : total, loading: false, error, load: async append => loads.push([scope, append]) });
   const jsx = (type, props) => ({ type, props: props ?? {} }), exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -182,4 +182,39 @@ test('montants compacts : entier sans centimes, préfixe approximatif seulement 
   list.assignment = null;
   assert.equal(presentation().shoppingPriceText(list), null);
   assert.match(text(summary(list).tree), /- \$/);
+});
+
+// React Native Web refuse même une chaîne vide parmi les enfants d’un View.
+function assertNoRawText(tree) {
+  for (const node of nodes(tree)) {
+    if (!['View', 'Pressable', 'Screen'].includes(node.type)) continue;
+    const children = [node.props.children].flat(Infinity);
+    assert.equal(children.some(child => typeof child === 'string' || typeof child === 'number'), false,
+      `Texte brut dans ${node.type}`);
+  }
+}
+for (const empty of [false, true]) {
+  test(`listes : aucun texte hors Text, listes ${empty ? 'vides' : 'remplies'}`, () => {
+    for (const file of ['app/ListScreen.tsx', 'app/ShoppingAllListsScreen.tsx', 'app/ShoppingHistoryScreen.tsx']) {
+      const h = overview({ file, empty });
+      assertNoRawText(h.render());
+      if (file === 'app/ListScreen.tsx') {
+        nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
+        assertNoRawText(h.render());
+      }
+    }
+  });
+}
+test('listes : une erreur affiche toujours le message et permet de réessayer dans chaque section', async () => {
+  for (const file of ['app/ListScreen.tsx', 'app/ShoppingAllListsScreen.tsx', 'app/ShoppingHistoryScreen.tsx']) {
+    const h = overview({ file, error: 'Serveur indisponible' });
+    for (const section of file === 'app/ListScreen.tsx' ? ['recent', 'saved'] : ['recent']) {
+      if (section === 'saved') nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
+      const tree = h.render();
+      assertNoRawText(tree);
+      assert.match(text(tree), /Serveur indisponible/);
+      await nodes(tree).find(n => n.props.title === 'Réessayer').props.onPress();
+    }
+    assert.equal(h.loads.length, file === 'app/ListScreen.tsx' ? 2 : 1);
+  }
 });

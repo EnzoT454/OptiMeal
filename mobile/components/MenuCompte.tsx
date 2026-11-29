@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
-import { Alert, Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../context/AuthContext';
@@ -31,7 +31,7 @@ export default function MenuCompte({ visible, onFermer, sections }: {
   useEffect(() => {
     if (!visible) return;
     position.setValue(LARGEUR);
-    Animated.timing(position, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+    Animated.timing(position, { toValue: 0, duration: 220, useNativeDriver: Platform.OS !== 'web' }).start();
 
     if (!session) { setNom(null); return; }
     let actif = true;
