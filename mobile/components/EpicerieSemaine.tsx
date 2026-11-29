@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../context/AuthContext';
 import { listCommand, listsPath, localDate, previewCalendar, previewCreationPrices, quantityLabel } from '../services/shoppingLists';
 import type {
   ShoppingCalendarPreviewRead, ShoppingComparedNeed, ShoppingDraftPricingRead, ShoppingItemRead,
-  ShoppingPeriod, ShoppingScenarioName,
+  ShoppingPeriod, ShoppingScenario, ShoppingScenarioName,
 } from '../types/shoppingLists';
 import { useListCommand } from './lists/useListCommand';
 import { calendarNeed, calendarProductsName, calendarProductSelection } from '../services/shoppingCalendarProducts';
 import { storeName } from './promos';
-import { RecipeButton, recipeColors as c } from './recipes';
+import { RecipeButton, RecipeScreen, recipeColors as c } from './recipes';
 
 // Aperçu du calendrier et création atomique du scénario sélectionné.
 const SCENARIOS: { id: ShoppingScenarioName; label: string }[] = [
@@ -22,6 +22,11 @@ const SCENARIOS: { id: ShoppingScenarioName; label: string }[] = [
 
 const VERT_PALE = '#CFE3D5';
 const enDollars = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
+const montantScenario = (scenario?: ShoppingScenario | null) => {
+  if (!scenario?.needs.some(need => need.lines.length > 0)) return null;
+  const amount = Number(scenario.known_amount);
+  return Number.isFinite(amount) ? enDollars(amount) : null;
+};
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 // Regroupe les articles par rayon (catégorie), dans l'ordre alphabétique des rayons
@@ -34,15 +39,20 @@ function parRayon(articles: ShoppingItemRead[]) {
   return [...groupes.entries()].sort(([x], [y]) => x.localeCompare(y, 'fr'));
 }
 
-export default function EpicerieSemaine({ period, onOpen }: {
-  period: ShoppingPeriod; onOpen: (id: string) => void;
+export default function EpicerieSemaine({ period, onOpen, header }: {
+  header?: ReactNode; period: ShoppingPeriod; onOpen: (id: string) => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const [largeur, setLargeur] = useState(width - 40);
+  const deuxColonnes = (largeur - 18) / 4 < 68 * fontScale;
   const { session } = useAuth();
   const userId = session?.user.id;
 
   const [apercu, setApercu] = useState<ShoppingCalendarPreviewRead | null>(null);
   const [prix, setPrix] = useState<ShoppingDraftPricingRead | null>(null);
-  const identity = `${userId}:${period.start_date}:${period.end_date}`;
+  const { start_date, end_date } = period;
+  const identity = `${userId}:${start_date}:${end_date}`;
+  const previewIdentity = useRef(identity);
   const current = useRef(identity); current.current = identity;
   const generation = useRef(0), creating = useRef(false);
   const command = useListCommand(`calendar-products:${period.start_date}:${period.end_date}`);
@@ -59,16 +69,17 @@ export default function EpicerieSemaine({ period, onOpen }: {
   useEffect(() => {
     if (!userId) return;
     let annule = false; generation.current++; creating.current = false;
+    if (previewIdentity.current !== identity) { previewIdentity.current = identity; setChoix('cheapest'); }
     setWorking(false); setConfirmation(false); setCreationError(''); setApercu(null);
     setChargement(true); setErreur(null); setPrix(null); setPrixIndisponibles(false);
 
     // Date des courses : aujourd'hui si c'est dans la semaine affichée, sinon le lundi
     const auj = localDate();
-    const dateCourses = auj >= period.start_date && auj <= period.end_date ? auj : period.start_date;
+    const dateCourses = auj >= start_date && auj <= end_date ? auj : start_date;
 
     (async () => {
       try {
-        const a = await previewCalendar({ ...period, purchase_date: dateCourses }, userId);
+        const a = await previewCalendar({ start_date, end_date, purchase_date: dateCourses }, userId);
         if (annule) return;
         setApercu(a);
 
@@ -94,7 +105,7 @@ export default function EpicerieSemaine({ period, onOpen }: {
     })();
 
     return () => { annule = true; generation.current++; };
-  }, [period.start_date, period.end_date, userId, essai]);
+  }, [start_date, end_date, userId, essai, identity]);
 
   // ---- Ce qu'on affiche ----
   const articles = (apercu?.items ?? []).filter((i) => !i.removed);
@@ -131,23 +142,49 @@ export default function EpicerieSemaine({ period, onOpen }: {
   const nomScenario = SCENARIOS.find((s) => s.id === choix)?.label ?? '';
 
   const unknownCount = selection?.unpriced.length ?? articles.length;
-  const hasKnownPrice = scenario?.needs.some(need => need.lines.length > 0);
+  const montant = montantScenario(scenario);
+  const loading = chargement || loadedIdentity !== identity;
+  const footer = <View style={styles.footer}>
+    {!!(creationError || command.error) && <>
+      <Text accessibilityRole="alert" style={styles.note}>{creationError || command.error}</Text>
+      <RecipeButton title="Actualiser l’aperçu" variant="neutral" disabled={working || command.busy || !!command.pending} onPress={() => setEssai(n => n + 1)} />
+    </>}
+    {command.pending ? <>
+      <Text style={styles.note}>La création reste à confirmer. Reprends la demande pour éviter une liste en double.</Text>
+      <RecipeButton title="Reprendre la création" disabled={working || command.busy || !command.ready} onPress={() => void createProducts()} />
+    </> : confirmation ? <>
+      <Text accessibilityRole="alert" style={styles.texte}>{nbExclus} repas sans recette accessible ne seront pas inclus.</Text>
+      <View style={styles.actionsConfirmation}>
+        <RecipeButton title="Annuler" variant="neutral" disabled={working} style={{ flex: 1 }} onPress={() => setConfirmation(false)} />
+        <RecipeButton title="Confirmer la création" style={{ flex: 1 }} disabled={locked} onPress={() => void createProducts()} />
+      </View>
+    </> : <View style={[styles.action, deuxColonnes && { flexWrap: 'wrap' }]}>
+      <View accessible accessibilityLabel={`${loading ? 'Chargement des' : articles.length} articles`} style={styles.compteurAction}>
+        <MaterialCommunityIcons name="basket-outline" size={24} color={c.green} accessible={false} />
+        <Text style={styles.nombreAction}>{loading ? '…' : articles.length} articles</Text>
+      </View>
+      <RecipeButton title={working ? 'Préparation…' : 'Créer la liste'}
+        leadingIcon={<MaterialCommunityIcons name="playlist-plus" size={24} color="white" accessible={false} />}
+        style={{ flexGrow: 1, flexBasis: deuxColonnes ? '100%' : 170, minWidth: 0 }}
+        disabled={locked || !command.ready || !selection?.included.length}
+        onPress={() => { if (nbExclus) setConfirmation(true); else void createProducts(); }} />
+    </View>}
+  </View>;
 
-  if (chargement || loadedIdentity !== identity) return <ActivityIndicator color={c.green} style={{ marginTop: 16 }} />;
+  if (loading) return <RecipeScreen compact footer={footer}>{header}
+    <ActivityIndicator accessibilityLabel="Chargement de l’épicerie et des prix" color={c.green} style={{ marginTop: 16 }} />
+  </RecipeScreen>;
 
   return (
-    <View style={{ gap: 12 }}>
+    <RecipeScreen compact footer={footer}>
+      {header}
       {working && <ActivityIndicator accessibilityLabel="Création de la liste de produits" color={c.green} />}
-      {!!(erreur || creationError || command.error) && <View style={styles.carte}>
-        <Text accessibilityRole="alert" style={styles.texte}>{erreur || creationError || command.error}</Text>
+      {!!erreur && <View style={styles.carte}>
+        <Text accessibilityRole="alert" style={styles.texte}>{erreur}</Text>
         <RecipeButton title="Actualiser l’aperçu" variant="neutral" disabled={working || command.busy || !!command.pending} onPress={() => setEssai(n => n + 1)} />
       </View>}
-      {command.pending && <View style={styles.carte}>
-        <Text style={styles.texte}>La création reste à confirmer. Reprends la demande pour éviter une liste en double.</Text>
-        <RecipeButton title="Reprendre la création" disabled={working || command.busy || !command.ready} onPress={() => void createProducts()} />
-      </View>}
       {/* Aucun ingrédient : pas encore de repas avec recette */}
-      {articles.length === 0 && (
+      {articles.length === 0 && !erreur && (
         <View style={styles.carte}>
           <MaterialCommunityIcons name="basket-outline" size={28} color={c.green} accessible={false} />
           <Text style={styles.titreVide}>Ton épicerie apparaîtra ici</Text>
@@ -157,37 +194,40 @@ export default function EpicerieSemaine({ period, onOpen }: {
 
       {articles.length > 0 && (
         <>
-          {/* Total estimé : une information par ligne, pour que rien ne soit écrasé */}
           <View style={styles.total}>
-            <Text style={styles.surtitreTotal} numberOfLines={1}>
-              {scenario && !scenario.complete ? 'Sous-total connu' : 'Total estimé'}{scenario ? ` · ${nomScenario}` : ''}
+            <Text style={styles.surtitreTotal}>
+              {scenario ? scenario.complete ? 'Total estimé' : 'Sous-total connu' : 'Prix indisponibles'} · {nomScenario}
             </Text>
-            <Text style={styles.montantTotal} numberOfLines={1} adjustsFontSizeToFit>
-              {scenario && hasKnownPrice
-                ? `${scenario.complete ? '≈ ' : ''}${enDollars(Number(scenario.known_amount))}`
-                : prixIndisponibles ? 'Prix indisponibles' : '- $'}
-            </Text>
-            <View style={styles.compteurs}>
-              <Compteur icon="basket-outline" value={articles.length} label="Articles" />
-              <Compteur icon="store-outline" value={scenario?.store_count ?? 0} label="Magasins" />
-              <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" />
-            </View>
+            <Text style={styles.montantTotal}>{montant ?? '- $'}</Text>
           </View>
 
-          {/* Choix du magasin */}
-          {prix && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.puces}>
-              {SCENARIOS.map((s) => {
-                const actif = s.id === choix;
-                return (
-                  <Pressable key={s.id} accessibilityRole="radio" accessibilityState={{ selected: actif }}
-                    disabled={locked} onPress={() => { setChoix(s.id); setConfirmation(false); setCreationError(''); }} style={[styles.puce, actif && styles.puceActive]}>
-                    <Text style={[styles.textePuce, actif && styles.textePuceActive]}>{s.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
+          <View accessibilityRole="radiogroup" accessibilityLabel="Comparer les scénarios de prix"
+            onLayout={event => setLargeur(event.nativeEvent.layout.width)} style={styles.scenarios}>
+            {SCENARIOS.map(s => {
+              const resultat = prix?.scenarios.find(value => value.scenario === s.id);
+              const valeur = montantScenario(resultat);
+              const actif = s.id === choix;
+              const montantCarte = valeur ? `${resultat?.complete ? '' : '~'}${valeur}` : '- $';
+              return <Pressable key={s.id} accessibilityRole="radio"
+                accessibilityLabel={`${s.label}, ${valeur ? resultat?.complete ? 'total estimé' : 'sous-total connu' : 'prix indisponible'}, ${montantCarte}`}
+                accessibilityState={{ checked: actif, selected: actif, disabled: locked || !resultat }}
+                disabled={locked || !resultat}
+                onPress={() => { setChoix(s.id); setConfirmation(false); setCreationError(''); }}
+                style={[styles.scenario, { flexBasis: deuxColonnes ? '48%' : 0 }, actif && styles.scenarioActif]}>
+                {actif && <MaterialCommunityIcons name="check-circle" size={17} color="white" accessible={false} style={styles.coche} />}
+                <Text style={[styles.nomScenario, actif && styles.scenarioTexteActif]}>{s.label}</Text>
+                <Text style={[styles.prixScenario, actif && styles.scenarioTexteActif]}>{montantCarte}</Text>
+              </Pressable>;
+            })}
+          </View>
+
+          <View style={styles.compteurs}>
+            <Compteur icon="basket-outline" value={articles.length} label="Articles" />
+            <View style={styles.separateurCompteur} />
+            <Compteur icon="store-outline" value={scenario?.store_count ?? 0} label="Magasins" />
+            <View style={styles.separateurCompteur} />
+            <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" />
+          </View>
 
           {/* Les articles, par rayon */}
           {parRayon(articles).map(([rayon, items]) => (
@@ -196,7 +236,7 @@ export default function EpicerieSemaine({ period, onOpen }: {
               <View style={styles.groupe}>
                 {items.map((a, index) => (
                   <LigneArticle key={a.id} article={a} besoin={calendarNeed(a, scenario)}
-                    avecPrix={!!scenario} derniere={index === items.length - 1} />
+                    avecPrix derniere={index === items.length - 1} />
                 ))}
               </View>
             </View>
@@ -208,24 +248,12 @@ export default function EpicerieSemaine({ period, onOpen }: {
             </Text>
           )}
 
-          {!command.pending && (confirmation ? <View style={styles.carte}>
-            <Text accessibilityRole="header" style={styles.titreVide}>Créer la liste ?</Text>
-            {!!nbExclus && <Text style={styles.texte}>{nbExclus} repas sans recette accessible ne seront pas inclus.</Text>}
-            <RecipeButton title="Créer la liste" disabled={locked} onPress={() => void createProducts()} />
-            <RecipeButton title="Annuler" variant="neutral" disabled={working} onPress={() => setConfirmation(false)} />
-          </View> : <>
-            <RecipeButton title="Créer une liste de produits" disabled={locked || !selection?.included.length} onPress={() => {
-              if (nbExclus) setConfirmation(true); else void createProducts();
-            }} />
-            {!selection?.included.length && <>
-              <Text style={styles.note}>Les prix ne sont pas disponibles. Actualise l’aperçu pour préparer la liste.</Text>
-              {!prixIndisponibles && <RecipeButton title="Actualiser l’aperçu" variant="neutral" disabled={locked} onPress={() => setEssai(n => n + 1)} />}
-            </>}
-            {prixIndisponibles && <RecipeButton title="Réessayer les prix" variant="neutral" disabled={locked} onPress={() => setEssai(n => n + 1)} />}
-          </>)}
+          {!selection?.included.length && <Text style={styles.note}>Les prix ne sont pas disponibles. Actualise l’aperçu pour préparer la liste.</Text>}
+          {(prixIndisponibles || !selection?.included.length) && <RecipeButton title="Réessayer les prix" variant="neutral" disabled={locked || !!command.pending} onPress={() => setEssai(n => n + 1)} />}
+
         </>
       )}
-    </View>
+    </RecipeScreen>
   );
 }
 
@@ -233,9 +261,9 @@ function Compteur({ icon, value, label }: {
   icon: 'basket-outline' | 'store-outline' | 'help-circle-outline'; value: number; label: string;
 }) {
   return <View accessible accessibilityLabel={`${value} ${label.toLocaleLowerCase('fr')}`} style={styles.compteur}>
-    <MaterialCommunityIcons name={icon} size={22} color={VERT_PALE} accessible={false} />
+    <MaterialCommunityIcons name={icon} size={18} color={c.muted} accessible={false} />
     <Text style={styles.nombreTotal}>{value}</Text>
-    <Text style={styles.texteTotal}>{label}</Text>
+    <Text style={styles.texteTotal}>{label.toLocaleLowerCase('fr')}</Text>
   </View>;
 }
 
@@ -280,26 +308,30 @@ const styles = StyleSheet.create({
   carte: { backgroundColor: 'white', borderRadius: 20, padding: 18, gap: 8, alignItems: 'flex-start', ...OMBRE },
   titreVide: { fontFamily: 'DMSans_700Bold', fontSize: 17, lineHeight: 23, color: c.ink },
   texte: { fontFamily: 'DMSans_500Medium', fontSize: 14, lineHeight: 20, color: c.muted },
-  lien: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 19, color: c.green },
   note: { fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 17, color: c.muted },
 
-  bandeau: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.light, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
-  titreBandeau: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 19, color: c.green },
-  texteBandeau: { fontFamily: 'DMSans_500Medium', fontSize: 13, lineHeight: 18, color: c.green },
 
   total: { alignSelf: 'stretch', alignItems: 'center', backgroundColor: c.green, borderRadius: 20, paddingHorizontal: 18, paddingVertical: 16, gap: 8 },
   surtitreTotal: { fontFamily: 'DMSans_500Medium', fontSize: 13, lineHeight: 18, color: VERT_PALE, textAlign: 'center' },
   montantTotal: { fontFamily: 'DMSans_700Bold', fontSize: 30, lineHeight: 38, color: 'white' },
-  texteTotal: { fontFamily: 'DMSans_500Medium', fontSize: 13, lineHeight: 18, color: VERT_PALE, textAlign: 'center' },
-  compteurs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 20 },
-  compteur: { alignItems: 'center', minWidth: 64, gap: 3 },
-  nombreTotal: { fontFamily: 'DMSans_700Bold', fontSize: 18, lineHeight: 24, color: 'white', textAlign: 'center' },
+  texteTotal: { fontFamily: 'DMSans_500Medium', fontSize: 11, lineHeight: 16, color: c.muted, textAlign: 'center', flexShrink: 1 },
+  compteurs: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.light, paddingVertical: 10, borderRadius: 14, gap: 4, paddingHorizontal: 4 },
+  compteur: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4 },
+  nombreTotal: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: c.ink },
+  separateurCompteur: { width: 1, height: 22, backgroundColor: c.border },
 
-  puces: { gap: 8, paddingVertical: 2 },
-  puce: { paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', borderRadius: 20, backgroundColor: c.light },
-  puceActive: { backgroundColor: c.green },
-  textePuce: { fontFamily: 'DMSans_500Medium', fontSize: 14, color: c.green },
-  textePuceActive: { fontFamily: 'DMSans_700Bold', color: 'white' },
+  scenarios: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  scenario: { flexGrow: 1, minWidth: 0, minHeight: 80, paddingTop: 19, paddingBottom: 10, paddingHorizontal: 4, gap: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: c.light },
+  scenarioActif: { backgroundColor: c.green },
+  nomScenario: { fontFamily: 'DMSans_700Bold', fontSize: 11, lineHeight: 15, color: c.green, textAlign: 'center' },
+  prixScenario: { fontFamily: 'DMSans_700Bold', fontSize: 15, lineHeight: 21, color: c.green, textAlign: 'center' },
+  scenarioTexteActif: { color: 'white' },
+  coche: { position: 'absolute', right: 5, top: 4 },
+  footer: { flexShrink: 0, paddingHorizontal: 16, paddingVertical: 10, gap: 8, backgroundColor: c.background, borderTopWidth: 1, borderTopColor: c.border },
+  action: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.light, borderRadius: 16, padding: 8 },
+  compteurAction: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexGrow: 1, flexShrink: 1, paddingHorizontal: 4, borderRightWidth: 1, borderRightColor: c.border, paddingRight: 12 },
+  nombreAction: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: c.ink, flexShrink: 1 },
+  actionsConfirmation: { flexDirection: 'row', gap: 8 },
 
   rayon: { fontFamily: 'DMSans_700Bold', fontSize: 12, lineHeight: 16, color: c.muted, letterSpacing: 0.6, marginLeft: 4 },
   groupe: { backgroundColor: 'white', borderRadius: 16, paddingHorizontal: 14, ...OMBRE },
@@ -312,6 +344,4 @@ const styles = StyleSheet.create({
   prixInconnu: { fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16, color: c.muted },
   magasin: { fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16, color: c.muted },
 
-  bouton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: c.green, borderRadius: 14, minHeight: 50, marginTop: 4 },
-  texteBouton: { fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21, color: 'white' },
 });

@@ -43,7 +43,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
   useEffect(() => {
     if (route?.params?.section) { setSection(route.params.section); if (route.params.section === 'saved') setUnseenFavoriteFor(null); navigation.setParams({ section: undefined }); }
   }, [route?.params?.section, navigation]);
-  const current = useShoppingPage('lists:current', offset => fetchLists(offset, 'current', undefined, user, 5), item => item.id);
+  const current = useShoppingPage('lists:current', offset => fetchLists(offset, 'current', undefined, user, 5), item => item.id, route?.params?.refreshListId);
   const templates = useShoppingPage('templates', offset => fetchTemplates(offset, user), item => item.id);
   if (!session) return null; // The navigator handles sign-in before mounting personal screens.
   return <RecipeScreen>

@@ -58,7 +58,7 @@ test('Accueil : toucher une liste cible son détail dans Listes, avec un retour 
   assert.equal(localCalls.length, 0); assert.equal(parentCalls[0][0], 'Liste');
   const state = JSON.parse(JSON.stringify(parentCalls[0][1].state));
   assert.equal(state.index, 1);
-  assert.deepEqual(state.routes, [{ name: 'Lists', params: { section: 'recent' } }, { name: 'ShoppingDetail', params: { id: 'specific-list' } }]);
+  assert.deepEqual(state.routes, [{ name: 'Lists', params: { section: 'recent', refreshListId: 'specific-list' } }, { name: 'ShoppingDetail', params: { id: 'specific-list' } }]);
   pinned = false;
   lastFocus(); await flush();
   const create = render().find(n => n.type === 'Pressable' && nodes(n).some(child => child.props.children === 'Créer une liste'));

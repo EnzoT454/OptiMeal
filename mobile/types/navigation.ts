@@ -32,7 +32,7 @@ export type MainTabParams = {
 };
 
 export type ListStackParams = {
-  Lists: { section?: 'recent' | 'saved' } | undefined; CreateList: { period?: ShoppingPeriod; kind?: ShoppingListKind } | undefined; ShoppingDetail: { id: string };
+  Lists: { section?: 'recent' | 'saved'; refreshListId?: string } | undefined; CreateList: { period?: ShoppingPeriod; kind?: ShoppingListKind } | undefined; ShoppingDetail: { id: string };
   AllLists: { section?: 'recent' | 'saved' } | undefined; Comparison: { id: string }; History: undefined; TemplateDetail: { id: string };
   ReuseList: { id: string; revision: number; mode: 'copy' | 'template' };
 };

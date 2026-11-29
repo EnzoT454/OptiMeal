@@ -87,7 +87,7 @@ Accueil
 └── Créer une liste → choix manuel Items / Produits, comme le + de Listes
 
 Calendrier → Épicerie
-└── Créer une liste de produits → scénario sélectionné → fiche dans Listes
+└── Créer la liste → scénario sélectionné → fiche dans Listes
 ```
 
 Les cinq onglets sont conservés. La navigation native garde ses retours. Le détail affiche le nom réel de la liste ; son titre de navigation reste Ma liste. Les anciennes listes terminées restent consultables ; leur réouverture appartient aux routes historiques de l’API.
@@ -148,7 +148,7 @@ Une erreur interrompt les envois et propose **Reprendre les modifications**. Une
 
 ### Conserver la période choisie
 
-Depuis Calendrier → Épicerie, **Créer une liste de produits** enregistre le scénario sélectionné ; voir la section 17. Accueil → **Créer une liste** ouvre toujours le choix manuel Items ou Produits, sans période ni génération depuis les repas. Les paragraphes ci-dessous décrivent le formulaire historique avec période, conservé pour compatibilité.
+Depuis Calendrier → Épicerie, **Créer la liste** enregistre le scénario sélectionné ; voir la section 17. Accueil → **Créer une liste** ouvre toujours le choix manuel Items ou Produits, sans période ni génération depuis les repas. Les paragraphes ci-dessous décrivent le formulaire historique avec période, conservé pour compatibilité.
 
 Le nom par défaut est **Courses de la semaine**. Un aperçu des besoins est chargé automatiquement au jour courant ; Voir l’aperçu ou Actualiser l’aperçu permet une nouvelle lecture explicite. Aucun champ de date des courses n’est affiché. La sauvegarde crée une liste items.
 
@@ -452,7 +452,7 @@ L’Accueil charge les identifiants épinglés par GET /shopping-list-pins, puis
 
 La vue Épicerie utilise `EpicerieSemaine`. Elle calcule un aperçu des ingrédients de la semaine et demande les prix des quatre scénarios, sans créer de liste. La date d’évaluation est aujourd’hui si cette date appartient à la semaine affichée, sinon le lundi de cette semaine.
 
-Le bouton **Créer une liste de produits** reprend le scénario sélectionné : Le
+Le bouton **Créer la liste** reprend le scénario sélectionné : Le
 moins cher, Maxi, Metro ou Super C. Il crée directement une copie active nommée
 **Épicerie 16-22 nov** (nom adapté aux changements de mois/année), puis ouvre sa
 fiche dans Listes. Retour ramène aux listes récentes. Une liste déjà existante
@@ -465,8 +465,34 @@ restent cochables sans montant et conservent leurs quantités et provenances.
 La création reste possible si aucun besoin n’est chiffrable, à condition que le
 devis soit chargé. Les repas inaccessibles éventuels demandent une confirmation.
 
-Le résumé est centré : montant connu ou **- $**, puis compteurs avec icônes
-Articles, Magasins et Sans prix. Le montant partiel est un **Sous-total connu**.
+Les quatre cartes Le moins cher, Maxi, Metro et Super C affichent simultanément
+les montants du devis. La sélection met à jour les ingrédients, le montant
+principal et les compteurs sans nouvelle requête de prix. Les cartes passent
+sur deux lignes si nécessaire pour les petites largeurs et les textes agrandis.
+Un montant partiel porte **~** dans la comparaison et **Sous-total connu** dans
+la carte verte ; un montant absent reste **- $**. Le montant complet est intitulé
+**Total estimé**. Une barre claire séparée affiche Articles, Magasins et Sans prix.
+
+Après une création confirmée, le détail s’ouvre dans Listes avec un retour vers
+Listes récentes. L’identifiant confirmé déclenche une relecture des récentes,
+même si cet écran est déjà monté ; une ancienne réponse ne peut pas remplacer
+ce nouveau chargement. L’ordre vient exclusivement du serveur : dernière
+modification décroissante (`updated_at`), avant pagination. Une création arrive
+en première position ; modifier une liste existante la fait remonter. Une simple
+ouverture ne change pas l’ordre. Aucun identifiant de navigation n’impose une priorité. Les cinq
+premières listes en cours sont affichées ; Voir tout donne accès aux suivantes.
+La liste reste une ressource active enregistrée en base.
+
+La barre **Créer la liste** reste fixe au-dessus des onglets, hors du défilement,
+avec le nombre d’articles. Elle réserve sa place et ne couvre pas les derniers
+ingrédients. Les confirmations de repas inaccessibles et les reprises de
+commandes incertaines restent dans cette barre. Chaque nouvelle création
+volontaire utilise une nouvelle clé et enregistre une nouvelle copie du scénario
+sélectionné, même pour une semaine et un scénario déjà utilisés. Le mobile ne
+recherche pas de liste à réutiliser. Les copies restent indépendantes de toute
+modification ultérieure du calendrier. Le double appui pendant un envoi est
+bloqué ; une commande à réponse incertaine est rejouée avec sa clé et son corps
+exacts, sans créer de copie supplémentaire.
 Le détail de la liste créée conserve un résumé allégé sans compteur Sans prix ; les besoins concernés et l’avertissement de sous-total restent visibles.
 Une ligne sans référence commerciale utilise les quantités d’ingrédient dans
 sa fiche ; une ligne avec produit conserve le nombre d’emballages.
@@ -621,7 +647,9 @@ L’épinglage multiple demande désormais `0024_multiple_shopping_pins`, à app
 
 ## 21. Parcours de vérification
 
-**28 novembre 2026 — Validation manuelle actuelle.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Elle porte sur l’état incluant la création manuelle depuis Accueil, les blocs de choix entièrement cliquables, les exemples après les descriptions, les actions par glissement, le point rouge des favoris, les montants compacts et les cartes épinglées.
+**29 novembre 2026 — Génération depuis Calendrier → Épicerie.** Le fonctionnement de la génération des listes est confirmé après essais, dans l’état comprenant le scénario sélectionné, les créations indépendantes pour une même semaine et l’ajout aux listes récentes. La plateforme et le détail des scénarios testés ne sont pas précisés. Cette confirmation ne constitue pas une validation distincte sur chaque plateforme.
+
+**28 novembre 2026 — Validation manuelle des listes.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Elle porte sur l’état incluant la création manuelle depuis Accueil, les blocs de choix entièrement cliquables, les exemples après les descriptions, les actions par glissement, le point rouge des favoris, les montants compacts et les cartes épinglées.
 
 Les derniers contrôles mobiles consignés donnent **355 tests réussis**, TypeScript et lint sans erreur (109 avertissements), puis **13 tests ciblés réussis** après la dernière modification des blocs. Côté backend, **1 063 tests réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable couvrent l’épinglage multiple ; 50 exports sont cohérents. Les bundles Expo iOS/Android/Web ont été générés avant les dernières retouches d’interface. Ces résultats sont des validations précédentes, sans nouvelle exécution des suites pour cet audit documentaire.
 
@@ -646,4 +674,4 @@ Pour les prochaines vérifications de régression : créer séparément une list
 
 La confirmation globale du 28 novembre ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 28 novembre 2026 ; validation fonctionnelle globale des listes du 28 novembre, plateforme et scénarios non précisés.*
+*Dernière mise à jour documentaire : 29 novembre 2026 ; validation globale des listes du 28 novembre et génération depuis Calendrier confirmée le 29 novembre ; plateformes et scénarios détaillés non précisés.*

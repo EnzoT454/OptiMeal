@@ -839,11 +839,13 @@ que la recette a été préparée.
 
 Le calendrier propose les vues **Repas** et **Épicerie**. [EpicerieSemaine.tsx](mobile/components/EpicerieSemaine.tsx) calcule les besoins des recettes de la semaine choisie via `calendar-preview`, puis demande les quatre scénarios de prix sans créer de liste.
 
+Les quatre scénarios affichent leur montant simultanément : Le moins cher, Maxi, Metro et Super C. Toucher une carte met à jour le montant principal, les compteurs et les ingrédients avec le devis déjà chargé. Les cartes passent sur deux lignes si la largeur ou le texte agrandi le demande. La barre d’action reste en dehors du défilement, sans recouvrir les derniers ingrédients.
+
 La date des courses utilisée par cet aperçu est aujourd’hui si le jour appartient à la semaine affichée, sinon le lundi de cette semaine. Les ingrédients sont présentés par rayon. Si les prix échouent, les besoins peuvent rester visibles sans leur chiffrage.
 
-**Créer une liste de produits** reprend le scénario sélectionné : Le moins cher, Maxi, Metro ou Super C. La copie active porte le nom de la semaine, par exemple **Épicerie 16-22 nov**, et s’ouvre directement dans Listes. Retour ramène aux récentes. Les produits, prix, magasins et provenances calendrier sont enregistrés ensemble ; les autres listes restent indépendantes.
+**Créer la liste**, dans une barre fixe au-dessus des onglets, reprend le scénario sélectionné : Le moins cher, Maxi, Metro ou Super C. Chaque nouvelle création enregistre une copie active indépendante, même si des listes existent déjà pour cette semaine ou ce scénario. Elle porte le nom de la semaine, par exemple **Épicerie 16-22 nov**, et s’ouvre directement dans Listes. Retour ramène aux récentes, rechargées depuis le serveur et classées par dernière modification décroissante. Une nouvelle liste arrive en tête ; modifier une liste existante la fait remonter. Une simple ouverture conserve son ordre. Les changements ultérieurs du calendrier ne modifient aucune copie déjà enregistrée. Les récentes affichent les cinq premières listes en cours ; Voir tout donne accès aux autres. Les produits, prix, magasins et provenances calendrier sont enregistrés ensemble ; les autres listes restent indépendantes.
 
-Tous les besoins du calendrier sont conservés, même sans produit chiffrable dans le scénario choisi. Leur prix est affiché « - $ » et ils restent cochables sans montant connu. La création reste possible si tous les prix sont inconnus, dès lors que le devis a été chargé. Seuls les repas sans recette accessible demandent une confirmation d’exclusion. Le résumé centré présente les nombres d’articles, de magasins et d’articles sans prix avec leurs icônes ; un chiffrage incomplet est intitulé Sous-total connu.
+Tous les besoins du calendrier sont conservés, même sans produit chiffrable dans le scénario choisi. Leur prix est affiché « - $ » et ils restent cochables sans montant connu. La création reste possible si tous les prix sont inconnus, dès lors que le devis a été chargé. Seuls les repas sans recette accessible demandent une confirmation d’exclusion. La carte verte présente le montant et le nom du scénario sélectionné : Total estimé si complet, Sous-total connu sinon. Les compteurs d’articles, de magasins utilisés et d’articles sans prix sont séparés dans une barre claire. Les cartes de comparaison signalent les montants incomplets par ~ et les prix inconnus par - $.
 
 ```mermaid
 flowchart TD
@@ -1317,6 +1319,8 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 
 ### Validations connues
 
+**29 novembre 2026 — Génération depuis Calendrier → Épicerie.** Le fonctionnement de la génération des listes est confirmé après essais, dans l’état comprenant le scénario sélectionné, les créations indépendantes pour une même semaine et l’ajout aux listes récentes. La plateforme et le détail des scénarios testés ne sont pas précisés. Cette confirmation ne constitue pas une validation distincte sur chaque plateforme.
+
 **28 novembre 2026 — Audit après validation des listes.** Documentation alignée sur les parcours actuels et la confirmation manuelle ci-dessous. Les 460 liens locaux de 27 documents ont été vérifiés ; les 50 exports de contrats sont cohérents et le site Zensical se construit sans erreur. Les suites applicatives et la migration n’ont pas été relancées pour cet audit.
 
 **28 novembre 2026 — Validation manuelle des listes.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Les derniers contrôles mobiles consignés donnent 355 tests réussis, puis 13 tests ciblés réussis après le passage aux blocs de création entièrement cliquables. TypeScript et lint passent sans erreur (109 avertissements). Les derniers bundles Expo précèdent ces retouches d’interface ; ils ne valent pas validation native de cet état final.
@@ -1482,4 +1486,4 @@ Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète cet ord
 
 Pour une lecture de recette, le trajet à retrouver dans le code est : **écran → client HTTP → route FastAPI → service → PostgreSQL → réponse JSON → écran**. Pour la connexion et les fichiers images, les branches directes vers Auth et Storage complètent ce trajet.
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 29 novembre 2026*

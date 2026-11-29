@@ -464,6 +464,8 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 - **Utilisation des listes** : libellés Items et Listes favorites, remplacement de Terminer par une suppression avec confirmation, et résumé réservé aux listes de produits. Les ajouts sont enregistrés dans l’ordre pendant que la saisie continue ; une erreur permet une reprise manuelle. Les filtres magasins défilent horizontalement, les suggestions se ferment après validation avec un retour bref, et l’ajout et le cochage réagissent immédiatement à l’écran pendant leur sauvegarde. Le retrait demande une confirmation et attend la réponse du serveur.
 - **Accès aux listes** : actions par glissement dans les listes récentes pour les favoris, l’épinglage et la suppression confirmée ; l’Accueil présente toutes les listes épinglées dans un carrousel Mes listes. Le fonctionnement de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre ; la plateforme et les scénarios détaillés ne sont pas précisés.
 
+- **Calendrier → Épicerie** : comparaison simultanée des quatre prix et bouton de création fixe ; chaque création enregistre une copie indépendante avec le scénario choisi, même pour une semaine déjà utilisée. Le fonctionnement de la génération est confirmé après essais le 29 novembre.
+
 ### Décisions et ajustements
 
 - Conserver les besoins sans prix dans les listes du calendrier et signaler un montant incomplet par ~ dans les résumés.
@@ -476,4 +478,4 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 - Préparer les scénarios de tests utilisateurs, recueillir les retours et corriger les problèmes prioritaires.
 - Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 29 novembre 2026*

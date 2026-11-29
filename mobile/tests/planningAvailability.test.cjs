@@ -46,7 +46,7 @@ function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);
   const children = typeof tree.type === 'function' ? tree.type(tree.props) : tree.props?.children;
-  return [tree, ...nodes(children)];
+  return [tree, ...nodes(children), ...nodes(tree.props?.header)];
 }
 const content = tree => nodes(tree).flatMap(n => Array.isArray(n.props?.children) ? n.props.children : [n.props?.children]).filter(v => typeof v === 'string').join(' ');
 const meal = { id: 'meal_a', date: '2026-11-02', meal: 'souper', servings: 2, recipe_id: 'recipe_a', recipe_name: 'Soupe maison', recipe_image_url: null, free_text: null, is_leftover: false };
