@@ -23,7 +23,7 @@ function row(options = {}) {
       useMemo(fn) { cursor++; return fn(); },
       useEffect(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((v, n) => v !== slots[i].deps[n])) { slots[i] = { deps }; effects.push(fn); } },
     };
-    if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Modal: 'Modal',
+    if (name === 'react-native') return { Platform: { OS: options.platform ?? 'ios' }, View: 'View', Text: 'Text', Pressable: 'Pressable', ScrollView: 'ScrollView', Modal: 'Modal',
       Animated: { View: 'Animated', Value: class { setValue(v) { value = v; } stopAnimation() {} interpolate(config) { return { interpolation: config }; } }, timing: (_, config) => ({ start() { animations.push(config); } }) },
       PanResponder: { create(config) { gesture = config; return { panHandlers: {} }; } } };
     if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeArea' };
@@ -110,3 +110,14 @@ test('refus et réponse incertaine : conserver la ligne, reprendre exactement la
   assert.equal(h.commands[0].command, command);
   assert.deepEqual(h.changes, []);
 });
+
+for (const platform of ['web', 'ios', 'android']) {
+  test(`animations des listes sur ${platform} : moteur adapté pour ouverture, geste et interruption`, () => {
+    const h = row({ platform }); h.render();
+    h.gesture.onPanResponderRelease(null, { dx: -90 });
+    h.render();
+    h.gesture.onPanResponderTerminate();
+    assert.equal(h.animations.length, 4);
+    for (const animation of h.animations) assert.equal(animation.useNativeDriver, platform !== 'web');
+  });
+}

@@ -395,3 +395,52 @@ def test_calendar_multi_product_creation_is_fresh_regardless_of_generated_uuid_o
             assert not current.assignment.stale
         assert current.totals.remaining_item_count == 0
     assert calendar_preview(database).preview_fingerprint == original.preview_fingerprint
+
+
+def test_same_week_creates_independent_copies_with_selected_scenarios_and_plan_quantities(database):
+    from sqlalchemy import update
+    from sqlalchemy.orm import Session
+    from backend.app.planning.models import MealPlanEntry
+
+    meal_id = add_meal(database)
+    initial = calendar_preview(database)
+    sales = [normalize_sale(RICE, product(retailer=store, price=price), initial.purchase_date)
+             for store, price in [('maxi', '2'), ('metro', '3'), ('superc', '4')]]
+    source = lambda *_: sales
+
+    def create_copy(preview, scenario):
+        request = ShoppingDraftPricingWrite(purchase_date=preview.purchase_date,
+            items=[dict(name=i.name, ingredient_id=i.ingredient_id,
+                        required=[q.model_dump() for q in i.required]) for i in preview.items])
+        with Session(database) as db:
+            quote = pricing.preview(db, ALICE, request, source)
+            db.rollback()
+            body = creation_request(preview, kind='products', activate=True,
+                pricing=dict(fingerprint=quote.fingerprint, scenario=scenario))
+            key = uuid4()
+            saved = service.create_from_calendar(db, ALICE, body, key, source)
+            assert saved.assignment.scenario.scenario == scenario
+            assert saved.totals.budget_known_amount == selected(quote, scenario).known_amount
+            assert service.create_from_calendar(db, ALICE, body, key,
+                lambda *_: pytest.fail('Une reprise ne doit pas recalculer')) == saved
+            return saved
+
+    copies = [create_copy(initial, scenario) for scenario in ['cheapest', 'maxi', 'metro', 'superc', 'superc']]
+    assert len({saved.id for saved in copies}) == 5
+    assert all(saved.period == initial.period and saved.status == 'active' for saved in copies)
+    assert len({saved.items[0].id for saved in copies}) == 5
+
+    # Modifier les portions du calendrier change les prochains besoins seulement.
+    with database.begin() as connection:
+        connection.execute(update(MealPlanEntry).where(MealPlanEntry.id == meal_id).values(servings=4))
+    changed_preview = calendar_preview(database)
+    assert changed_preview.items[0].required[0].amount == '200'
+    newer = create_copy(changed_preview, 'metro')
+    assert newer.items[0].required[0].amount == '200'
+    with Session(database) as db:
+        for old in copies:
+            assert service.get_list(db, old.id, ALICE) == old
+            assert old.items[0].required[0].amount == '100'
+        recent, total = service.list_lists(db, ALICE, collection='current', limit=5)
+        assert total == 6
+        assert [saved.id for saved in recent] == [newer.id, *[old.id for old in reversed(copies[1:])]]

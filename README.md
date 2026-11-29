@@ -27,7 +27,7 @@ Nous concentrons maintenant le travail sur la stabilisation de l’application e
 - Calendrier hebdomadaire des repas.
 - Accueil avec les repas à venir, les listes épinglées et les promotions suivies.
 - Listes d’épicerie d’items ou de produits, ajout par recherche et suivi des achats.
-- Création depuis le calendrier, comparaison des prix par magasin et listes favorites réutilisables.
+- Création de listes indépendantes depuis le calendrier, comparaison des quatre scénarios de prix et listes favorites réutilisables.
 - Promotions et consultation des circulaires.
 - Catalogue commun des produits et ingrédients.
 - Collecte Maxi et lecture locale des reçus.
@@ -544,4 +544,4 @@ La publication sur GitHub Pages se fait automatiquement lors des mises à jour d
 **Session :** Automne 2026<br>
 **Cours :** IFT3150 — Projet informatique, Université de Montréal
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 29 novembre 2026*

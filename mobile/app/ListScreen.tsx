@@ -43,7 +43,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
   useEffect(() => {
     if (route?.params?.section) { setSection(route.params.section); if (route.params.section === 'saved') setUnseenFavoriteFor(null); navigation.setParams({ section: undefined }); }
   }, [route?.params?.section, navigation]);
-  const current = useShoppingPage('lists:current', offset => fetchLists(offset, 'current', undefined, user, 5), item => item.id);
+  const current = useShoppingPage('lists:current', offset => fetchLists(offset, 'current', undefined, user, 5), item => item.id, route?.params?.refreshListId);
   const templates = useShoppingPage('templates', offset => fetchTemplates(offset, user), item => item.id);
   if (!session) return null; // The navigator handles sign-in before mounting personal screens.
   return <RecipeScreen>
@@ -81,7 +81,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
           onOpen={() => navigation.navigate('ShoppingDetail', { id: list.id })}
           onFavoriteAdded={() => setUnseenFavoriteFor(user ?? null)}
           onChanged={() => { void current.load(); void templates.load(); }} onPinsChanged={() => setPinAttempt(value => value + 1)} />)}
-        {current.error && <RecipeButton title="Réessayer" variant="neutral" disabled={current.loading} onPress={() => void current.load()} />}
+        {!!current.error && <RecipeButton title="Réessayer" variant="neutral" disabled={current.loading} onPress={() => void current.load()} />}
         {current.total > 5 && <Pressable accessibilityRole="button" accessibilityLabel="Voir toutes les listes" onPress={() => navigation.navigate('AllLists')}
           style={{ alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', paddingRight: 16 }}><Text style={s.remove}>Voir tout</Text></Pressable>}
       </View>
@@ -100,7 +100,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
           <Text style={[s.note, { color: recipeColors.green }]}>Items</Text>
         </Pressable>)}
       </View>
-      {templates.error && <RecipeButton title="Réessayer" variant="neutral" disabled={templates.loading} onPress={() => void templates.load()} />}
+      {!!templates.error && <RecipeButton title="Réessayer" variant="neutral" disabled={templates.loading} onPress={() => void templates.load()} />}
       {templates.items.length < templates.total && <RecipeButton title="Voir plus de listes sauvegardées" variant="neutral" disabled={templates.loading} onPress={() => void templates.load(true)} />}
     </View>}
   </RecipeScreen>;

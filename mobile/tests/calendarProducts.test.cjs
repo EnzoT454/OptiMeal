@@ -37,15 +37,16 @@ function harness(options = {}) {
         useRef(current) { const i = cursor++; return hooks[i] ??= { current }; },
         useEffect(fn, deps) { const i = cursor++; if (!hooks[i] || deps.some((v, n) => v !== hooks[i].deps[n])) { const old = hooks[i]; hooks[i] = { deps }; effects.push(() => { old?.cleanup?.(); hooks[i].cleanup = fn(); }); } },
       };
-      if (name === 'react-native') return { ActivityIndicator: 'Spinner', Pressable: 'Pressable', ScrollView: 'ScrollView', Text: 'Text', View: 'View', StyleSheet: { create: v => v } };
+      if (name === 'react-native') return { ActivityIndicator: 'Spinner', Pressable: 'Pressable', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width: options.width ?? 430, fontScale: options.fontScale ?? 1 }), Text: 'Text', View: 'View', StyleSheet: { create: v => v } };
       if (name.includes('MaterialCommunityIcons')) return { __esModule: true, default: 'Icon' };
       if (name.endsWith('AuthContext')) return { useAuth: () => auth };
-      if (name.endsWith('/recipes')) return { RecipeButton: 'Button', recipeColors: {} };
+      if (name.endsWith('/recipes')) return { RecipeButton: 'Button', RecipeScreen: 'Screen', recipeColors: {} };
       if (name.endsWith('/promos')) return { storeName: v => v };
       if (name.endsWith('shoppingCalendarProducts')) return helpers;
       if (name.endsWith('useListCommand')) return { useListCommand: () => ({ ready: true, busy: false, locked: !!options.pending, pending: options.pending ?? null, error: options.error ?? '',
         run: async intent => { commands.push(intent); return options.send ? options.send(intent) : { id: 'created-list' }; } }) };
       if (name.endsWith('shoppingLists')) return {
+        fetchLists: async (...args) => { reads.push(['lists', ...args]); return options.lists ? options.lists(...args) : { items: [], total: 0 }; },
         listsPath: '/api/v1/shopping-lists', localDate: () => '2026-11-19', quantityLabel: () => '300 g',
         listCommand: (path, body) => ({ path, body, method: 'POST', key: `key-${++sequence}` }),
         previewCalendar: async (body, user) => { reads.push(['calendar', body, user]); return options.preview ? options.preview(body, user) : {
@@ -58,7 +59,7 @@ function harness(options = {}) {
   function render(next) { if (next) props = { ...props, ...next }; cursor = 0; const tree = exports.default(props); while (effects.length) effects.shift()(); return tree; }
   return { render, reads, commands, opened, auth, async ready() { render(); for (let i = 0; i < 3; i++) { await flush(); render(); } return render(); } };
 }
-function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
+function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.footer), ...nodes(tree.props?.header)]; }
 const button = (h, title) => nodes(h.render()).find(n => n.props.title === title);
 const scenarioButton = (h, name) => nodes(h.render()).find(n => n.props.accessibilityRole === 'radio' && JSON.stringify(n.props.children).includes(name));
 
@@ -76,7 +77,7 @@ test('prix des lignes : rapprochement par ingrédient malgré les UUID temporair
 for (const [label, scenario] of [['Le moins cher', 'cheapest'], ['Maxi', 'maxi'], ['Metro', 'metro'], ['Super C', 'superc']]) {
   test(`création directe ${label} : période, nom, type et scénario puis ouverture de la ressource confirmée`, async () => {
     const h = harness(); await h.ready(); scenarioButton(h, label).props.onPress();
-    button(h, 'Créer une liste de produits').props.onPress(); await flush();
+    button(h, 'Créer la liste').props.onPress(); await flush();
     assert.equal(h.commands.length, 1); const intent = h.commands[0];
     assert.equal(intent.path, '/api/v1/shopping-lists/from-calendar');
     assert.equal(intent.body.kind, 'products'); assert.equal(intent.body.name, 'Épicerie 16-22 nov');
@@ -87,7 +88,7 @@ for (const [label, scenario] of [['Le moins cher', 'cheapest'], ['Maxi', 'maxi']
 }
 test('besoins sans prix : tous conservés dans le devis et la création sans exclusion', async () => {
   const h = harness({ partial: true }); await h.ready();
-  button(h, 'Créer une liste de produits').props.onPress(); await flush();
+  button(h, 'Créer la liste').props.onPress(); await flush();
   assert.equal(h.commands.length, 1);
   assert.deepEqual(Array.from(h.commands[0].body.excluded_item_ids), []);
   assert.equal(h.commands[0].body.pricing.fingerprint, 'partial-fingerprint');
@@ -100,12 +101,12 @@ test('besoins sans prix : tous conservés dans le devis et la création sans exc
 });
 test('devis périmé refusé par le serveur : pas de navigation et actualisation proposée', async () => {
   const h = harness({ partial: true, send: async () => { throw new Error('Les prix ont changé. Actualise l’aperçu.'); } });
-  await h.ready(); button(h, 'Créer une liste de produits').props.onPress(); await flush();
+  await h.ready(); button(h, 'Créer la liste').props.onPress(); await flush();
   assert.equal(h.opened.length, 0); assert.match(JSON.stringify(h.render()), /ont changé/);
 });
 test('double appui et réponse serveur refusée : pas de doublon ni navigation', async () => {
   let finish; const h = harness({ send: () => new Promise(resolve => { finish = resolve; }) }); await h.ready();
-  const press = button(h, 'Créer une liste de produits').props.onPress; press(); press(); assert.equal(h.commands.length, 1);
+  const press = button(h, 'Créer la liste').props.onPress; press(); press(); await flush(); assert.equal(h.commands.length, 1);
   finish(null); await flush(); assert.equal(h.opened.length, 0);
 });
 test('reprise incertaine : renvoie exactement la commande persistée même après changement de scénario', async () => {
@@ -116,7 +117,7 @@ test('reprise incertaine : renvoie exactement la commande persistée même aprè
 test('changement de compte pendant la création : aucune navigation tardive', async () => {
   let finish;
   const h = harness({ partial: true, send: () => new Promise(resolve => { finish = resolve; }) });
-  await h.ready(); button(h, 'Créer une liste de produits').props.onPress();
+  await h.ready(); button(h, 'Créer la liste').props.onPress(); await flush();
   h.auth.session = { user: { id: 'bob' } }; h.render(); finish({ id: 'alice-list' }); await flush();
   assert.equal(h.commands.length, 1); assert.equal(h.opened.length, 0);
 });
@@ -125,15 +126,161 @@ test('scénario sans aucun produit chiffrable : création autorisée avec tous l
   const h = harness({ prices: async () => {
     const result = quote(); result.scenarios.forEach(s => { s.complete = false; s.needs[0].amount = null; s.needs[0].lines = []; }); return result;
   } }); await h.ready();
-  assert.equal(button(h, 'Créer une liste de produits').props.disabled, false);
-  button(h, 'Créer une liste de produits').props.onPress(); await flush();
+  assert.equal(button(h, 'Créer la liste').props.disabled, false);
+  button(h, 'Créer la liste').props.onPress(); await flush();
   assert.equal(h.commands.length, 1); assert.equal(h.commands[0].body.pricing.accept_partial, true);
   assert.deepEqual(Array.from(h.commands[0].body.excluded_item_ids), []);
 });
 
 test('repas inaccessibles : aucune création sans confirmation et acceptation explicite envoyée', async () => {
   const h = harness({ excludedMeals: [{ meal_id: 'unavailable' }] }); await h.ready();
-  button(h, 'Créer une liste de produits').props.onPress(); assert.equal(h.commands.length, 0);
-  button(h, 'Créer la liste').props.onPress(); await flush();
+  button(h, 'Créer la liste').props.onPress(); assert.equal(h.commands.length, 0);
+  button(h, 'Confirmer la création').props.onPress(); await flush();
   assert.equal(h.commands[0].body.accept_partial, true);
 });
+
+const visibleText = tree => {
+  if (typeof tree === 'string' || typeof tree === 'number') return String(tree);
+  if (!tree || typeof tree !== 'object') return '';
+  return Array.isArray(tree) ? tree.map(visibleText).join(' ') : visibleText(tree.props?.children);
+};
+const radios = h => nodes(h.render()).filter(n => n.props.accessibilityRole === 'radio');
+
+test('comparaison : quatre vrais montants visibles, sélection immédiate sans nouvelle requête', async () => {
+  const data = quote();
+  data.scenarios.forEach((s, i) => { s.known_amount = `${10 + i}.25`; s.store_count = i + 1; s.needs[0].amount = `${10 + i}.25`; });
+  const h = harness({ prices: async () => data }); await h.ready();
+  assert.equal(radios(h).length, 4);
+  assert.deepEqual(radios(h).map(n => visibleText(n).trim()), ['Le moins cher 10,25 $', 'Maxi 11,25 $', 'Metro 12,25 $', 'Super C 13,25 $']);
+  assert.equal(radios(h)[0].props.accessibilityState.selected, true);
+  for (let i = 0; i < 4; i++) {
+    radios(h)[i].props.onPress();
+    assert.equal(radios(h).filter(n => n.props.accessibilityState.selected).length, 1);
+    assert.equal(radios(h)[i].props.accessibilityState.selected, true);
+    const tree = h.render();
+    assert.match(visibleText(tree), new RegExp(`${10 + i},25`));
+    const counters = nodes(tree).filter(n => typeof n.type === 'function' && n.props.label === 'Magasins');
+    assert.equal(counters[0].props.value, i + 1);
+    const row = nodes(tree).find(n => typeof n.type === 'function' && n.props.article);
+    assert.equal(row.props.besoin.amount, `${10 + i}.25`);
+    assert.equal(row.props.besoin.lines[0].sale.raw_source.retailer, i === 0 ? 'maxi' : data.scenarios[i].scenario);
+  }
+  assert.equal(h.reads.filter(r => r[0] === 'prices').length, 1);
+});
+
+test('montants incomplets ou inconnus : sous-total explicite, jamais de faux zéro', async () => {
+  const data = quote(true);
+  data.scenarios[1].needs.forEach(n => { n.amount = null; n.lines = []; });
+  const h = harness({ partial: true, prices: async () => data }); await h.ready();
+  assert.match(visibleText(h.render()), /Sous-total connu/);
+  assert.match(visibleText(radios(h)[0]), /3,00/);
+  assert.doesNotMatch(visibleText(h.render()), /~/);
+  assert.match(visibleText(radios(h)[1]), /- \$/);
+  assert.doesNotMatch(visibleText(radios(h)[1]), /0,00/);
+  radios(h)[1].props.onPress();
+  assert.equal(nodes(h.render()).find(n => typeof n.type === 'function' && n.props.label === 'Sans prix').props.value, 2);
+  assert.equal(button(h, 'Créer la liste').props.disabled, false);
+});
+
+for (const [width, fontScale, twoRows] of [[390, 1, false], [320, 1, true], [430, 2, true]]) {
+  test(`comparaison adaptative : largeur ${width}, texte ×${fontScale}`, async () => {
+    const h = harness({ width, fontScale }); await h.ready();
+    for (const card of radios(h)) {
+      assert.equal(card.props.style[1].flexBasis, twoRows ? '48%' : 0);
+      assert.equal(nodes(card).filter(n => n.type === 'Text').some(n => n.props.numberOfLines), false);
+    }
+    assert.equal(radios(h).length, 4);
+    assert.equal(nodes(h.render()).some(n => n.type === 'ScrollView'), false);
+  });
+}
+
+test('barre fixe : création uniquement dans le footer, en dehors des ingrédients défilants', async () => {
+  const h = harness(); await h.ready(); const tree = h.render();
+  assert.equal(tree.type, 'Screen');
+  assert.ok(nodes(tree.props.footer).some(n => n.props.title === 'Créer la liste'));
+  assert.equal(nodes(tree.props.children).some(n => n.props.title === 'Créer la liste'), false);
+  assert.equal(nodes(tree.props.footer).some(n => n.props.article), false);
+  assert.ok(nodes(tree.props.children).some(n => n.props.article));
+});
+
+test('changement de semaine : recharger les besoins et devis, rétablir Le moins cher', async () => {
+  const h = harness(); await h.ready(); scenarioButton(h, 'Metro').props.onPress();
+  const next = { start_date: '2026-11-23', end_date: '2026-11-29' };
+  h.render({ period: next }); await h.ready();
+  assert.equal(radios(h)[0].props.accessibilityState.selected, true);
+  assert.equal(h.reads.filter(r => r[0] === 'prices').length, 2);
+  assert.equal(h.reads.filter(r => r[0] === 'calendar')[1][1].start_date, next.start_date);
+  button(h, 'Créer la liste').props.onPress(); await flush();
+  assert.equal(h.commands[0].body.start_date, next.start_date);
+});
+
+test('prix en erreur : conserver les ingrédients, quatre cartes indisponibles et reprise', async () => {
+  const h = harness({ prices: async () => { throw new Error('Prix indisponibles'); } }); await h.ready();
+  assert.equal(radios(h).length, 4);
+  assert.ok(radios(h).every(n => n.props.disabled));
+  assert.ok(nodes(h.render()).some(n => n.props.article));
+  assert.equal(button(h, 'Créer la liste').props.disabled, true);
+  button(h, 'Réessayer les prix').props.onPress(); await h.ready();
+  assert.equal(h.reads.filter(r => r[0] === 'prices').length, 2);
+});
+
+test('chargement et erreur de besoins : action désactivée et possibilité de réessayer', async () => {
+  const h = harness({ preview: async () => { throw new Error('Indisponible'); } });
+  const tree = h.render();
+  assert.ok(nodes(tree).some(n => n.type === 'Spinner'));
+  assert.equal(nodes(tree.props.footer).find(n => n.props.title === 'Créer la liste').props.disabled, true);
+  await h.ready(); assert.match(visibleText(h.render()), /Impossible de préparer/);
+  assert.doesNotMatch(visibleText(h.render()), /Ton épicerie apparaîtra ici/);
+  assert.ok(button(h, 'Actualiser l’aperçu'));
+  assert.equal(button(h, 'Créer la liste').props.disabled, true);
+});
+
+test('actualiser après un devis périmé conserve le scénario choisi', async () => {
+  const h = harness({ send: async () => { throw new Error('Devis périmé'); } }); await h.ready();
+  scenarioButton(h, 'Metro').props.onPress(); button(h, 'Créer la liste').props.onPress(); await flush();
+  button(h, 'Actualiser l’aperçu').props.onPress(); await h.ready();
+  assert.equal(radios(h)[2].props.accessibilityState.selected, true);
+  assert.equal(h.reads.filter(r => r[0] === 'prices').length, 2);
+});
+
+for (const [label, selectedScenario] of [['Le moins cher', 'cheapest'], ['Maxi', 'maxi'], ['Metro', 'metro'], ['Super C', 'superc']]) {
+  test(`même semaine : créer une nouvelle copie ${label} après une copie Le moins cher`, async () => {
+    const saved = [];
+    const h = harness({
+      lists: async () => ({ items: saved, total: saved.length }),
+      send: async intent => {
+        const list = { id: `saved-${saved.length + 1}`, source: 'calendar', kind: 'products', status: 'active', period,
+          scenario: intent.body.pricing.scenario };
+        saved.push(list); return list;
+      },
+    });
+    await h.ready(); button(h, 'Créer la liste').props.onPress(); await flush();
+    scenarioButton(h, label).props.onPress();
+    button(h, 'Créer la liste').props.onPress(); await flush();
+    assert.equal(h.commands.length, 2);
+    assert.notEqual(h.commands[0].key, h.commands[1].key);
+    assert.equal(h.commands[0].body.pricing.scenario, 'cheapest');
+    assert.equal(h.commands[1].body.pricing.scenario, selectedScenario);
+    assert.deepEqual(h.opened, ['saved-1', 'saved-2']);
+    assert.equal(saved[0].scenario, 'cheapest');
+    assert.equal(saved[1].scenario, selectedScenario);
+    assert.equal(h.reads.filter(r => r[0] === 'lists').length, 0);
+  });
+}
+
+for (const complete of [true, false]) {
+  test(`résumé supérieur : libellé ${complete ? 'estimé' : 'connu'} et compteurs intégrés`, async () => {
+    const h = harness({ partial: !complete }); await h.ready();
+    const tree = h.render();
+    const card = nodes(tree).find(n => n.type === 'View' && n.props.style?.paddingVertical === 16
+      && nodes(n).some(child => child.props.style?.fontSize === 30));
+    assert.ok(card);
+    assert.match(visibleText(card), complete ? /Sous-total estimé/ : /Sous-total connu/);
+    assert.doesNotMatch(visibleText(card), /~/);
+    assert.deepEqual(nodes(card).filter(n => typeof n.type === 'function' && n.props.label).map(n => [n.props.label, n.props.value]),
+      [['Articles', complete ? 1 : 2], ['Magasins', 1], ['Sans prix', complete ? 0 : 1]]);
+    const withoutCard = nodes(tree).filter(n => typeof n.type === 'function' && n.props.label);
+    assert.equal(withoutCard.length, 3);
+    assert.equal(radios(h).length, 4);
+  });
+}

@@ -87,7 +87,7 @@ Accueil
 └── Créer une liste → choix manuel Items / Produits, comme le + de Listes
 
 Calendrier → Épicerie
-└── Créer une liste de produits → scénario sélectionné → fiche dans Listes
+└── Créer la liste → scénario sélectionné → fiche dans Listes
 ```
 
 Les cinq onglets sont conservés. La navigation native garde ses retours. Le détail affiche le nom réel de la liste ; son titre de navigation reste Ma liste. Les anciennes listes terminées restent consultables ; leur réouverture appartient aux routes historiques de l’API.
@@ -107,7 +107,7 @@ Une ligne récente de liste items montre le nom et son icône. Pour une liste de
 
 Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. L’Accueil présente des cartes épinglées plus étroites, avec les compteurs illustrés sur deux lignes séparées. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
 
-Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** ; un montant incomplet affiche **~85 $**. Les centimes non nuls restent visibles, par exemple **~85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Total approximatif. Sans aucun montant connu, le résumé affiche **- $**. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
+Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** dans le style habituel ; un montant incomplet affiche **85 $** en brun italique, sans ~. Les centimes non nuls restent visibles, par exemple **85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Sous-total connu. Sans aucun montant connu, le résumé affiche **- $** en brun italique. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
 
 Aucune date de courses ni mention En retard n’est affichée. L’utilisateur ne choisit pas un jour obligatoire pour faire les courses. Le champ serveur `purchase_date` subsiste comme date technique de calcul des prix et de compatibilité ; ce n’est plus une consigne dans l’interface.
 
@@ -148,7 +148,7 @@ Une erreur interrompt les envois et propose **Reprendre les modifications**. Une
 
 ### Conserver la période choisie
 
-Depuis Calendrier → Épicerie, **Créer une liste de produits** enregistre le scénario sélectionné ; voir la section 17. Accueil → **Créer une liste** ouvre toujours le choix manuel Items ou Produits, sans période ni génération depuis les repas. Les paragraphes ci-dessous décrivent le formulaire historique avec période, conservé pour compatibilité.
+Depuis Calendrier → Épicerie, **Créer la liste** enregistre le scénario sélectionné ; voir la section 17. Accueil → **Créer une liste** ouvre toujours le choix manuel Items ou Produits, sans période ni génération depuis les repas. Les paragraphes ci-dessous décrivent le formulaire historique avec période, conservé pour compatibilité.
 
 Le nom par défaut est **Courses de la semaine**. Un aperçu des besoins est chargé automatiquement au jour courant ; Voir l’aperçu ou Actualiser l’aperçu permet une nouvelle lecture explicite. Aucun champ de date des courses n’est affiché. La sauvegarde crée une liste items.
 
@@ -245,7 +245,7 @@ Le bloc de résumé (compteurs et montant) est réservé aux listes de produits.
 
 Le détail affiche le nom et la barre d’ajout. La phrase « Repas du… Copie indépendante du calendrier. » a été retirée ; les dates et la provenance restent conservées dans les données. Le résumé ne présente plus de titre de statut Liste en cours. Aucune date complète de courses n’est affichée. Le résumé fixe est placé en bas de l’écran, juste au-dessus des onglets et hors du contenu défilant. Trois blocs compacts occupent une seule ligne : À acheter, Magasins et montant. Les indicateurs du total de produits, des achats et des lignes sans prix sont retirés. Ce bloc est absent des listes items. La phrase Copie indépendante d’une liste sauvegardée est retirée de l’écran ; la provenance reste conservée sur le serveur.
 
-Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, précédé de ~ si le chiffrage est incomplet. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
+Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, en brun italique si le chiffrage est incomplet, sans ~. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
 
 ### À acheter
 
@@ -442,7 +442,7 @@ Un message du formulaire de calendrier renvoie encore à Paramètres pour rétab
 
 L’Accueil affiche au maximum deux repas à venir du jour et masque les repas passés. À partir de 21 h, il présente ceux du lendemain. Un lien donne accès aux autres repas dans le Calendrier. Ces horaires utilisent l’heure de l’appareil au rendu de l’écran ; aucun minuteur dédié ne déclenche le changement. Les données sont rechargées au retour sur l’Accueil.
 
-**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ si complet, ~85 $ si incomplet. Le compteur des produits sans prix est retiré de ces cartes. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
+**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ dans le style habituel si complet, 85 $ en brun italique si incomplet, sans ~. Dans ce dernier cas, une icône d’aide et le nombre d’articles sans prix apparaissent sous le nombre de magasins ; si ce nombre vaut zéro mais que le chiffrage est incomplet, la ligne indique Prix incomplets. Les produits utilisent les mêmes icônes bleues et le même fond bleu clair que les récentes ; les items gardent le vert. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
 
 Le bouton Créer une liste ouvre toujours le choix manuel Items ou Produits, comme le + de Listes, même si la semaine contient des repas.
 
@@ -452,7 +452,7 @@ L’Accueil charge les identifiants épinglés par GET /shopping-list-pins, puis
 
 La vue Épicerie utilise `EpicerieSemaine`. Elle calcule un aperçu des ingrédients de la semaine et demande les prix des quatre scénarios, sans créer de liste. La date d’évaluation est aujourd’hui si cette date appartient à la semaine affichée, sinon le lundi de cette semaine.
 
-Le bouton **Créer une liste de produits** reprend le scénario sélectionné : Le
+Le bouton **Créer la liste** reprend le scénario sélectionné : Le
 moins cher, Maxi, Metro ou Super C. Il crée directement une copie active nommée
 **Épicerie 16-22 nov** (nom adapté aux changements de mois/année), puis ouvre sa
 fiche dans Listes. Retour ramène aux listes récentes. Une liste déjà existante
@@ -465,8 +465,36 @@ restent cochables sans montant et conservent leurs quantités et provenances.
 La création reste possible si aucun besoin n’est chiffrable, à condition que le
 devis soit chargé. Les repas inaccessibles éventuels demandent une confirmation.
 
-Le résumé est centré : montant connu ou **- $**, puis compteurs avec icônes
-Articles, Magasins et Sans prix. Le montant partiel est un **Sous-total connu**.
+Les quatre cartes Le moins cher, Maxi, Metro et Super C affichent simultanément
+les montants du devis. La sélection met à jour les ingrédients, le montant
+principal et les compteurs sans nouvelle requête de prix. Les cartes passent
+sur deux lignes si nécessaire pour les petites largeurs et les textes agrandis.
+Les montants ne portent plus **~**, y compris dans les quatre petites cartes
+dont le style reste identique. La carte verte indique **Sous-total estimé** lorsque
+le chiffrage est complet et **Sous-total connu** sinon ; un montant absent reste
+**- $**. Articles, Magasins et Sans prix sont intégrés dans cette même carte,
+sous le montant, avec leurs icônes et des textes clairs sur le fond vert.
+
+Après une création confirmée, le détail s’ouvre dans Listes avec un retour vers
+Listes récentes. L’identifiant confirmé déclenche une relecture des récentes,
+même si cet écran est déjà monté ; une ancienne réponse ne peut pas remplacer
+ce nouveau chargement. L’ordre vient exclusivement du serveur : dernière
+modification décroissante (`updated_at`), avant pagination. Une création arrive
+en première position ; modifier une liste existante la fait remonter. Une simple
+ouverture ne change pas l’ordre. Aucun identifiant de navigation n’impose une priorité. Les cinq
+premières listes en cours sont affichées ; Voir tout donne accès aux suivantes.
+La liste reste une ressource active enregistrée en base.
+
+La barre **Créer la liste** reste fixe au-dessus des onglets, hors du défilement,
+avec le nombre d’articles. Elle réserve sa place et ne couvre pas les derniers
+ingrédients. Les confirmations de repas inaccessibles et les reprises de
+commandes incertaines restent dans cette barre. Chaque nouvelle création
+volontaire utilise une nouvelle clé et enregistre une nouvelle copie du scénario
+sélectionné, même pour une semaine et un scénario déjà utilisés. Le mobile ne
+recherche pas de liste à réutiliser. Les copies restent indépendantes de toute
+modification ultérieure du calendrier. Le double appui pendant un envoi est
+bloqué ; une commande à réponse incertaine est rejouée avec sa clé et son corps
+exacts, sans créer de copie supplémentaire.
 Le détail de la liste créée conserve un résumé allégé sans compteur Sans prix ; les besoins concernés et l’avertissement de sous-total restent visibles.
 Une ligne sans référence commerciale utilise les quantités d’ingrédient dans
 sa fiche ; une ligne avec produit conserve le nombre d’emballages.
@@ -621,9 +649,15 @@ L’épinglage multiple demande désormais `0024_multiple_shopping_pins`, à app
 
 ## 21. Parcours de vérification
 
-**28 novembre 2026 — Validation manuelle actuelle.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Elle porte sur l’état incluant la création manuelle depuis Accueil, les blocs de choix entièrement cliquables, les exemples après les descriptions, les actions par glissement, le point rouge des favoris, les montants compacts et les cartes épinglées.
+**29 novembre 2026 — Affichage du calendrier.** Le fonctionnement des derniers ajustements de Calendrier → Épicerie est confirmé après essai : montants sans ~, libellés Sous-total estimé ou Sous-total connu et compteurs intégrés au résumé supérieur. La plateforme et les scénarios détaillés ne sont pas précisés. Cette confirmation ne couvre pas séparément iOS, Android et Web.
 
-Les derniers contrôles mobiles consignés donnent **355 tests réussis**, TypeScript et lint sans erreur (109 avertissements), puis **13 tests ciblés réussis** après la dernière modification des blocs. Côté backend, **1 063 tests réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable couvrent l’épinglage multiple ; 50 exports sont cohérents. Les bundles Expo iOS/Android/Web ont été générés avant les dernières retouches d’interface. Ces résultats sont des validations précédentes, sans nouvelle exécution des suites pour cet audit documentaire.
+**29 novembre 2026 — Contrôles des derniers ajustements.** Les derniers résultats consignés donnent 395 tests mobiles réussis et lint/TypeScript sans erreur (108 avertissements existants). Les 61 tests backend ciblés de création/prix et calendrier ont réussi sur PostgreSQL local jetable avant les dernières retouches visuelles. Les exports Web/iOS/Android avec la fonte italique précèdent le dernier déplacement des compteurs du calendrier. Ces contrôles ne sont pas relancés pendant cet audit documentaire et ne remplacent pas les essais par plateforme.
+
+**29 novembre 2026 — Génération depuis Calendrier → Épicerie.** Le fonctionnement de la génération des listes est confirmé après essais, dans l’état comprenant le scénario sélectionné, les créations indépendantes pour une même semaine et l’ajout aux listes récentes. La plateforme et le détail des scénarios testés ne sont pas précisés. Cette confirmation ne constitue pas une validation distincte sur chaque plateforme.
+
+**28 novembre 2026 — Validation manuelle des listes.** Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Elle porte sur l’état incluant la création manuelle depuis Accueil, les blocs de choix entièrement cliquables, les exemples après les descriptions, les actions par glissement, le point rouge des favoris, les montants compacts et les cartes épinglées.
+
+Les contrôles du 28 novembre donnaient **355 tests réussis**, TypeScript et lint sans erreur (109 avertissements), puis **13 tests ciblés réussis** après la dernière modification des blocs. Côté backend, **1 063 tests réussis et 14 OCR optionnels ignorés** sur PostgreSQL local jetable couvrent l’épinglage multiple ; 50 exports sont cohérents. Les bundles Expo iOS/Android/Web ont été générés avant les dernières retouches d’interface. Ces résultats sont des validations précédentes, sans nouvelle exécution des suites pour cet audit documentaire.
 
 Les paragraphes suivants conservent les résultats des états antérieurs.
 
@@ -646,4 +680,4 @@ Pour les prochaines vérifications de régression : créer séparément une list
 
 La confirmation globale du 28 novembre ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 28 novembre 2026 ; validation fonctionnelle globale des listes du 28 novembre, plateforme et scénarios non précisés.*
+*Dernière mise à jour documentaire : 29 novembre 2026 ; validation globale des listes du 28 novembre et génération et dernier affichage de Calendrier confirmés le 29 novembre ; plateformes et scénarios détaillés non précisés.*

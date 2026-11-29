@@ -42,7 +42,7 @@ Les principaux objectifs sont les suivants :
 - **Préparer les achats** : regrouper les ingrédients nécessaires, comparer les prix par magasin et suivre les achats dans une liste modifiable.
 - **Aider aux choix économiques** : consulter les promotions et les circulaires, retrouver les recettes associées aux promotions et signaler les besoins sans prix connu.
 
-Le 17 novembre 2026, nous avons décidé de concentrer le projet sur la stabilisation du socle actuel et les tests utilisateurs. Les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations et la contribution par reçu sont retirés du périmètre. 
+Le 17 novembre 2026, nous avons décidé de concentrer le projet sur la stabilisation du socle actuel et les tests utilisateurs. Les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations statistiques et la contribution par reçu sont retirés du périmètre.
 
 Les principales fonctionnalités sont intégrées : recettes, calendrier, promotions, circulaires et listes d’épicerie. Nous poursuivons la stabilisation de l’application, les vérifications sur iOS et Android et la préparation des tests utilisateurs.
 
@@ -107,7 +107,8 @@ Les périodes ci-dessous reprennent le travail présenté dans le [suivi de proj
 | Besoins sans prix et affichage | 23 nov. | 23 nov. | Conservation de tous les besoins du calendrier, même sans prix, explication du sous-total connu et adaptation des onglets, boutons et panneaux aux appareils | ✅ Terminé |
 | Promotions et marges des listes | 25 nov. | 28 nov. | Promotions locales du 26 novembre au 2 décembre et correction de la marge sous les en-têtes | ✅ Terminé |
 | Ajustements des listes | 28 nov. | 28 nov. | Libellés Items et Listes favorites, suppression confirmée, ajouts asynchrones, actions par glissement et carrousel des listes épinglées sur l’Accueil ; fonctionnement global des listes confirmé le 28 novembre | ✅ Terminé |
+| Calendrier et montants des listes | 29 nov. | 29 nov. | Quatre prix visibles, création fixe et copies indépendantes selon le scénario ; montants incomplets différenciés et résumé du calendrier regroupé, génération et dernier affichage confirmés après essais | ✅ Terminé |
 | Version stable et tests utilisateurs | À planifier | À planifier | Validation sur iOS et Android, stabilisation et essais avec des utilisateurs | ⏳ À préparer |
 | Collecte Metro et Super C, préférences et recommandations | À planifier | À planifier | Collecte automatisée des prix, préférences détaillées et recommandations économiques | En attente ; priorité à la stabilisation |
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 29 novembre 2026*

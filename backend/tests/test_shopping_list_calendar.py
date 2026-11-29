@@ -260,3 +260,49 @@ def test_invalid_complete_calendar_creation_leaves_no_partial_list(database, inv
             service.create_from_calendar(db, ALICE, creation_request(result, **changes), uuid4())
         for model in (ShoppingList, ShoppingListCommand, ShoppingListRevision):
             assert db.scalar(select(func.count()).select_from(model)) == 0
+
+
+def test_recent_lists_follow_creation_and_modification_not_opening(database):
+    from backend.app.shopping_lists import service
+    from backend.app.shopping_lists.schemas import ShoppingListCreate, ShoppingListUpdate, ShoppingItemAdd
+
+    def recent_ids():
+        with Session(database) as db:
+            rows, total = service.list_lists(db, ALICE, collection='current', limit=5)
+            return [row.id for row in rows], total
+
+    manual = []
+    for index in range(6):
+        with Session(database) as db:
+            manual.append(service.create_list(db, ALICE, ShoppingListCreate(
+                name=f'Liste {index}', kind='articles', activate=True), uuid4()))
+    assert recent_ids() == ([row.id for row in reversed(manual[1:])], 6)
+
+    add_meal(database)
+    before = preview(database)
+    key = uuid4()
+    body = creation_request(before, kind='products', activate=True)
+    with Session(database) as db:
+        created = service.create_from_calendar(db, ALICE, body, key)
+    ids, count = recent_ids()
+    assert count == 7 and ids == [created.id, *[row.id for row in reversed(manual[2:])]]
+
+    # Une lecture d’une ancienne liste n’est pas une modification.
+    with Session(database) as db:
+        assert service.get_list(db, manual[0].id, ALICE).id == manual[0].id
+    assert recent_ids()[0] == ids
+
+    with Session(database) as db:
+        changed = service.update_list(db, manual[0].id, ALICE,
+            ShoppingListUpdate(expected_revision=1, name='Modifiée'), uuid4())
+    assert recent_ids()[0] == [changed.id, created.id, manual[5].id, manual[4].id, manual[3].id]
+
+    # Rejouer la création ne change pas la date de sa dernière modification.
+    with Session(database) as db:
+        assert service.create_from_calendar(db, ALICE, body, key).id == created.id
+    assert recent_ids()[0][0] == changed.id
+
+    with Session(database) as db:
+        service.add_item(db, manual[1].id, ALICE,
+            ShoppingItemAdd(expected_revision=1, name='Pain'), uuid4())
+    assert recent_ids()[0] == [manual[1].id, changed.id, created.id, manual[5].id, manual[4].id]

@@ -16,7 +16,7 @@ export default function ShoppingHistoryScreen({ navigation }: NativeStackScreenP
     {!!page.error && <Text accessibilityRole="alert" style={s.requiredItem}>{page.error}</Text>}
     {!page.loading && !page.error && !page.items.length && <Text style={s.body}>Aucune liste dans l’historique.</Text>}
     {page.items.map(list => <ListSummaryRow key={list.id} list={list} onPress={() => navigation.navigate('ShoppingDetail', { id: list.id })} />)}
-    {page.error && <RecipeButton title="Réessayer" variant="neutral" disabled={page.loading} onPress={() => void page.load()} />}
+    {!!page.error && <RecipeButton title="Réessayer" variant="neutral" disabled={page.loading} onPress={() => void page.load()} />}
     {page.items.length < page.total && <RecipeButton title="Voir plus" variant="neutral" disabled={page.loading} onPress={() => void page.load(true)} />}
   </RecipeScreen>;
 }

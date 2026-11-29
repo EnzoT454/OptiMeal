@@ -5,7 +5,7 @@ import type { ShoppingPage } from '../../types/shoppingLists';
 
 // Pagination des ressources privées ; une réponse d'un ancien parcours ou
 // compte ne remplace pas le contenu courant.
-export function useShoppingPage<T>(scope: string, fetchPage: (offset: number) => Promise<ShoppingPage<T>>, keyOf: (item: T) => string) {
+export function useShoppingPage<T>(scope: string, fetchPage: (offset: number) => Promise<ShoppingPage<T>>, keyOf: (item: T) => string, refreshKey?: string) {
   const { session } = useAuth();
   const identity = `${session?.user.id ?? 'visitor'}:${scope}`;
   const current = useRef(identity); current.current = identity;
@@ -31,10 +31,11 @@ export function useShoppingPage<T>(scope: string, fetchPage: (offset: number) =>
       if (current.current === identity && generation.current === version) { request.current = null; setLoading(false); }
     }
   }
+  // Une nouvelle destination de liste invalide aussi une page déjà montée.
   useFocusEffect(useCallback(() => {
     generation.current++; request.current = null;
     void load();
     return () => { generation.current++; request.current = null; };
-  }, [identity]));
+  }, [identity, refreshKey]));
   return { items, total: state.identity === identity ? state.total : 0, loading, error, load };
 }

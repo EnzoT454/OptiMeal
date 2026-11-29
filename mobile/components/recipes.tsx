@@ -1,4 +1,4 @@
-import { ComponentProps, PropsWithChildren } from 'react';
+import { ComponentProps, PropsWithChildren, type ReactNode } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -16,9 +16,12 @@ export function FigmaRecipeIcon({ name }: { name: keyof typeof icons }) {
 }
 // avecEntete : l'écran a déjà une barre du haut (titre + flèche), qui gère l'espace de la barre d'état.
 // Sans ça, l'espace serait compté deux fois et un grand vide apparaîtrait sous la barre du haut.
-export function RecipeScreen({ children, compact = false, avecEntete = false }: PropsWithChildren<{ compact?: boolean; avecEntete?: boolean }>) {
+export function RecipeScreen({ children, compact = false, avecEntete = false, footer }: PropsWithChildren<{ compact?: boolean; avecEntete?: boolean; footer?: ReactNode }>) {
   return <SafeAreaView edges={avecEntete ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: recipeColors.background }}>
-    <Screen contentStyle={[recipeStyles.screen, compact && { gap: 12 }]}>{children}</Screen>
+    <View style={{ flex: 1, minHeight: 0 }}>
+      <Screen contentStyle={[recipeStyles.screen, compact && { gap: 12 }]}>{children}</Screen>
+    </View>
+    {footer != null && <View style={{ flexShrink: 0 }}>{footer}</View>}
   </SafeAreaView>;
 }
 export function RecipeTitle({ children, onBack }: PropsWithChildren<{ onBack?: () => void }>) {

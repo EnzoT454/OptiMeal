@@ -122,12 +122,12 @@ Sans compte, l’accueil présente une invitation à découvrir les recettes, pr
 | Zone | Comportement actuel |
 | --- | --- |
 | Aujourd’hui / Demain | Jusqu’à deux repas à venir du jour ; à partir de 21 h, présentation de ceux du lendemain. Les repas passés sont masqués. Un lien vers le Calendrier donne accès aux autres repas. Une recette accessible ouvre sa fiche dans la pile Accueil. |
-| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, précédé de ~ si incomplet. Voir toutes ouvre Listes ; toucher une carte ouvre son détail. |
+| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, en brun italique si incomplet et sans ~. Une ligne Sans prix apparaît alors sous le nombre de magasins. Les produits utilisent les icônes bleues, les items les icônes vertes. Voir toutes ouvre Listes ; toucher une carte ouvre son détail. |
 | Promos suivies | Jusqu’à huit offres actives correspondant aux produits suivis ; accès au détail, aux suivis et aux promotions. |
 
 Les horaires sont ceux de l’appareil. Le déjeuner est considéré comme passé à 11 h, le dîner à 15 h et le souper à 21 h ; la collation reste affichable jusqu’à la fin du jour. Si tous les repas prévus pour le jour affiché sont passés, une carte « Plus rien de prévu aujourd’hui » ouvre le Calendrier. Ces choix sont évalués lors du rendu de l’écran, sans minuteur dédié au changement d’heure. Les données sont rechargées au retour sur l’Accueil.
 
-Les cartes d’Accueil et les lignes de Listes reprennent les mêmes informations : les listes items affichent leur nom et leur icône ; les cartes d’Accueil ajoutent leur nombre d’items restants ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, le montant seul, avec le symbole $ après le montant et le préfixe ~ si le chiffrage est incomplet. Le budget connu inclut les achats enregistrés. Toutes les épingles sont chargées ; les autres listes restent accessibles dans Listes.
+Les cartes d’Accueil et les lignes de Listes reprennent les mêmes informations : les listes items affichent leur nom et leur icône ; les cartes d’Accueil ajoutent leur nombre d’items restants ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, le montant seul, avec le symbole $ après le montant et un style brun italique si le chiffrage est incomplet, sans ~. Sur Accueil, une ligne avec une icône d’aide indique les articles sans prix sous les magasins. Le budget connu inclut les achats enregistrés. Toutes les épingles sont chargées ; les autres listes restent accessibles dans Listes.
 
 **Créer une liste** ouvre toujours le choix manuel Liste items ou Liste de produits, comme le + de Listes, même si des repas sont planifiés. Aucune période du calendrier n’est transmise. L’Accueil recharge les identifiants épinglés et leurs détails depuis le serveur, indépendamment des cinq listes récentes. Sans épingle, il affiche Aucune liste épinglée et le bouton Créer une liste, sans phrase explicative.
 
@@ -839,11 +839,13 @@ que la recette a été préparée.
 
 Le calendrier propose les vues **Repas** et **Épicerie**. [EpicerieSemaine.tsx](mobile/components/EpicerieSemaine.tsx) calcule les besoins des recettes de la semaine choisie via `calendar-preview`, puis demande les quatre scénarios de prix sans créer de liste.
 
+Les quatre scénarios affichent leur montant simultanément : Le moins cher, Maxi, Metro et Super C. Toucher une carte met à jour le montant principal, les compteurs et les ingrédients avec le devis déjà chargé. Les cartes passent sur deux lignes si la largeur ou le texte agrandi le demande. La barre d’action reste en dehors du défilement, sans recouvrir les derniers ingrédients.
+
 La date des courses utilisée par cet aperçu est aujourd’hui si le jour appartient à la semaine affichée, sinon le lundi de cette semaine. Les ingrédients sont présentés par rayon. Si les prix échouent, les besoins peuvent rester visibles sans leur chiffrage.
 
-**Créer une liste de produits** reprend le scénario sélectionné : Le moins cher, Maxi, Metro ou Super C. La copie active porte le nom de la semaine, par exemple **Épicerie 16-22 nov**, et s’ouvre directement dans Listes. Retour ramène aux récentes. Les produits, prix, magasins et provenances calendrier sont enregistrés ensemble ; les autres listes restent indépendantes.
+**Créer la liste**, dans une barre fixe au-dessus des onglets, reprend le scénario sélectionné : Le moins cher, Maxi, Metro ou Super C. Chaque nouvelle création enregistre une copie active indépendante, même si des listes existent déjà pour cette semaine ou ce scénario. Elle porte le nom de la semaine, par exemple **Épicerie 16-22 nov**, et s’ouvre directement dans Listes. Retour ramène aux récentes, rechargées depuis le serveur et classées par dernière modification décroissante. Une nouvelle liste arrive en tête ; modifier une liste existante la fait remonter. Une simple ouverture conserve son ordre. Les changements ultérieurs du calendrier ne modifient aucune copie déjà enregistrée. Les récentes affichent les cinq premières listes en cours ; Voir tout donne accès aux autres. Les produits, prix, magasins et provenances calendrier sont enregistrés ensemble ; les autres listes restent indépendantes.
 
-Tous les besoins du calendrier sont conservés, même sans produit chiffrable dans le scénario choisi. Leur prix est affiché « - $ » et ils restent cochables sans montant connu. La création reste possible si tous les prix sont inconnus, dès lors que le devis a été chargé. Seuls les repas sans recette accessible demandent une confirmation d’exclusion. Le résumé centré présente les nombres d’articles, de magasins et d’articles sans prix avec leurs icônes ; un chiffrage incomplet est intitulé Sous-total connu.
+Tous les besoins du calendrier sont conservés, même sans produit chiffrable dans le scénario choisi. Leur prix est affiché « - $ » et ils restent cochables sans montant connu. La création reste possible si tous les prix sont inconnus, dès lors que le devis a été chargé. Seuls les repas sans recette accessible demandent une confirmation d’exclusion. La carte verte présente le montant et le nom du scénario sélectionné : Sous-total estimé si le chiffrage est complet, Sous-total connu sinon. Les compteurs d’articles, de magasins utilisés et d’articles sans prix sont intégrés dans cette carte, sous le montant. Les petites cartes de comparaison affichent les montants sans ~ et les prix inconnus par - $, avec leur présentation habituelle.
 
 ```mermaid
 flowchart TD
@@ -893,7 +895,7 @@ La barre d’ajout utilise le type de liste pour interroger les ingrédients **o
 
 L’ajout conserve les droits, révisions et commandes de reprise. Le bouton **Actualiser les prix**, réservé aux options des listes de produits, reste désactivé pendant une recherche ouverte ou des modifications en attente. Un produit sans prix valide conserve son identité sans montant inventé.
 
-Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Le montant est affiché seul : **85 $** si complet, **~85 $** si incomplet et **- $** si aucun montant n’est connu. Les libellés de total et le compteur de produits sans prix sont retirés des résumés. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
+Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Le montant est affiché seul, sans ~ : **85 $** en style habituel si complet, **85 $** en brun italique si incomplet et **- $** en brun italique si aucun montant n’est connu. Le brun reprend celui du texte de l’avertissement de prix incomplets. Les libellés de total et le compteur de produits sans prix sont retirés des résumés. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
 
 #### Calculer les besoins et les montants
 
@@ -915,7 +917,7 @@ Les conversions certaines couvrent notamment kg → g, L → ml, tasse → 250 m
 
 Le scénario **Le moins cher** compare le coût des produits entiers nécessaires pour chaque ingrédient parmi les références disponibles. Il peut répartir les achats sur plusieurs magasins ; il ne calcule pas les frais ou le temps de déplacement. Les promotions sont évaluées à la date du calcul, avec leur limite de quantité et le prix après limite lorsqu’ils sont connus. Le calcul utilise la même source d’offres que Promos : JSON ou PostgreSQL selon `OFFERS_SOURCE`. Il ne déclenche aucune collecte.
 
-Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. Dans les résumés des listes, un montant seul signifie que les besoins sont chiffrés ; le préfixe **~** signale un montant incomplet. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
+Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. Dans les résumés des listes et les cartes d’Accueil, un montant en style habituel indique un chiffrage complet ; le brun italique signale un montant incomplet ou absent. Les lecteurs d’écran annoncent Sous-total connu ou Prix indisponible. Le calendrier utilise ses propres libellés et conserve les montants en blanc dans le résumé vert, sans ~. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
 
 Si un ingrédient a des quantités dans des unités incompatibles, comme 12 g d’ail et 2 unités, elles restent séparées et aucun montant n’est calculé pour ce besoin. La ligne garde « - $ ». L’avertissement technique sur les unités n’apparaît pas en rouge dans le détail. Un bloc ambré avec une icône « ! », placé après la barre d’ajout dans le contenu défilant, explique que le sous-total comprend uniquement les montants connus et que les articles sans prix restent dans la liste. Les erreurs de sauvegarde et de réseau gardent leur affichage distinct.
 
@@ -1311,11 +1313,19 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Idées repas | Rapprochement recettes/promos et deux tris | Cent promotions chargées ; économies non ajustées aux quantités des recettes |
 | Suivis | Stockage local et persistance serveur complémentaire | Initialisation ponctuelle, pas de synchronisation garantie entre appareils |
 | Calendrier | Repas, portions, notes, restes et vue Épicerie | Recettes courantes, sans historique figé des anciennes semaines |
-| Listes | Création Items / Produits, génération de produits depuis Calendrier, coches et actualisation ; fonctionnement global confirmé le 28 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
+| Listes | Création Items / Produits, génération de copies indépendantes depuis Calendrier, coches et actualisation ; listes confirmées le 28 novembre, génération et affichage calendrier confirmés le 29 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
 | Listes sauvegardées | Création, édition, suppression et utilisation mobile ; backend historique des modèles conservé | Nouvelle liste indépendante sans achats ni prix hérités |
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**29 novembre 2026 — Audit documentaire.** Les descriptions courantes ont été rapprochées du code et des confirmations récentes. Les 576 liens locaux de 42 documents, dont 102 ancres Markdown, ne présentent aucune cible manquante ; les 50 exports sont cohérents et le site Zensical se construit sans erreur. Aucune suite applicative, migration ou publication relancée pour cet audit.
+
+**29 novembre 2026 — Affichage du calendrier.** Le fonctionnement des derniers ajustements de Calendrier → Épicerie est confirmé après essai : montants sans ~, libellés Sous-total estimé ou Sous-total connu et compteurs intégrés au résumé supérieur. La plateforme et les scénarios détaillés ne sont pas précisés. Cette confirmation ne couvre pas séparément iOS, Android et Web.
+
+**29 novembre 2026 — Contrôles des derniers ajustements.** Les derniers résultats consignés donnent 395 tests mobiles réussis et lint/TypeScript sans erreur (108 avertissements existants). Les 61 tests backend ciblés de création/prix et calendrier ont réussi sur PostgreSQL local jetable avant les dernières retouches visuelles. Les exports Web/iOS/Android avec la fonte italique précèdent le dernier déplacement des compteurs du calendrier. Ces contrôles ne sont pas relancés pendant cet audit documentaire et ne remplacent pas les essais par plateforme.
+
+**29 novembre 2026 — Génération depuis Calendrier → Épicerie.** Le fonctionnement de la génération des listes est confirmé après essais, dans l’état comprenant le scénario sélectionné, les créations indépendantes pour une même semaine et l’ajout aux listes récentes. La plateforme et le détail des scénarios testés ne sont pas précisés. Cette confirmation ne constitue pas une validation distincte sur chaque plateforme.
 
 **28 novembre 2026 — Audit après validation des listes.** Documentation alignée sur les parcours actuels et la confirmation manuelle ci-dessous. Les 460 liens locaux de 27 documents ont été vérifiés ; les 50 exports de contrats sont cohérents et le site Zensical se construit sans erreur. Les suites applicatives et la migration n’ont pas été relancées pour cet audit.
 
@@ -1482,4 +1492,4 @@ Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète cet ord
 
 Pour une lecture de recette, le trajet à retrouver dans le code est : **écran → client HTTP → route FastAPI → service → PostgreSQL → réponse JSON → écran**. Pour la connexion et les fichiers images, les branches directes vers Auth et Storage complètent ce trajet.
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 29 novembre 2026*

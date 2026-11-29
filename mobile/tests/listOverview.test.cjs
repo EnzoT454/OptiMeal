@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
-function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6 } = {}) {
-  const calls = [], navigations = [], loads = [];
+function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error = '', refreshListId } = {}) {
+  const calls = [], navigations = [], loads = [], params = [];
   const slots = []; let cursor = 0;
   const page = (scope) => ({ items: empty ? [] : scope === 'templates' ? [{ id: 'template', name: 'Semaine', icon: 'leaf' }]
     : Array.from({ length: scope.includes('current') ? 7 : 5 }, (_, i) => ({ id: `${scope}-${i}`, name: `Courses ${i}` })),
-    total: empty ? 0 : total, loading: false, error: '', load: async append => loads.push([scope, append]) });
+    total: empty ? 0 : total, loading: false, error, load: async append => loads.push([scope, append]) });
   const jsx = (type, props) => ({ type, props: props ?? {} }), exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -22,14 +22,14 @@ function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6 } = {}
     if (name.includes('@expo/vector-icons')) return { __esModule: true, default: 'Icon' };
     if (name.endsWith('/recipes')) return { RecipeButton: 'Button', RecipeScreen: 'Screen', RecipeTitle: 'Title', recipeStyles: {}, recipeColors: {} };
     if (name.endsWith('AuthContext')) return { useAuth: () => ({ session: { user: { id: 'alice' } } }) };
-    if (name.endsWith('useShoppingPage')) return { useShoppingPage(scope, fetch) { calls.push(['page', scope, fetch]); return page(scope); } };
+    if (name.endsWith('useShoppingPage')) return { useShoppingPage(scope, fetch, keyOf, refreshKey) { calls.push(['page', scope, fetch, refreshKey]); return page(scope); } };
     if (name.endsWith('shoppingLists')) return { fetchLists: async (...args) => calls.push(['lists', ...args]) };
     if (name.endsWith('shoppingReuse')) return { fetchTemplates: async (...args) => calls.push(['templates', ...args]) };
     if (name.endsWith('SwipeableListRow') || name.endsWith('ListSummaryRow')) return { __esModule: true, default: 'Row' };
     throw new Error(name);
   } });
-  const render = () => { cursor = 0; return exports.default({ navigation: { navigate: (...args) => navigations.push(args) } }); };
-  return { render, calls, navigations, loads };
+  const render = () => { cursor = 0; return exports.default({ route: { params: { refreshListId } }, navigation: { setParams: value => params.push(value), navigate: (...args) => navigations.push(args) } }); };
+  return { render, calls, navigations, loads, params };
 }
 function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
 const text = tree => nodes(tree).flatMap(node => [].concat(node.props.children ?? [])).filter(v => typeof v === 'string').join(' ');
@@ -141,8 +141,8 @@ test('un achat connu conservé contribue au sous-total même si le panier est p�
   const list = listFixture(); list.assignment.stale = true; list.totals.estimate_complete = false;
   assert.equal(presentation().shoppingPriceText(list), null);
   list.product_purchases = [{ purchased_units: 1 }];
-  assert.equal(presentation().shoppingPriceText(list), '~42,50 $');
-  assert.match(text(summary(list).tree), /~42,50/);
+  assert.equal(presentation().shoppingPriceText(list), '42,50 $');
+  assert.match(text(summary(list).tree), /42,50/);
   assert.doesNotMatch(text(summary(list).tree), /Sous-total|sans prix/);
 });
 test('un vrai produit gratuit reste distingué de l’absence de choix', () => {
@@ -172,14 +172,59 @@ test('magasins : dédupliquer les références, distinguer les succursales et co
   assert.equal(presentation().shoppingStoreCount(list), 0);
 });
 
-test('montants compacts : entier sans centimes, préfixe approximatif seulement si incomplet', () => {
+test('montants compacts : entier sans centimes et aucun préfixe même si incomplet', () => {
   const list = listFixture(); list.totals.budget_known_amount = '85.00';
   assert.equal(presentation().shoppingPriceText(list), '85 $');
   list.totals.estimate_complete = false;
-  assert.equal(presentation().shoppingPriceText(list), '~85 $');
+  assert.equal(presentation().shoppingPriceText(list), '85 $');
   list.totals.budget_known_amount = '85.27';
-  assert.equal(presentation().shoppingPriceText(list), '~85,27 $');
+  assert.equal(presentation().shoppingPriceText(list), '85,27 $');
   list.assignment = null;
   assert.equal(presentation().shoppingPriceText(list), null);
   assert.match(text(summary(list).tree), /- \$/);
+});
+
+// React Native Web refuse même une chaîne vide parmi les enfants d’un View.
+function assertNoRawText(tree) {
+  for (const node of nodes(tree)) {
+    if (!['View', 'Pressable', 'Screen'].includes(node.type)) continue;
+    const children = [node.props.children].flat(Infinity);
+    assert.equal(children.some(child => typeof child === 'string' || typeof child === 'number'), false,
+      `Texte brut dans ${node.type}`);
+  }
+}
+for (const empty of [false, true]) {
+  test(`listes : aucun texte hors Text, listes ${empty ? 'vides' : 'remplies'}`, () => {
+    for (const file of ['app/ListScreen.tsx', 'app/ShoppingAllListsScreen.tsx', 'app/ShoppingHistoryScreen.tsx']) {
+      const h = overview({ file, empty });
+      assertNoRawText(h.render());
+      if (file === 'app/ListScreen.tsx') {
+        nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
+        assertNoRawText(h.render());
+      }
+    }
+  });
+}
+test('listes : une erreur affiche toujours le message et permet de réessayer dans chaque section', async () => {
+  for (const file of ['app/ListScreen.tsx', 'app/ShoppingAllListsScreen.tsx', 'app/ShoppingHistoryScreen.tsx']) {
+    const h = overview({ file, error: 'Serveur indisponible' });
+    for (const section of file === 'app/ListScreen.tsx' ? ['recent', 'saved'] : ['recent']) {
+      if (section === 'saved') nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
+      const tree = h.render();
+      assertNoRawText(tree);
+      assert.match(text(tree), /Serveur indisponible/);
+      await nodes(tree).find(n => n.props.title === 'Réessayer').props.onPress();
+    }
+    assert.equal(h.loads.length, file === 'app/ListScreen.tsx' ? 2 : 1);
+  }
+});
+
+test('retour du calendrier : transmettre l’identifiant confirmé pour recharger les récentes sans filtre de période', async () => {
+  const h = overview({ refreshListId: 'calendar-created' }); h.render();
+  const page = h.calls.find(c => c[1] === 'lists:current');
+  assert.equal(page[3], 'calendar-created');
+  await page[2](0);
+  const request = h.calls.find(c => c[0] === 'lists');
+  assert.equal(request[2], 'current'); assert.equal(request[3], undefined);
+  assert.equal(request[4], 'alice'); assert.equal(request[5], 5);
 });

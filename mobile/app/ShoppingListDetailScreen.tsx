@@ -12,7 +12,7 @@ import { SavedListTotals } from '../components/lists/SavedListCard';
 import ListCourses from '../components/lists/ListCourses';
 import ShoppingPriceNotice from '../components/lists/ShoppingPriceNotice';
 import ListQuickAdd from '../components/lists/ListQuickAdd';
-import { shoppingListKind } from '../services/shoppingPresentation';
+import { shoppingListKind, shoppingColors } from '../services/shoppingPresentation';
 import type { ListCommand } from '../services/shoppingLists';
 import { useListCommand } from '../components/lists/useListCommand';
 import { useListAddQueue } from '../components/lists/useListAddQueue';
@@ -135,8 +135,8 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
           backgroundColor: '#fff8e6', borderWidth: 1, borderColor: '#ead8aa' }}>
         <MaterialCommunityIcons name="alert-circle-outline" size={24} color="#8a6416" accessible={false} />
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text style={[s.label, { marginBottom: 0, color: '#655020' }]}>Certains prix sont inconnus</Text>
-          <Text style={[s.body, { color: '#655020' }]}>Ce sous-total comprend uniquement les montants connus. Les articles sans prix restent dans la liste.</Text>
+          <Text style={[s.label, { marginBottom: 0, color: shoppingColors.incomplete }]}>Certains prix sont inconnus</Text>
+          <Text style={[s.body, { color: shoppingColors.incomplete }]}>Ce sous-total comprend uniquement les montants connus. Les articles sans prix restent dans la liste.</Text>
         </View>
       </View>}
       {refreshNeeded && <Text accessibilityLiveRegion="polite" style={s.note}>Veuillez actualiser les prix.</Text>}

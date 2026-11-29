@@ -431,7 +431,7 @@ test('Utiliser cette liste instancie une copie active et ouvre son propre identi
   await button(h, 'Utiliser cette liste').props.onPress(); await flush();
   assert.equal(h.commands[0].path, '/api/v1/shopping-list-templates/template/instantiate');
   assert.equal(h.commands[0].body.activate, true);
-  assert.deepEqual(json(h.navigations[0]), ['reset', { index: 1, routes: [{ name: 'Lists', params: { section: 'recent' } }, { name: 'ShoppingDetail', params: { id: 'new-copy' } }] }]);
+  assert.deepEqual(json(h.navigations[0]), ['reset', { index: 1, routes: [{ name: 'Lists', params: { section: 'recent', refreshListId: 'new-copy' } }, { name: 'ShoppingDetail', params: { id: 'new-copy' } }] }]);
   assert.equal(template.deleted, false);
 });
 
