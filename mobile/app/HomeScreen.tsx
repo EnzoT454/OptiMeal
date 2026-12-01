@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -11,30 +11,32 @@ import HomeListCard from '../components/lists/HomeListCard';
 import { shoppingListDestination } from '../services/shoppingNavigation';
 import { loadPinnedLists } from "../services/shoppingAccess";
 import { storeName } from "../components/promos";
+import { deal } from "../components/deal";
 import { fetchAllOffers, isOnPromo } from "../components/search";
 import { followsOffer } from "../components/follows";
 import { useFollows } from "../components/useFollows";
+import { verifierPromosSuivies } from "../components/promosNonVues";
 import MenuCompte, { type SectionMenu } from "../components/MenuCompte";
 import type { MealPlanEntry, MealType, Offer } from "../types/api";
 import type { ShoppingListRead } from "../types/shoppingLists";
 
 // =====================================================================
 // Accueil : en-tête (avatar à droite → menu du compte) + 3 sections
-//   1. Aujourd'hui / Demain → les repas du jour qui compte (appui = la recette)
-//   2. Mes listes → carrousel des listes épinglées (appui = la liste)
+//   1. Aujourd'hui / Demain → tous les repas du jour (appui = la recette)
+//   2. Mes listes           → carrousel des listes épinglées (appui = la liste)
 //   3. Promos suivies       → 1 carte large, 2 cartes côte à côte, ou un carrousel (3 et plus)
+//   Les repas suivent la même règle que les promos : 1 → large, 2 → côte à côte, 3+ → carrousel
 // =====================================================================
 
-const HEURE_BASCULE = 21;       // à partir de 21 h, on montre les repas de demain
-const NB_REPAS_MAX = 2;        // au-delà : « +N autres repas » ouvre le Calendrier
+const HEURE_BASCULE = 24;       // 24 = on garde les repas d'aujourd'hui jusqu'à minuit
 const NB_PROMOS_MAX = 8;
 
-// Heure à partir de laquelle un repas du jour est considéré comme passé
-const FIN_DU_REPAS: Record<MealType, number> = { dejeuner: 11, diner: 15, souper: 21, collation: 24 };
+// Fond de l'Accueil (option 1) : à mettre aussi dans recipeColors.background si on l'adopte partout
+const FOND_ACCUEIL = "#eef2ea";
 
 const ORANGE_FONCE = "#7a4106";
 const ORANGE_PALE = "#fff1d6";
-const PRIX_PROMO = "#b45309";
+const PRIX_PROMO = c.green;   // même vert que les prix de la page Promos
 
 function salutation(d: Date) {
   const h = d.getHours();
@@ -56,15 +58,6 @@ function jourQuiCompte(maintenant: Date) {
   const demain = maintenant.getHours() >= HEURE_BASCULE;
   const date = demain ? plusJours(maintenant, 1) : maintenant;
   return { iso: toISODate(date), titre: demain ? "Demain" : "Aujourd'hui", estDemain: demain };
-}
-
-function estPasse(e: MealPlanEntry, maintenant: Date) {
-  return e.date === toISODate(maintenant) && maintenant.getHours() >= FIN_DU_REPAS[e.meal];
-}
-
-function libelleRepas(e: MealPlanEntry, maintenant: Date) {
-  if (e.date === toISODate(maintenant) && e.meal === "souper" && !estPasse(e, maintenant)) return "Ce soir";
-  return MEAL_LABELS[e.meal];
 }
 
 // Les copies actives restent visibles jusqu’à leur fin explicite, sans échéance.
@@ -109,7 +102,8 @@ export default function HomeScreen({ navigation }: NativeStackScreenProps<HomeSt
   ];
 
   return (
-    <RecipeScreen>
+    // Fond vert-gris très pâle : les cartes blanches ressortent (option 1)
+    <RecipeScreen fond={FOND_ACCUEIL}>
       <View style={styles.header}>
         <View style={styles.greeting}>
           <Text style={styles.date}>{majuscule(dayFullName(maintenant))}</Text>
@@ -122,7 +116,7 @@ export default function HomeScreen({ navigation }: NativeStackScreenProps<HomeSt
           onPress={() => setMenuOuvert(true)}
           style={({ pressed }) => [styles.boutonProfil, pressed && styles.appuye]}
         >
-          <MaterialCommunityIcons name="account-outline" size={24} color={c.green} accessible={false} />
+          <MaterialCommunityIcons name="account-outline" size={21} color={c.green} accessible={false} />
         </Pressable>
       </View>
 
@@ -202,6 +196,11 @@ function TableauDeBord() {
     return () => { annule = true; };
   }, [essai, rechargerSuivis, user]));
 
+  // Point rouge à côté de « Suivis » calculé dès l'ouverture de l'app (nouvelle promo sur un produit suivi)
+  useEffect(() => {
+    if (offres.length) void verifierPromosSuivies(user ?? null, follows, offres);
+  }, [user, follows, offres]);
+
   // Navigation
   const ouvrirSemaine = () => navigation.navigate("Calendrier", { vue: "repas" });
   const ouvrirRepas = (e: MealPlanEntry) => {
@@ -228,8 +227,6 @@ function TableauDeBord() {
   const repasDuJour = repas
     .filter((e) => e.date === jour.iso)
     .sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
-  // Seulement les repas à venir : à l'heure du dîner, le déjeuner déjà passé n'est plus montré
-  const repasAVenir = repasDuJour.filter((e) => !estPasse(e, maintenant));
 
   const listesAffichees = listesEnCours(listes);
   const chargement = chargementListes;
@@ -270,57 +267,27 @@ function TableauDeBord() {
           </Pressable>
         )}
 
-        {/* Des repas étaient prévus aujourd'hui, mais ils sont tous passés */}
-        {!chargementRepas && !erreurRepas && repasDuJour.length > 0 && repasAVenir.length === 0 && (
-          <Pressable accessibilityRole="button" onPress={ouvrirSemaine}
-            style={({ pressed }) => [styles.carteLigne, pressed && styles.appuye]}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.nom}>Plus rien de prévu aujourd’hui</Text>
-              <Text style={styles.detail}>Regarde ta semaine pour la suite.</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={22} color={c.muted} accessible={false} />
-          </Pressable>
+        {/* 1 repas : une carte large */}
+        {!chargementRepas && !erreurRepas && repasDuJour.length === 1 && (
+          <CarteRepas repas={repasDuJour[0]} mode="large" onPress={() => ouvrirRepas(repasDuJour[0])} />
         )}
 
-        {/* Une seule carte : les 2 prochains repas, une ligne chacun */}
-        {!chargementRepas && !erreurRepas && repasAVenir.length > 0 && (
-          <View style={[styles.carte, { paddingVertical: 4, gap: 0 }]}>
-            {repasAVenir.slice(0, NB_REPAS_MAX).map((e, index) => {
-              const aRecette = !!e.recipe_id && !recipeUnavailable(e);
-              return (
-                <Pressable key={e.id} accessibilityRole="button"
-                  accessibilityLabel={`${libelleRepas(e, maintenant)}, ${mealName(e)}${aRecette ? ", voir la recette" : ""}`}
-                  onPress={() => ouvrirRepas(e)}
-                  style={({ pressed }) => [styles.ligneRepas, index > 0 && styles.separateurHaut, pressed && styles.appuye]}>
-                  <View>
-                    {e.recipe_image_url ? (
-                      <Image source={{ uri: e.recipe_image_url }} style={styles.vignettePetite} accessible={false} />
-                    ) : (
-                      <View style={[styles.vignettePetite, { backgroundColor: MEAL_COLORS[e.meal].dot }]}>
-                        <MaterialCommunityIcons name="silverware-fork-knife" size={20} color="white" accessible={false} />
-                      </View>
-                    )}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.surtitre}>
-                      {e.is_leftover ? "RESTES · " : ""}{libelleRepas(e, maintenant).toUpperCase()}
-                    </Text>
-                    <Text style={styles.nom} numberOfLines={1}>{mealName(e)}</Text>
-                  </View>
-                  <MaterialCommunityIcons name="chevron-right" size={22} color={c.muted} accessible={false} />
-                </Pressable>
-              );
-            })}
-            {repasAVenir.length > NB_REPAS_MAX && (
-              <Pressable accessibilityRole="button" onPress={ouvrirSemaine}
-                style={({ pressed }) => [styles.ligneAutres, styles.separateurHaut, pressed && styles.appuye]}>
-                <Text style={styles.lien}>
-                  +{repasAVenir.length - NB_REPAS_MAX} autre{repasAVenir.length - NB_REPAS_MAX > 1 ? "s" : ""} repas
-                </Text>
-                <MaterialCommunityIcons name="chevron-right" size={20} color={c.green} accessible={false} />
-              </Pressable>
-            )}
+        {/* 2 repas : deux cartes côte à côte */}
+        {!chargementRepas && !erreurRepas && repasDuJour.length === 2 && (
+          <View style={styles.deuxColonnes}>
+            {repasDuJour.map((e) => (
+              <CarteRepas key={e.id} repas={e} mode="moitie" onPress={() => ouvrirRepas(e)} />
+            ))}
           </View>
+        )}
+
+        {/* 3 repas ou plus : le carrousel */}
+        {!chargementRepas && !erreurRepas && repasDuJour.length >= 3 && (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carrousel}>
+            {repasDuJour.map((e) => (
+              <CarteRepas key={e.id} repas={e} mode="carrousel" onPress={() => ouvrirRepas(e)} />
+            ))}
+          </ScrollView>
         )}
       </View>
 
@@ -428,11 +395,67 @@ function TableauDeBord() {
   );
 }
 
+// Carte d'un repas : même gabarit que les cartes de « Promos suivies »
+//   large     → 1 repas : photo à gauche (comme CartePromoLarge), texte à droite, flèche
+//   moitie    → 2 repas : photo en haut, partage la largeur (comme 2 promos)
+//   carrousel → 3 repas et plus : photo en haut, largeur fixe 148 (comme le carrousel de promos)
+// Le point de couleur reprend la couleur du repas dans le Calendrier.
+function CarteRepas({ repas: e, mode, onPress }: {
+  repas: MealPlanEntry; mode: "large" | "moitie" | "carrousel"; onPress: () => void;
+}) {
+  const aRecette = !!e.recipe_id && !recipeUnavailable(e);
+  const libelle = MEAL_LABELS[e.meal];
+  const couleur = MEAL_COLORS[e.meal].dot;
+  const large = mode === "large";
+
+  const photo = e.recipe_image_url ? (
+    <Image source={{ uri: e.recipe_image_url }} style={large ? styles.photoLarge : styles.photoRepas} resizeMode="cover" accessible={false} />
+  ) : (
+    <View style={[large ? styles.photoLarge : styles.photoRepas, { backgroundColor: couleur }]}>
+      <MaterialCommunityIcons name="silverware-fork-knife" size={28} color="white" accessible={false} />
+    </View>
+  );
+
+  const texte = (
+    <>
+      <View style={styles.ligneSurtitre}>
+        <View style={[styles.pointRepas, { backgroundColor: couleur }]} />
+        <Text style={styles.surtitre} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+          {e.is_leftover ? "RESTES · " : ""}{libelle.toUpperCase()}
+        </Text>
+      </View>
+      <Text style={styles.nomPromo} numberOfLines={2} maxFontSizeMultiplier={1.2}>{mealName(e)}</Text>
+    </>
+  );
+
+  return (
+    <Pressable accessibilityRole="button"
+      accessibilityLabel={`${libelle}, ${mealName(e)}${aRecette ? ", voir la recette" : ""}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        large ? styles.carteLarge : styles.cartePromo,
+        mode === "moitie" && styles.cartePromoFlexible,
+        pressed && styles.appuye,
+      ]}>
+      {photo}
+      {large ? (
+        <>
+          <View style={{ flex: 1, gap: 3 }}>{texte}</View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color={c.muted} accessible={false} />
+        </>
+      ) : (
+        <View style={styles.infosPromo}>{texte}</View>
+      )}
+    </Pressable>
+  );
+}
+
 // Petite carte : photo, rabais, nom, magasin, prix promo.
 // pleineLargeur = partage la largeur avec une autre carte (cas de 2 produits)
 function CartePromo({ offre, onPress, pleineLargeur = false }: { offre: Offer; onPress: () => void; pleineLargeur?: boolean }) {
   const pct = rabais(offre);
   const prix = prixPromo(offre);
+  const base = prixRegulier(offre);
   return (
     <Pressable accessibilityRole="button"
       accessibilityLabel={`${offre.product_name}, ${storeName(offre.retailer)}${prix ? `, ${enDollars(prix)}` : ""}`}
@@ -443,14 +466,16 @@ function CartePromo({ offre, onPress, pleineLargeur = false }: { offre: Offer; o
         ) : (
           <MaterialCommunityIcons name="tag-outline" size={28} color={ORANGE_FONCE} accessible={false} />
         )}
-        {pct !== null && (
-          <View style={styles.pastille}><Text style={styles.textePastille}>−{pct} %</Text></View>
-        )}
+        {pct !== null && <PastilleRabais pct={pct} style={styles.pastille} />}
       </View>
       <View style={styles.infosPromo}>
         <Text style={styles.nomPromo} numberOfLines={2}>{offre.product_name}</Text>
         <Text style={styles.detail}>{storeName(offre.retailer)}</Text>
-        {prix !== null && <Text style={styles.prixPromo}>{enDollars(prix)}</Text>}
+        {/* Option A : prix + ancien prix barré sur la même ligne */}
+        {prix !== null && <View style={styles.lignePrix}>
+          <Text style={styles.prixPromo}>{enDollars(prix)}</Text>
+          {base !== null && base > prix && <Text style={styles.prixBarre}>{enDollars(base)}</Text>}
+        </View>}
       </View>
     </Pressable>
   );
@@ -478,13 +503,22 @@ function CartePromoLarge({ offre, onPress }: { offre: Offer; onPress: () => void
         <View style={styles.lignePrix}>
           {prix !== null && <Text style={styles.prixPromo}>{enDollars(prix)}</Text>}
           {base !== null && prix !== null && base > prix && <Text style={styles.prixBarre}>{enDollars(base)}</Text>}
-          {pct !== null && (
-            <View style={styles.pastilleEnLigne}><Text style={styles.textePastille}>−{pct} %</Text></View>
-          )}
+          {pct !== null && <PastilleRabais pct={pct} style={styles.pastilleEnLigne} />}
         </View>
       </View>
       <MaterialCommunityIcons name="chevron-right" size={22} color={c.muted} accessible={false} />
     </Pressable>
+  );
+}
+
+// Étiquette « −48 % » avec la même couleur que sur la page Promos
+// (rouge foncé pour un gros rabais → jaune pour un petit), grâce à deal() de components/deal.
+function PastilleRabais({ pct, style }: { pct: number; style: object }) {
+  const niveau = deal(pct);
+  return (
+    <View style={[style, niveau && { backgroundColor: niveau.background }]}>
+      <Text style={[styles.textePastille, niveau && { color: niveau.color }]}>−{pct} %</Text>
+    </View>
   );
 }
 
@@ -501,6 +535,7 @@ function TitreSection({ titre, lien, onLien }: { titre: string; lien?: string; o
   );
 }
 
+// Toutes les cartes de l'Accueil : fond blanc, coins 16, cette même ombre
 const OMBRE = {
   shadowColor: "#1a2e22",
   shadowOpacity: 0.06,
@@ -510,36 +545,39 @@ const OMBRE = {
 };
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 4 },
+  // En-tête plus compact (avant : date 14, « Bonjour » 28, avatar 46)
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   greeting: { flex: 1 },
-  boutonProfil: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: c.light },
-  date: { fontFamily: "DMSans_500Medium", fontSize: 14, lineHeight: 19, color: c.muted },
-  salut: { fontFamily: "DMSans_700Bold", fontSize: 28, lineHeight: 34, color: c.ink },
+  // Blanc : le vert pâle d'avant se confondait avec le nouveau fond
+  boutonProfil: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'white', ...OMBRE },
+  date: { fontFamily: "DMSans_500Medium", fontSize: 13, lineHeight: 17, color: c.muted },
+  salut: { fontFamily: "DMSans_700Bold", fontSize: 22, lineHeight: 28, color: c.ink },
 
-  section: { gap: 10, marginTop: 8 },
+  // marginTop négatif : l'écran met 20 entre chaque bloc ; on le ramène à ~14 entre les sections
+  section: { gap: 10, marginTop: -6 },
   titreSectionLigne: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   titreSection: { fontFamily: "DMSans_700Bold", fontSize: 19, lineHeight: 25, color: c.ink },
   lien: { fontFamily: "DMSans_700Bold", fontSize: 14, lineHeight: 19, color: c.green },
 
-  carte: { backgroundColor: "white", borderRadius: 20, padding: 16, gap: 12, ...OMBRE },
-  carteLigne: { backgroundColor: "white", borderRadius: 20, padding: 12, flexDirection: "row", alignItems: "center", gap: 14, ...OMBRE },
-  carteLignePassee: { backgroundColor: "#f3f3f0", shadowOpacity: 0, elevation: 0 },
-  contenuPasse: { opacity: 0.55 },
+  carte: { backgroundColor: "white", borderRadius: 16, padding: 16, gap: 12, ...OMBRE },
+  carteLigne: { backgroundColor: "white", borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 14, ...OMBRE },
   appuye: { opacity: 0.75 },
   titreCarte: { fontFamily: "DMSans_700Bold", fontSize: 16, lineHeight: 22, color: c.ink },
   texteDoux: { fontFamily: "DMSans_500Medium", fontSize: 14, lineHeight: 19, color: c.muted },
 
   vignette: { width: 72, height: 72, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.light },
-  vignettePetite: { width: 52, height: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.light },
-  ligneRepas: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
-  ligneAutres: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 12 },
-  separateurHaut: { borderTopWidth: 1, borderTopColor: c.border },
+
+  // Repas du jour : mêmes cartes que les promos suivies (cartePromo, infosPromo, nomPromo, carteLarge, photoLarge)
+  photoRepas: { width: "100%", height: 82, alignItems: "center", justifyContent: "center", backgroundColor: c.light },
+  ligneSurtitre: { flexDirection: "row", alignItems: "center", gap: 5 },
+  pointRepas: { width: 7, height: 7, borderRadius: 4 },
   vignetteVide: { backgroundColor: "transparent", borderWidth: 1.5, borderStyle: "dashed", borderColor: c.border },
   surtitre: { fontFamily: "DMSans_700Bold", fontSize: 12, lineHeight: 16, color: c.green, letterSpacing: 0.4 },
   nom: { fontFamily: "DMSans_700Bold", fontSize: 16, lineHeight: 22, color: c.ink },
   detail: { fontFamily: "DMSans_500Medium", fontSize: 13, lineHeight: 18, color: c.muted },
 
   ligneIcone: { flexDirection: "row", alignItems: "center", gap: 12 },
+
   ligneListe: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   separateur: { borderBottomWidth: 1, borderBottomColor: c.border },
   tuileIcone: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: c.light },
@@ -551,10 +589,11 @@ const styles = StyleSheet.create({
   // Promos : carrousel (3+), deux colonnes (2), carte large (1)
   carrousel: { gap: 12, paddingVertical: 4, paddingRight: 4 },
   deuxColonnes: { flexDirection: "row", gap: 12 },
-  cartePromo: { width: 148, backgroundColor: "white", borderRadius: 18, overflow: "hidden", ...OMBRE },
+  cartePromo: { width: 148, backgroundColor: "white", borderRadius: 16, overflow: "hidden", ...OMBRE },
   cartePromoFlexible: { width: undefined, flex: 1 },
-  photoPromo: { height: 104, backgroundColor: "#faf8f3", alignItems: "center", justifyContent: "center" },
-  imagePromo: { width: "84%", height: "84%" },
+  // Option A : fond blanc comme les photos des magasins (plus de cadre beige), fine ligne sous la photo
+  photoPromo: { height: 104, backgroundColor: "white", alignItems: "center", justifyContent: "center", borderBottomWidth: 1, borderBottomColor: "#eef1ec" },
+  imagePromo: { width: "94%", height: "94%" },
   pastille: { position: "absolute", top: 8, left: 8, backgroundColor: ORANGE_PALE, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   pastilleEnLigne: { backgroundColor: ORANGE_PALE, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
   textePastille: { fontFamily: "DMSans_700Bold", fontSize: 12, lineHeight: 16, color: ORANGE_FONCE },
@@ -562,8 +601,8 @@ const styles = StyleSheet.create({
   nomPromo: { fontFamily: "DMSans_700Bold", fontSize: 14, lineHeight: 19, color: c.ink, minHeight: 38 },
   prixPromo: { fontFamily: "DMSans_700Bold", fontSize: 16, lineHeight: 21, color: PRIX_PROMO, marginTop: 2 },
 
-  carteLarge: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "white", borderRadius: 20, padding: 12, ...OMBRE },
-  photoLarge: { width: 96, height: 96, borderRadius: 16, backgroundColor: "#faf8f3", alignItems: "center", justifyContent: "center" },
+  carteLarge: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "white", borderRadius: 16, padding: 12, ...OMBRE },
+  photoLarge: { width: 96, height: 96, borderRadius: 16, backgroundColor: "white", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   magasin: { fontFamily: "DMSans_700Bold", fontSize: 11, lineHeight: 14, color: c.green, letterSpacing: 0.5 },
   lignePrix: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   prixBarre: { fontFamily: "DMSans_500Medium", fontSize: 13, lineHeight: 18, color: c.muted, textDecorationLine: "line-through" },
