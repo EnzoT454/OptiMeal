@@ -12,6 +12,7 @@ import { createNativeStackNavigator, NativeStackScreenProps } from '@react-navig
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './components/Toast';
 import { Heading, Screen } from './components/ui';
 import { AccountRequired } from './components/AccountRequired';
 import AuthScreen from './app/AuthScreen';
@@ -149,5 +150,8 @@ function Content() {
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, DMSans_700Bold_Italic });
   if (!fontsLoaded && !fontError) return <SafeAreaProvider><Screen><Text>Chargement…</Text></Screen></SafeAreaProvider>;
-  return <SafeAreaProvider><AuthProvider><StatusBar style="dark" /><Content /></AuthProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><AuthProvider><StatusBar style="dark" />
+    {/* Petit message en bas de l'écran (« Ajouté à tes suivis · Annuler »), utilisable partout */}
+    <ToastProvider><Content /></ToastProvider>
+  </AuthProvider></SafeAreaProvider>;
 }
