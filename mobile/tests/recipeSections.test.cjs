@@ -6,11 +6,16 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 function screen({ signedIn = true, respond = () => Promise.resolve({ items: [], total: 0 }) } = {}) {
-  const states = [], refs = [], calls = [], requests = [], signIns = [], navigations = [];
+  const states = [], refs = [], calls = [], requests = [], signIns = [], navigations = [], toasts = [];
   let cursor = 0, refCursor = 0, effect, cleanup;
   const auth = { session: signedIn ? { user: { id: 'alice' } } : null, requestSignIn: message => signIns.push(message) };
   const jsx = (type, props) => ({ type, props: props ?? {} });
   const ui = new Proxy({}, { get: (_, name) => String(name) });
+  // Animated : le cœur rebondit et le « +1 » apparaît sur Favoris (animations sans effet dans le test)
+  const animation = () => ({ start() {} });
+  const Animated = { View: 'Animated', Value: class { setValue() {} stopAnimation() {} interpolate() { return 0; } },
+    spring: animation, timing: animation, sequence: animation, delay: animation };
+  const reactNative = new Proxy({}, { get: (_, name) => name === 'Animated' ? Animated : String(name) });
   const exports = {};
   const source = fs.readFileSync(path.join(__dirname, '../app/RecipeListScreen.tsx'), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
@@ -26,12 +31,15 @@ function screen({ signedIn = true, respond = () => Promise.resolve({ items: [], 
     if (name === '@react-navigation/native') return { useFocusEffect: fn => { effect = fn; } };
     if (name.includes('AuthContext')) return { useAuth: () => auth };
     if (name.endsWith('services/api')) return { api: (url, options) => { calls.push(url); requests.push({ url, options }); return respond(url, options); } };
+    if (name === 'react-native') return reactNative;
+    // Message en bas de l'écran (« Ajoutée à tes favoris · Annuler ») : on garde chaque message affiché
+    if (name.endsWith('/Toast')) return { useToast: () => toast => toasts.push(toast) };
     return ui;
   } });
   const render = () => { cursor = 0; refCursor = 0; return exports.default({ navigation: { navigate: (...args) => navigations.push(args) } }); };
   const focus = () => { if (cleanup) cleanup(); cleanup = effect(); };
   const load = async () => { render(); focus(); await new Promise(setImmediate); return render(); };
-  return { render, focus, load, calls, requests, signIns, navigations, auth };
+  return { render, focus, load, calls, requests, signIns, navigations, auth, toasts };
 }
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
@@ -73,12 +81,33 @@ test('cœur de carte : ajout puis retrait confirmés, sans ouvrir le détail ; d
   assert.equal(s.navigations.length, 0);
 });
 
+test('cœur : message « Ajoutée à tes favoris », Annuler remet la recette comme avant, sans nouveau message', async () => {
+  let saved = false;
+  const s = screen({ respond: (url, options) => {
+    if (options) { saved = options.method === 'PUT'; return Promise.resolve(); }
+    return Promise.resolve({ items: [{ ...recipe, is_favorite: saved }], total: 1 });
+  } });
+  const tree = await s.load();
+  favoriteButton(tree).props.onPress(); await flush();
+  assert.equal(s.toasts.length, 1);
+  assert.equal(s.toasts[0].message, 'Ajoutée à tes favoris');
+  s.toasts[0].annuler(); await flush();
+  assert.equal(s.requests.at(-1).options.method, 'DELETE');
+  assert.equal(favoriteButton(s.render()).props.accessibilityState.selected, false);
+  assert.equal(s.toasts.length, 1);
+  // Retirer : « Retirée de tes favoris »
+  favoriteButton(s.render()).props.onPress(); await flush();
+  favoriteButton(s.render()).props.onPress(); await flush();
+  assert.equal(s.toasts.at(-1).message, 'Retirée de tes favoris');
+});
+
 test('cœur visiteur : demander la connexion sans écrire ni ouvrir le détail', async () => {
   const s = screen({ signedIn: false, respond: () => Promise.resolve({ items: [recipe], total: 1 }) });
   favoriteButton(await s.load()).props.onPress(); await flush();
   assert.equal(s.signIns.length, 1);
   assert.equal(s.requests.filter(r => r.options).length, 0);
   assert.equal(s.navigations.length, 0);
+  assert.equal(s.toasts.length, 0);
 });
 
 test('cœur en attente : bloquer les doubles appuis et conserver l’état confirmé', async () => {

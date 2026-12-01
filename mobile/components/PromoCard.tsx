@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { recipeColors, recipeStyles } from './recipes';
 import { currentPrice, discount, formatText, longDate, money, quantityPriceCondition, storeName } from './promos';
@@ -121,13 +121,28 @@ function PercentBadge({ percent, level }: { percent: number | null; level: NonNu
   </View>;
 }
 
+// La cloche fait un petit rebond quand le produit devient suivi (pas au premier affichage).
 function Bell({ offer, followed, onPress, round }: { offer: Offer; followed: boolean; onPress: () => void; round?: boolean }) {
+  const taille = useRef(new Animated.Value(1)).current;
+  const avant = useRef(followed);
+  useEffect(() => {
+    if (followed && !avant.current) {
+      Animated.sequence([
+        Animated.timing(taille, { toValue: 1.35, duration: 120, useNativeDriver: true }),
+        Animated.spring(taille, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      ]).start();
+    }
+    avant.current = followed;
+  }, [followed, taille]);
+
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: followed }}
     accessibilityLabel={followed ? `Ne plus suivre ${offer.product_name}`
-      : `Me prévenir quand ${offer.product_name} est en promo chez ${storeName(offer.retailer)}`}
+      : `Suivre ${offer.product_name} chez ${storeName(offer.retailer)}`}
     onPress={onPress} hitSlop={6} style={round ? styles.bellRound : styles.bell}>
-    <Ionicons name={followed ? 'notifications' : 'notifications-outline'} size={22}
-      color={followed ? recipeColors.green : recipeColors.muted} />
+    <Animated.View style={{ transform: [{ scale: taille }] }}>
+      <Ionicons name={followed ? 'notifications' : 'notifications-outline'} size={22}
+        color={followed ? recipeColors.green : recipeColors.muted} />
+    </Animated.View>
   </Pressable>;
 }
 

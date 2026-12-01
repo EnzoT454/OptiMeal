@@ -11,12 +11,14 @@ import RecipeRatingPanel from '../components/RecipeRatingPanel';
 import { RecipeChip, recipeStyles, recipeColors } from '../components/recipes';
 import { recipeBadges, recipeUnitLabel } from '../services/recipeForm';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/Toast';
 
 export default function RecipeDetailScreen({ route, navigation }: NativeStackScreenProps<RecipeStackParams, 'Detail'>) {
   const { session, requestSignIn } = useAuth();
   const [recipe, setRecipe] = useState<Recipe | null>(null); const [names, setNames] = useState<Record<string, string>>({});
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [retry, setRetry] = useState(0);
   const [ratingBusy, setRatingBusy] = useState(false);
+  const afficherToast = useToast();
   useFocusEffect(useCallback(() => {
     let active = true;
     setRecipe(null); setError('');
@@ -27,13 +29,20 @@ export default function RecipeDetailScreen({ route, navigation }: NativeStackScr
     }).catch(() => { /* La recette reste disponible sans le catalogue local. */ });
     return () => { active = false; };
   }, [route.params.id, retry]));
-  async function favorite() {
-    if (!recipe || busy || ratingBusy) return;
+  // annulation = true quand c'est le bouton « Annuler » du message : on ne remontre pas de message.
+  // cible : la recette dans l'état à inverser (pour Annuler, l'état d'après le premier appui).
+  async function favorite(annulation = false, cible: Recipe | null = recipe) {
+    if (!cible || busy || ratingBusy) return;
     if (!session) { requestSignIn('Connecte-toi pour enregistrer tes recettes favorites.'); return; }
     setBusy(true); setError('');
     try {
-      await api<void>('/api/v1/recipes/' + recipe.id + '/favorite', { method: recipe.is_favorite ? 'DELETE' : 'PUT' });
-      setRecipe({ ...recipe, is_favorite: !recipe.is_favorite });
+      await api<void>('/api/v1/recipes/' + cible.id + '/favorite', { method: cible.is_favorite ? 'DELETE' : 'PUT' });
+      setRecipe(actuelle => actuelle && actuelle.id === cible.id ? { ...actuelle, is_favorite: !cible.is_favorite } : actuelle);
+      if (!annulation) afficherToast({
+        message: cible.is_favorite ? 'Retirée de tes favoris' : 'Ajoutée à tes favoris',
+        icone: cible.is_favorite ? 'heart-off-outline' : 'heart',
+        annuler: () => { void favorite(true, { ...cible, is_favorite: !cible.is_favorite }); },
+      });
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   async function remove() {

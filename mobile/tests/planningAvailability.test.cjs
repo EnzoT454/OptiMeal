@@ -91,13 +91,23 @@ test('carte calendrier et retour au focus : recharger et remplacer un ancien nom
   assert.equal(s.states[7], null);
 });
 
+// ---- « Ajouter au souper » (AddMealSheet) ----
+// Ordre des états : 0 moment, 1 mode, 2 note, 3 recherche, 4 recettes, 5 chargement, 6 erreur recettes, 7 portions, 8 erreur, 9 en cours, 10 ajoutés
+const soupe = { id: 'recipe_a', name: 'Soupe', total_time_minutes: 20, servings: 2 };
+const sheetProps = (extra = {}) => {
+  const added = [], removed = [];
+  return { added, removed, props: { jour: new Date(2026, 10, 2), repasDuJour: [], onClose() {},
+    onAdd: async (...args) => { added.push(args); return { ...meal, id: 'new' }; },
+    onRemove: async id => { removed.push(id); return true; }, ...extra } };
+};
+
 for (const mode of ['recette', 'favoris']) {
-  test(`sélecteur ${mode} : demander uniquement les recettes accessibles et effacer une sélection précédente`, async () => {
-    const s = screen('components/AddMealSheet.tsx', { states: { 1: mode, 4: [meal], 5: meal }, reply: { items: [] } });
-    s.render({ jour: new Date(2026, 10, 2) });
+  test(`sélecteur ${mode} : demander uniquement les recettes accessibles et vider la liste précédente`, async () => {
+    const s = screen('components/AddMealSheet.tsx', { states: { 1: mode, 4: [soupe] }, reply: { items: [] } });
+    s.render(sheetProps().props);
     s.effects[1]();
     assert.equal(s.states[4].length, 0);
-    assert.equal(s.states[5], null);
+    assert.equal(s.states[5], true);                                   // chargement en cours
     s.timers[0]();
     await new Promise(setImmediate);
     const query = new URLSearchParams(s.calls[0][0].split('?')[1]);
@@ -105,6 +115,44 @@ for (const mode of ['recette', 'favoris']) {
     assert.equal(s.states[4].length, 0);
   });
 }
+
+test('ajouter un repas : le titre dit où on ajoute et chaque moment montre son nombre de plats', () => {
+  const s = screen('components/AddMealSheet.tsx', { states: { 0: 'souper', 4: [soupe], 5: false } });
+  const { props } = sheetProps({ repasDuJour: [meal, { ...meal, id: 'meal_b', recipe_id: 'recipe_b' }] });
+  const text = content(s.render(props));
+  assert.match(text, /Ajouter\s+au souper/);
+  const souper = nodes(s.render(props)).find(n => n.props?.accessibilityLabel === 'Souper, 2 plats');
+  assert.ok(souper);
+  assert.equal(nodes(s.render(props)).some(n => n.props?.accessibilityLabel === 'Dîner'), true);
+});
+
+test('ajouter un repas : le moment proposé est le premier qui manque ce jour-là', () => {
+  const s = screen('components/AddMealSheet.tsx');
+  s.render(sheetProps({ repasDuJour: [meal] }).props);                // un souper est déjà prévu
+  s.effects[0]();
+  assert.equal(s.states[0], 'diner');
+});
+
+test('ajouter un repas : + ajoute tout de suite au moment choisi, la fenêtre reste ouverte', async () => {
+  const s = screen('components/AddMealSheet.tsx', { states: { 0: 'souper', 4: [soupe], 5: false } });
+  const h = sheetProps();
+  nodes(s.render(h.props)).find(n => n.props?.accessibilityLabel === 'Ajouter Soupe au souper').props.onPress();
+  await new Promise(setImmediate);
+  assert.equal(h.added.length, 1);
+  assert.deepEqual([h.added[0][0], h.added[0][1].id, h.added[0][2], h.added[0][3]], ['souper', 'recipe_a', '', 2]);
+  assert.equal(s.states[10], 1);                                       // « 1 plat ajouté »
+  assert.match(content(s.render(h.props)), /1 plat ajouté/);
+  assert.ok(nodes(s.render(h.props)).find(n => n.props?.title === 'Terminé'));
+});
+
+test('ajouter un repas : ✓ retire le plat de ce moment', async () => {
+  const s = screen('components/AddMealSheet.tsx', { states: { 0: 'souper', 4: [soupe], 5: false } });
+  const h = sheetProps({ repasDuJour: [{ ...meal, recipe_id: 'recipe_a' }] });
+  nodes(s.render(h.props)).find(n => n.props?.accessibilityLabel === 'Retirer Soupe au souper').props.onPress();
+  await new Promise(setImmediate);
+  assert.deepEqual(h.removed, ['meal_a']);
+  assert.equal(h.added.length, 0);
+});
 
 test('calendrier : ouvrir la fiche et ses évaluations ferme le menu sans créer de vote', () => {
   const s = screen('app/CalendarScreen.tsx', { states: { 0: new Date(2026, 10, 2), 1: new Date(2026, 10, 2), 2: false, 3: [meal], 4: false, 7: meal } });

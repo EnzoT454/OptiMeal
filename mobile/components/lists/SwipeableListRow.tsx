@@ -9,24 +9,30 @@ import type { ShoppingListDeleted, ShoppingListRead, ShoppingPins, ShoppingTempl
 import { RecipeButton, recipeColors as c, recipeStyles as s } from '../recipes';
 import ListSummaryRow from './ListSummaryRow';
 import { useListCommand } from './useListCommand';
+import { useToast } from '../Toast';
 
 const ACTION_WIDTH = 204;
 
 type Props = {
   list: ShoppingListRead; pinned: boolean; pinsReady: boolean; open: boolean;
+  // La liste favorite créée à partir de cette liste, s'il y en a une (cœur plein)
+  favoriteTemplate: ShoppingTemplateRead | null;
   onReveal: (open: boolean) => void; onOpen: () => void;
   onChanged: () => void; onPinsChanged: () => void; onFavoriteAdded: () => void;
 };
 
-export default function SwipeableListRow({ list, pinned, pinsReady, open, onReveal, onOpen, onChanged, onPinsChanged, onFavoriteAdded }: Props) {
+export default function SwipeableListRow({ list, pinned, pinsReady, open, favoriteTemplate, onReveal, onOpen, onChanged, onPinsChanged, onFavoriteAdded }: Props) {
   const [translation] = useState(() => new Animated.Value(0));
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [menu, setMenu] = useState(false); // « ⋯ » : menu en bas de l'écran
   const favorite = useListCommand<ShoppingTemplateRead>(`recent-favorite:${list.id}`);
+  const unfavorite = useListCommand<ShoppingTemplateRead>(`recent-unfavorite:${list.id}`);
   const pin = useListCommand<ShoppingPins>(`pins:${list.id}`);
   const deletion = useListCommand<ShoppingListDeleted>(`delete:${list.id}`);
-  const busy = favorite.locked || pin.locked || deletion.locked;
-  const pending = favorite.pending || pin.pending || deletion.pending;
-  const error = favorite.error || pin.error || deletion.error;
+  const afficherToast = useToast();
+  const busy = favorite.locked || unfavorite.locked || pin.locked || deletion.locked;
+  const pending = favorite.pending || unfavorite.pending || pin.pending || deletion.pending;
+  const error = favorite.error || unfavorite.error || pin.error || deletion.error;
 
   useEffect(() => {
     Animated.timing(translation, { toValue: open ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start();
@@ -44,11 +50,27 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, onReve
     onPanResponderTerminate: () => Animated.timing(translation, { toValue: open ? -ACTION_WIDTH : 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start(),
   }), [open, pending, onReveal, translation]);
 
-  async function saveFavorite() {
+  // annulation = true quand c'est le bouton « Annuler » du message : pas de nouveau message
+  async function saveFavorite(annulation = false) {
     const result = await favorite.run(favorite.pending ?? listCommand(templatesPath, {
       source_list_id: list.id, source_revision: list.revision, name: list.name, include_choices: false,
     }));
-    if (result) { onReveal(false); onFavoriteAdded(); onChanged(); }
+    if (!result) return;
+    onReveal(false); onChanged();
+    if (annulation) return;
+    onFavoriteAdded();
+    afficherToast({ message: 'Ajoutée à tes favoris', icone: 'heart',
+      annuler: () => { void removeFavorite(result, true); } });
+  }
+  // Cœur plein : retirer la liste favorite au lieu d'en créer une autre copie
+  async function removeFavorite(template: ShoppingTemplateRead, annulation = false) {
+    const result = await unfavorite.run(unfavorite.pending ?? listCommand(`${templatesPath}/${template.id}`,
+      { expected_revision: template.revision }, 'DELETE'));
+    if (!result) return;
+    onReveal(false); onChanged();
+    if (annulation) return;
+    afficherToast({ message: 'Retirée de tes favoris', icone: 'heart-off-outline',
+      annuler: () => { void saveFavorite(true); } });
   }
   async function togglePin() {
     const result = await pin.run(pin.pending ?? listCommand(`${pinsPath}/${list.id}`, { pinned: !pinned }, 'PUT'));
@@ -67,9 +89,12 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, onReve
         style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: ACTION_WIDTH, flexDirection: 'row',
           transform: [{ translateX: translation.interpolate({ inputRange: [-ACTION_WIDTH, 0], outputRange: [0, ACTION_WIDTH], extrapolate: 'clamp' }) }],
           opacity: translation.interpolate({ inputRange: [-1, 0], outputRange: [1, 0], extrapolate: 'clamp' }) }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Enregistrer ${list.name} dans les listes favorites`} disabled={busy || !open}
-          onPress={() => void saveFavorite()} style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: '#87603f', opacity: pressed || busy ? 0.65 : 1 })}>
-          <MaterialCommunityIcons name="heart-outline" size={27} color="white" accessible={false} />
+        {/* Cœur plein = déjà en favori : un appui la retire (plus de copie en double) */}
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: !!favoriteTemplate }}
+          accessibilityLabel={favoriteTemplate ? `Retirer ${list.name} des listes favorites` : `Enregistrer ${list.name} dans les listes favorites`} disabled={busy || !open}
+          onPress={() => void (favoriteTemplate ? removeFavorite(favoriteTemplate) : saveFavorite())}
+          style={({ pressed }) => ({ flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', backgroundColor: '#87603f', opacity: pressed || busy ? 0.65 : 1 })}>
+          <MaterialCommunityIcons name={favoriteTemplate ? 'heart' : 'heart-outline'} size={27} color="white" accessible={false} />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`${pinned ? 'Désépingler' : 'Épingler'} ${list.name} ${pinned ? 'de' : 'sur'} l’Accueil`}
           accessibilityState={{ selected: pinned, disabled: busy || !pinsReady }} disabled={busy || !pinsReady || !open}
@@ -82,17 +107,40 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, onReve
         </Pressable>
       </Animated.View>
       <Animated.View {...gesture.panHandlers} style={{ transform: [{ translateX: translation }], backgroundColor: c.background, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1, minWidth: 0 }}><ListSummaryRow list={list} onPress={() => open ? onReveal(false) : onOpen()} /></View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Actions pour ${list.name}`} accessibilityHint="Favoris, épinglage sur l’Accueil et suppression."
-          accessibilityState={{ expanded: open }} onPress={() => onReveal(!open)}
+        <View style={{ flex: 1, minWidth: 0 }}><ListSummaryRow list={list} onPress={() => open ? onReveal(false) : onOpen()} onLongPress={() => onReveal(true)} /></View>
+        {/* « ⋯ » ouvre le menu en bas (glisser vers la gauche montre toujours les 3 boutons) */}
+        <Pressable accessibilityRole="button" accessibilityLabel={`Options pour ${list.name}`} accessibilityHint="Favoris, épinglage sur l’Accueil et suppression."
+          accessibilityState={{ expanded: menu }} onPress={() => { onReveal(false); setMenu(true); }}
           style={{ width: 48, minHeight: 64, alignItems: 'center', justifyContent: 'center' }}>
           <MaterialCommunityIcons name={pinned ? 'pin' : 'dots-horizontal'} size={22} color={c.green} accessible={false} />
         </Pressable>
       </Animated.View>
     </View>
     {!!error && <Text accessibilityRole="alert" style={s.requiredItem}>{error}</Text>}
-    {!!pending && <RecipeButton title="Reprendre l’enregistrement" variant="neutral" disabled={favorite.busy || pin.busy || deletion.busy}
-      onPress={() => void (favorite.pending ? saveFavorite() : pin.pending ? togglePin() : remove())} />}
+    {!!pending && <RecipeButton title="Reprendre l’enregistrement" variant="neutral" disabled={favorite.busy || unfavorite.busy || pin.busy || deletion.busy}
+      onPress={() => void (favorite.pending ? saveFavorite()
+        : unfavorite.pending ? unfavorite.run(unfavorite.pending).then(result => { if (result) onChanged(); })
+        : pin.pending ? togglePin() : remove())} />}
+    <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0007' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Fermer les options" onPress={() => setMenu(false)} style={{ flex: 1 }} />
+        <SafeAreaView accessibilityViewIsModal onAccessibilityEscape={() => setMenu(false)} edges={['bottom', 'left', 'right']}
+          style={{ backgroundColor: c.background, padding: 20, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
+          <ScrollView contentContainerStyle={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={s.sectionTitle} numberOfLines={2}>{list.name}</Text>
+            {/* Mêmes mots et même ordre que le menu « ⋯ » de la page de la liste (Ma liste) */}
+            <RecipeButton title="Ouvrir la liste" variant="neutral" onPress={() => { setMenu(false); onOpen(); }} />
+            <RecipeButton title={pinned ? 'Ne plus épingler sur Accueil' : 'Épingler sur Accueil'} variant="neutral" disabled={busy || !pinsReady}
+              onPress={() => { setMenu(false); void togglePin(); }} />
+            <RecipeButton title={favoriteTemplate ? 'Retirer des listes favorites' : 'Enregistrer dans les listes favorites'} variant="neutral" disabled={busy}
+              onPress={() => { setMenu(false); void (favoriteTemplate ? removeFavorite(favoriteTemplate) : saveFavorite()); }} />
+            <RecipeButton title="Supprimer" variant="neutral" textStyle={{ color: c.warning }} disabled={busy}
+              onPress={() => { setMenu(false); setConfirmDelete(true); }} />
+            <RecipeButton title="Fermer" variant="neutral" onPress={() => setMenu(false)} />
+          </ScrollView>
+        </SafeAreaView>
+      </View>
+    </Modal>
     <Modal visible={confirmDelete} transparent animationType="fade" onRequestClose={closeConfirmation}>
       <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#0007' }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Annuler la suppression" onPress={closeConfirmation}

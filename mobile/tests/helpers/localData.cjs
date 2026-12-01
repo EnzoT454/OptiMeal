@@ -6,7 +6,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
 // Vrais services et hooks TypeScript ; stockage et identité sont simulés.
 function runtime(options = {}) {
-  const data = options.data ?? new Map(), cache = new Map(), writes = [], prompts = [], reads = [];
+  const data = options.data ?? new Map(), cache = new Map(), writes = [], prompts = [], reads = [], toasts = [];
   let uuid = 0;
   let userId = 'compte-a', hooks;
   const storage = {
@@ -36,6 +36,9 @@ function runtime(options = {}) {
       }) };
       if (name.endsWith('/api')) return { ApiError, api: options.api ?? (async () => ({ items: [], total: 0 })) };
       if (name.endsWith('/search')) return { isOnPromo: o => options.isOnPromo?.(o) ?? false };
+      // Message en bas de l'écran (Toast.tsx, un composant React) : useFollows l'utilise après chaque suivi.
+      // On garde les messages dans « toasts » au lieu de charger le composant.
+      if (name.endsWith('/Toast')) return { useToast: () => toast => toasts.push(toast) };
       if (name.startsWith('.')) return load(path.normalize(path.join(path.dirname(relative), name)) + '.ts');
       throw new Error('Unexpected import: ' + name);
     } });
@@ -72,7 +75,7 @@ function runtime(options = {}) {
       async settled(account) { this.render(account); this.flush(); await tick(); return this.render(account); },
     };
   }
-  return { ApiError, data, writes, reads, prompts, load, hook,
+  return { ApiError, data, writes, reads, prompts, toasts, load, hook,
     account: value => { userId = value; } };
 }
 

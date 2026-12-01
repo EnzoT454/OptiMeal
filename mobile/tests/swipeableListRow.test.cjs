@@ -7,10 +7,11 @@ const ts = require('typescript');
 const tick = () => new Promise(setImmediate);
 
 function row(options = {}) {
-  const slots = [], effects = [], commands = [], animations = [], changes = [];
+  const slots = [], effects = [], commands = [], animations = [], changes = [], toasts = [];
   let cursor = 0, gesture, value = 0;
   const list = { id: 'list-a', name: 'Mes courses', revision: 6 };
-  const props = { list, pinned: false, pinsReady: true, open: false, onOpen: () => changes.push('open'),
+  // favoriteTemplate : la liste favorite déjà créée à partir de cette liste (cœur plein), ou null
+  const props = { list, pinned: false, pinsReady: true, open: false, favoriteTemplate: options.favoriteTemplate ?? null, onOpen: () => changes.push('open'),
     onReveal: open => { props.open = open; }, onFavoriteAdded: () => changes.push('favorite'), onChanged: () => changes.push('lists'), onPinsChanged: () => changes.push('pins') };
   const jsx = (type, props) => ({ type, props: props ?? {} });
   const exports = {};
@@ -30,6 +31,8 @@ function row(options = {}) {
     if (name.includes('@expo/vector-icons')) return { __esModule: true, default: 'Icon' };
     if (name.endsWith('/recipes')) return { RecipeButton: 'Button', recipeColors: { warning: 'red' }, recipeStyles: {} };
     if (name.endsWith('/ListSummaryRow')) return { __esModule: true, default: 'Summary' };
+    // Message en bas de l'écran (« Ajoutée à tes favoris · Annuler ») : on garde chaque message affiché
+    if (name.endsWith('/Toast')) return { useToast: () => toast => toasts.push(toast) };
     if (name.endsWith('/shoppingLists')) return { listsPath: '/api/v1/shopping-lists', listCommand: (path, body, method = 'POST') => ({ key: 'new-key', path, body, method }) };
     if (name.endsWith('/shoppingAccess')) return { pinsPath: '/api/v1/shopping-list-pins' };
     if (name.endsWith('/shoppingReuse')) return { templatesPath: '/api/v1/shopping-list-templates' };
@@ -46,7 +49,7 @@ function row(options = {}) {
     return [tree, ...nodes(tree.props?.children)];
   }
   const render = () => { cursor = 0; const tree = exports.default(props); effects.splice(0).forEach(fn => fn()); return nodes(tree); };
-  return { props, commands, animations, changes, render, get gesture() { return gesture; }, get value() { return value; },
+  return { props, commands, animations, changes, toasts, render, get gesture() { return gesture; }, get value() { return value; },
     button: label => render().find(n => n.props.accessibilityLabel === label || n.props.title === label) };
 }
 
@@ -63,9 +66,27 @@ test('glissement : préserver le défilement vertical et ne jamais exécuter une
 test('actions accessibles au toucher sans glissement et ouverture du bon détail', () => {
   const h = row();
   h.render().find(n => n.type === 'Summary').props.onPress(); assert.deepEqual(h.changes, ['open']);
-  h.button('Actions pour Mes courses').props.onPress(); assert.equal(h.props.open, true);
+  // Appui long : montre les 3 boutons (comme le glissement)
+  h.render().find(n => n.type === 'Summary').props.onLongPress(); assert.equal(h.props.open, true);
+  // Toucher la ligne ouverte la referme sans ouvrir le détail
   h.render().find(n => n.type === 'Summary').props.onPress(); assert.equal(h.props.open, false);
   assert.deepEqual(h.changes, ['open']);
+});
+
+test('« ⋯ » : menu en bas avec les mêmes mots que la page de la liste, sans écrire tant qu’on ne choisit rien', async () => {
+  const h = row();
+  assert.equal(h.button('Ouvrir la liste'), undefined);                 // menu fermé au départ
+  h.button('Options pour Mes courses').props.onPress();
+  assert.deepEqual(h.render().filter(n => n.type === 'Button').map(n => n.props.title),
+    ['Ouvrir la liste', 'Épingler sur Accueil', 'Enregistrer dans les listes favorites', 'Supprimer', 'Fermer']);
+  assert.equal(h.commands.length, 0);
+  h.button('Ouvrir la liste').props.onPress(); assert.deepEqual(h.changes, ['open']);
+  assert.equal(h.button('Fermer'), undefined);                          // le menu s'est refermé
+  // « Supprimer » du menu passe par la même confirmation
+  h.button('Options pour Mes courses').props.onPress();
+  h.render().find(n => n.type === 'Button' && n.props.title === 'Supprimer').props.onPress();
+  assert.equal(h.commands.length, 0);
+  assert.ok(h.render().some(n => n.props.children === 'Supprimer cette liste ?'));
 });
 
 test('cœur : créer un modèle avec révision, sans prix ni achats et conserver la liste', async () => {
@@ -76,8 +97,32 @@ test('cœur : créer un modèle avec révision, sans prix ni achats et conserver
     source_list_id: 'list-a', source_revision: 6, name: 'Mes courses', include_choices: false,
   });
   assert.equal(h.commands[0].command.path, '/api/v1/shopping-list-templates');
-  assert.deepEqual(h.changes, ['favorite', 'lists']);
+  assert.deepEqual(h.changes, ['lists', 'favorite']);
   assert.equal(h.render().some(n => String(n.props.accessibilityLabel).includes('Fermer le message')), false);
+  // Message « Ajoutée à tes favoris » ; Annuler retire la favorite qui vient d'être créée, sans nouveau message
+  assert.equal(h.toasts.length, 1); assert.equal(h.toasts[0].message, 'Ajoutée à tes favoris');
+  h.toasts[0].annuler(); await tick();
+  assert.equal(h.commands[1].command.method, 'DELETE');
+  assert.equal(h.commands[1].command.path, '/api/v1/shopping-list-templates/saved');
+  assert.equal(h.toasts.length, 1);
+});
+
+test('cœur plein : déjà en favori, un appui retire la favorite au lieu d’en créer une copie', async () => {
+  const h = row({ favoriteTemplate: { id: 'tpl-1', revision: 3, name: 'Mes courses' } }); h.props.open = true;
+  assert.equal(h.button('Enregistrer Mes courses dans les listes favorites'), undefined);
+  const heart = h.button('Retirer Mes courses des listes favorites');
+  assert.equal(heart.props.accessibilityState.selected, true);
+  heart.props.onPress(); await tick();
+  assert.equal(h.commands.length, 1);
+  assert.equal(h.commands[0].command.method, 'DELETE');
+  assert.equal(h.commands[0].command.path, '/api/v1/shopping-list-templates/tpl-1');
+  assert.equal(h.commands[0].command.body.expected_revision, 3);
+  assert.deepEqual(h.changes, ['lists']);                               // pas de point « nouvelle favorite »
+  assert.equal(h.toasts[0].message, 'Retirée de tes favoris');
+  // Annuler recrée la favorite à partir de la même liste
+  h.toasts[0].annuler(); await tick();
+  assert.equal(h.commands[1].command.path, '/api/v1/shopping-list-templates');
+  assert.equal(h.commands[1].command.body.source_list_id, 'list-a');
 });
 
 test('épinglage : ne modifier que la cible et permettre le retrait', async () => {

@@ -26,6 +26,10 @@ function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error
     if (name.endsWith('shoppingLists')) return { fetchLists: async (...args) => calls.push(['lists', ...args]) };
     if (name.endsWith('shoppingReuse')) return { fetchTemplates: async (...args) => calls.push(['templates', ...args]) };
     if (name.endsWith('SwipeableListRow') || name.endsWith('ListSummaryRow')) return { __esModule: true, default: 'Row' };
+    // Listes favorites : une ligne par favorite (glisser = Utiliser / Supprimer), testée à part
+    if (name.endsWith('SwipeableTemplateRow')) return { __esModule: true, default: 'TemplateRow' };
+    // « Utiliser » une favorite ouvre la nouvelle liste
+    if (name.endsWith('shoppingNavigation')) return { shoppingListStack: id => ({ index: 0, routes: [{ name: 'ShoppingDetail', params: { id } }] }) };
     throw new Error(name);
   } });
   const render = () => { cursor = 0; return exports.default({ route: { params: { refreshListId } }, navigation: { setParams: value => params.push(value), navigate: (...args) => navigations.push(args) } }); };
@@ -68,21 +72,21 @@ test('récentes : cinq lignes au maximum, Voir tout à gauche et aucun historiqu
 test('sections vides : les listes sauvegardées et leur description sont réservées à Listes favorites', () => {
   const h = overview({ empty: true }), tree = h.render();
   assert.match(text(tree), /Aucune liste pour le moment/);
-  assert.doesNotMatch(text(tree), /Aucune liste sauvegardée|Il s’agit/);
+  assert.doesNotMatch(text(tree), /Aucune liste sauvegardée|Aucune liste favorite|Il s’agit/);
   assert.equal(nodes(tree).some(n => n.props.accessibilityLabel === 'Voir tout l’historique'), false);
   nodes(tree).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
   const saved = h.render();
-  assert.doesNotMatch(text(saved), /Il s’agit de vos listes sauvegardées/); assert.match(text(saved), /Aucune liste sauvegardée/);
+  assert.doesNotMatch(text(saved), /Il s’agit de vos listes sauvegardées/); assert.match(text(saved), /Aucune liste favorite/);
   assert.doesNotMatch(text(saved), /Aucune liste pour le moment|Mes modèles/);
 });
 test('Listes favorites : ouvrir une liste sauvegardée, pagination, puis revenir aux récentes', async () => {
   const h = overview();
   nodes(h.render()).find(n => n.props.accessibilityLabel === 'Listes favorites').props.onPress();
-  const tree = h.render(), saved = nodes(tree).find(n => n.props.accessibilityLabel === 'Ouvrir la liste sauvegardée Semaine');
-  assert.ok(saved); assert.match(text(saved), /Semaine/);
-  assert.equal(nodes(saved).find(n => n.type === 'Icon').props.name, 'leaf');
+  // Une ligne par favorite (SwipeableTemplateRow), qui reçoit la favorite et sait l'ouvrir
+  const tree = h.render(), saved = nodes(tree).find(n => n.type === 'TemplateRow' && n.props.template.name === 'Semaine');
+  assert.ok(saved); assert.equal(saved.props.template.icon, 'leaf');
   assert.equal(nodes(tree).some(n => n.type === 'Row'), false);
-  saved.props.onPress(); assert.deepEqual(JSON.parse(JSON.stringify(h.navigations[0])), ['TemplateDetail', { id: 'template' }]);
+  saved.props.onOpen(); assert.deepEqual(JSON.parse(JSON.stringify(h.navigations[0])), ['TemplateDetail', { id: 'template' }]);
   await nodes(tree).find(n => n.props.title === 'Voir plus de listes sauvegardées').props.onPress();
   assert.deepEqual(h.loads[0], ['templates', true]);
   nodes(tree).find(n => n.props.accessibilityLabel === 'Listes récentes').props.onPress();
@@ -108,7 +112,8 @@ function summary(list) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText, { exports, require(name) {
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-    if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable' };
+    // Platform : ListSummaryRow a une version compacte sur Android ; ici on teste l'affichage d'origine (iOS)
+    if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', Platform: { OS: 'ios' } };
     if (name.includes('@expo/vector-icons')) return { __esModule: true, default: 'Icon' };
     if (name.endsWith('/recipes')) return { recipeStyles: {}, recipeColors: {} };
     if (name.endsWith('shoppingLists')) return { dateLabel: value => value };

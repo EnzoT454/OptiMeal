@@ -1,21 +1,18 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { RecipeButton, RecipeScreen, RecipeTitle, recipeColors, recipeStyles as s } from '../components/recipes';
 import { useShoppingPage } from '../components/lists/useShoppingPage';
 import SwipeableListRow from '../components/lists/SwipeableListRow';
+import SwipeableTemplateRow from '../components/lists/SwipeableTemplateRow';
+import { shoppingListStack } from '../services/shoppingNavigation';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchPins } from '../services/shoppingAccess';
 import { useAuth } from '../context/AuthContext';
 import { fetchLists } from '../services/shoppingLists';
 import { fetchTemplates } from '../services/shoppingReuse';
-import type { ShoppingTemplateIcon } from '../types/shoppingLists';
 import type { ListStackParams } from '../types/navigation';
-
-const modelIcons: Record<ShoppingTemplateIcon, ComponentProps<typeof MaterialCommunityIcons>['name']> = {
-  basket: 'format-list-bulleted', cart: 'clipboard-list-outline', leaf: 'leaf', restaurant: 'silverware-fork-knife', home: 'home-outline',
-};
 const sectionStyle = {
   gap: 12,
   paddingTop: 16,
@@ -79,6 +76,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
           pinned={!!pins && pins.key === pinKey && pins.ids.includes(list.id)} pinsReady={!!pins && pins.key === pinKey}
           open={openId === list.id} onReveal={open => setOpenId(open ? list.id : null)}
           onOpen={() => navigation.navigate('ShoppingDetail', { id: list.id })}
+          favoriteTemplate={templates.items.find(t => !t.deleted && !!t.source_list_id && t.source_list_id === list.id) ?? null}
           onFavoriteAdded={() => setUnseenFavoriteFor(user ?? null)}
           onChanged={() => { void current.load(); void templates.load(); }} onPinsChanged={() => setPinAttempt(value => value + 1)} />)}
         {!!current.error && <RecipeButton title="Réessayer" variant="neutral" disabled={current.loading} onPress={() => void current.load()} />}
@@ -90,16 +88,15 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
     {section === 'saved' && <View style={sectionStyle}>
       {templates.loading && <ActivityIndicator accessibilityLabel="Chargement des listes sauvegardées" color={recipeColors.green} />}
       {!!templates.error && <Text accessibilityRole="alert" style={s.requiredItem}>{templates.error}</Text>}
-      {!templates.loading && !templates.error && !templates.items.length && <Text style={s.body}>Aucune liste sauvegardée.</Text>}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {templates.items.map(template => <Pressable key={template.id} accessibilityRole="button" accessibilityLabel={`Ouvrir la liste sauvegardée ${template.name}`}
-          onPress={() => navigation.navigate('TemplateDetail', { id: template.id })}
-          style={[s.choice, { flexBasis: '45%', flexGrow: 1, alignItems: 'center', gap: 8, paddingVertical: 16 }]}>
-          <View style={s.filterCircle}><MaterialCommunityIcons name={modelIcons[template.icon]} size={28} color={recipeColors.green} accessible={false} /></View>
-          <Text style={[s.body, { color: recipeColors.ink, textAlign: 'center' }]}>{template.name}</Text>
-          <Text style={[s.note, { color: recipeColors.green }]}>Items</Text>
-        </Pressable>)}
-      </View>
+      {!templates.loading && !templates.error && !templates.items.length && <Text style={s.body}>
+        Aucune liste favorite. Dans Listes récentes, glisse une liste vers la gauche et touche le cœur pour l’ajouter ici.
+      </Text>}
+      {/* Une favorite par ligne, comme les listes récentes : glisser = Utiliser / Supprimer, appui long = toutes les options */}
+      {templates.items.filter(template => !template.deleted).map(template => <SwipeableTemplateRow key={template.id} template={template}
+        open={openId === template.id} onReveal={open => setOpenId(open ? template.id : null)}
+        onOpen={() => navigation.navigate('TemplateDetail', { id: template.id })}
+        onUsed={listId => navigation.reset(shoppingListStack(listId))}
+        onChanged={() => { void templates.load(); }} />)}
       {!!templates.error && <RecipeButton title="Réessayer" variant="neutral" disabled={templates.loading} onPress={() => void templates.load()} />}
       {templates.items.length < templates.total && <RecipeButton title="Voir plus de listes sauvegardées" variant="neutral" disabled={templates.loading} onPress={() => void templates.load(true)} />}
     </View>}

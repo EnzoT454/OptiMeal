@@ -16,10 +16,12 @@ export function FigmaRecipeIcon({ name }: { name: keyof typeof icons }) {
 }
 // avecEntete : l'écran a déjà une barre du haut (titre + flèche), qui gère l'espace de la barre d'état.
 // Sans ça, l'espace serait compté deux fois et un grand vide apparaîtrait sous la barre du haut.
-export function RecipeScreen({ children, compact = false, avecEntete = false, footer }: PropsWithChildren<{ compact?: boolean; avecEntete?: boolean; footer?: ReactNode }>) {
-  return <SafeAreaView edges={avecEntete ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: recipeColors.background }}>
-    <View style={{ flex: 1, minHeight: 0 }}>
-      <Screen contentStyle={[recipeStyles.screen, compact && { gap: 12 }]}>{children}</Screen>
+// fond (facultatif) : une autre couleur de fond pour cet écran (ex. l'Accueil, pour que les cartes blanches ressortent).
+export function RecipeScreen({ children, compact = false, avecEntete = false, footer, fond }: PropsWithChildren<{ compact?: boolean; avecEntete?: boolean; footer?: ReactNode; fond?: string }>) {
+  const couleurFond = fond ?? recipeColors.background;
+  return <SafeAreaView edges={avecEntete ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: couleurFond }}>
+    <View style={{ flex: 1, minHeight: 0, backgroundColor: couleurFond }}>
+      <Screen contentStyle={[recipeStyles.screen, compact && { gap: 12 }, { backgroundColor: couleurFond }]}>{children}</Screen>
     </View>
     {footer != null && <View style={{ flexShrink: 0 }}>{footer}</View>}
   </SafeAreaView>;
