@@ -10,6 +10,8 @@ import { discount, storeName } from '../components/promos';
 import { fetchAllOffers, isOnPromo } from '../components/search';
 import { followKey, followsOffer } from '../components/follows';
 import { useFollows } from '../components/useFollows';
+import { marquerPromosVues } from '../components/promosNonVues';
+import { useAuth } from '../context/AuthContext';
 import { PromoList, PromoView, ViewToggle, sectionStyle } from '../components/PromoCard';
 import { OngletsPromos } from '../components/OngletsPromos';
 import type { Offer } from '../types/api';
@@ -43,6 +45,13 @@ export default function FollowsScreen({ navigation }: NativeStackScreenProps<Pro
     return () => { active = false; };
   }, [retry, reloadFollows]));
 
+  // Ouvrir Suivis = voir les promos suivies : le point rouge de l'onglet Promos disparaît.
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!loading && !error) void marquerPromosVues(userId, follows, offers);
+  }, [loading, error, userId, follows, offers]);
+
   const followed = offers.filter(o => follows.some(f => followsOffer(f, o)));
   const onPromo = followed.filter(isOnPromo).sort((a, b) => (discount(b) ?? 0) - (discount(a) ?? 0));
   const waiting = followed.filter(o => !isOnPromo(o));
@@ -56,7 +65,7 @@ export default function FollowsScreen({ navigation }: NativeStackScreenProps<Pro
     <RecipeTitle>Promos</RecipeTitle>
     {!!followError && <Message text={followError} />}
 
-    <OngletsPromos actif="suivis" nbSuivis={onPromo.length} />
+    <OngletsPromos actif="suivis" />
 
     {loading ? <ActivityIndicator color={recipeColors.green} style={{ marginTop: 24 }} />
       : error ? <View style={recipeStyles.notice}>

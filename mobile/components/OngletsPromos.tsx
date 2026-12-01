@@ -1,6 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { recipeColors as c } from './recipes';
+import { useNouveauSuivi } from './useFollows';
+import { usePointPromos } from './promosNonVues';
 
 export type OngletPromo = 'promos' | 'idees' | 'suivis';
 
@@ -12,9 +15,25 @@ const ONGLETS: { id: OngletPromo; label: string; ecran: string; largeur: number 
 ];
 
 // Sélecteur segmenté de l'onglet Promos : 3 vues de la même page.
-// nbSuivis = produits suivis en promo cette semaine (pastille rouge, comme une notification).
-export function OngletsPromos({ actif, nbSuivis = 0 }: { actif: OngletPromo; nbSuivis?: number }) {
+// Sur « Suivis » :
+//   - point rouge (sans chiffre) : un produit suivi est en promo et pas encore vu.
+//     Il disparaît quand on ouvre Suivis (voir promosNonVues.ts).
+//   - « +1 » vert qui apparaît puis disparaît : on vient de suivre un produit.
+export function OngletsPromos({ actif }: { actif: OngletPromo }) {
   const navigation = useNavigation<any>();
+  const nouvellesPromos = usePointPromos();
+
+  // Animation du « +1 » : 0 = caché, 1 = visible
+  const plusUn = useRef(new Animated.Value(0)).current;
+  useNouveauSuivi(() => {
+    plusUn.stopAnimation();
+    plusUn.setValue(0);
+    Animated.sequence([
+      Animated.spring(plusUn, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
+      Animated.delay(900),
+      Animated.timing(plusUn, { toValue: 0, duration: 300, useNativeDriver: true }),
+    ]).start();
+  });
 
   function ouvrir(o: typeof ONGLETS[number]) {
     if (o.id === actif) return;
@@ -27,13 +46,13 @@ export function OngletsPromos({ actif, nbSuivis = 0 }: { actif: OngletPromo; nbS
     <View style={styles.barre} accessibilityRole="tablist">
       {ONGLETS.map((o) => {
         const estActif = o.id === actif;
-        const pastille = o.id === 'suivis' && nbSuivis > 0;
+        const point = o.id === 'suivis' && nouvellesPromos && !estActif;
         return (
           <Pressable
             key={o.id}
             accessibilityRole="tab"
             accessibilityState={{ selected: estActif }}
-            accessibilityLabel={pastille ? `${o.label}, ${nbSuivis} en promo` : o.label}
+            accessibilityLabel={point ? `${o.label}, nouvelle promo sur un produit suivi` : o.label}
             onPress={() => ouvrir(o)}
             style={[styles.onglet, { flex: o.largeur }, estActif && styles.ongletActif]}
           >
@@ -46,10 +65,15 @@ export function OngletsPromos({ actif, nbSuivis = 0 }: { actif: OngletPromo; nbS
             >
               {o.label}
             </Text>
-            {pastille && (
-              <View style={styles.pastille} accessible={false}>
-                <Text style={styles.textePastille} maxFontSizeMultiplier={1.2}>{nbSuivis}</Text>
-              </View>
+            {point && <View style={styles.point} accessible={false} />}
+            {o.id === 'suivis' && (
+              <Animated.View pointerEvents="none" accessible={false}
+                style={[styles.plusUn, {
+                  opacity: plusUn,
+                  transform: [{ scale: plusUn.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }],
+                }]}>
+                <Text style={styles.textePlusUn} maxFontSizeMultiplier={1.2}>+1</Text>
+              </Animated.View>
             )}
           </Pressable>
         );
@@ -67,6 +91,10 @@ const styles = StyleSheet.create({
   },
   texte: { fontFamily: 'DMSans_500Medium', fontSize: 14, lineHeight: 19, color: c.muted, flexShrink: 1 },
   texteActif: { fontFamily: 'DMSans_700Bold', color: c.ink },
-  pastille: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#d1361b' },
-  textePastille: { fontFamily: 'DMSans_700Bold', fontSize: 11, lineHeight: 14, color: 'white' },
+  // Point rouge : nouvelle promo sur un produit suivi
+  point: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#d1361b' },
+  // « +1 » vert, posé à droite du mot « Suivis » sans pousser le texte
+  plusUn: { position: 'absolute', right: 4, minWidth: 24, height: 20, borderRadius: 10, paddingHorizontal: 5,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: c.green },
+  textePlusUn: { fontFamily: 'DMSans_700Bold', fontSize: 11, lineHeight: 14, color: 'white' },
 });

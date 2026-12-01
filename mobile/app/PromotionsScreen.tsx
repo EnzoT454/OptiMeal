@@ -9,7 +9,10 @@ import { RecipeButton, RecipeChip, RecipeScreen, RecipeTitle, recipeColors, reci
 import { ON_DATE, RETAILERS, discount } from '../components/promos';
 import { fetchAllOffers, fetchKeywords, isOnPromo, searchScore, searchWords } from '../components/search';
 import { PromoList, PromoView, ViewToggle, sectionStyle } from '../components/PromoCard';
-import { followedOnPromo, followsOffer } from '../components/follows';
+import { followsOffer } from '../components/follows';
+import { verifierPromosSuivies } from '../components/promosNonVues';
+import { deal } from '../components/deal';
+import { useAuth } from '../context/AuthContext';
 import { useFollows } from '../components/useFollows';
 import { OngletsPromos } from '../components/OngletsPromos';
 import { CATEGORIES, CategoryRow } from '../components/categories';
@@ -77,8 +80,12 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
     found.forEach(({ o }) => { if (o.category_id != null) result[o.category_id] = (result[o.category_id] ?? 0) + 1; });
     return result;
   }, [found]);
-  // Nombre de produits suivis en promo cette semaine (pastille rouge de l'onglet « Suivis »).
-  const alerts = useMemo(() => followedOnPromo(follows, offers), [follows, offers]);
+  // Point rouge à côté de « Suivis » : un produit suivi est en promo et pas encore vu.
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (offers.length) void verifierPromosSuivies(userId, follows, offers);
+  }, [userId, follows, offers]);
   const list = (items: Offer[]) => <PromoList offers={items} view={view}
     onOpen={o => navigation.navigate('Detail', { offer: o })}
     isFollowed={o => follows.some(f => followsOffer(f, o))} onToggleFollow={toggleFollow} />;
@@ -115,7 +122,7 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
     </View>
     {!!followError && <Message text={followError} />}
 
-    <OngletsPromos actif="promos" nbSuivis={alerts} />
+    <OngletsPromos actif="promos" />
 
     {/* Recherche compacte : loupe, champ, et ✕ pour effacer */}
     <View style={styles.recherche}>
@@ -150,7 +157,9 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
               style={({ pressed }) => [styles.suggestion, index > 0 && styles.separateur, pressed && { backgroundColor: recipeColors.light }]}>
               <MaterialCommunityIcons name="magnify" size={18} color={recipeColors.muted} accessible={false} />
               <Text style={styles.texteSuggestion} numberOfLines={1}>{o.product_name}</Text>
-              {pct != null && <View style={styles.pastille}><Text style={styles.textePastille}>−{pct} %</Text></View>}
+              {pct != null && <View style={[styles.pastille, deal(pct) && { backgroundColor: deal(pct)!.background }]}>
+                <Text style={[styles.textePastille, deal(pct) && { color: deal(pct)!.color }]}>−{pct} %</Text>
+              </View>}
             </Pressable>
           );
         })}
