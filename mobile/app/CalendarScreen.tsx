@@ -56,7 +56,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   // ---- L'état de l'écran ----
   const [lundi, setLundi] = useState(() => mondayOf(new Date()));    // la semaine affichée
   const [mois, setMois] = useState(() => new Date());                // le mois de la grille
-  const [moisOuvert, setMoisOuvert] = useState(true);                 // grille ouverte au départ
+  const [moisOuvert, setMoisOuvert] = useState(false);                // fermé au départ : seulement la semaine
   const [entries, setEntries] = useState<MealPlanEntry[]>([]);        // tous les repas du mois
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -107,6 +107,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   function allerAuJour(jour: Date) {            // toucher un jour dans la grille
     setLundi(mondayOf(jour));
     if (jour.getMonth() !== mois.getMonth()) setMois(jour); // jour gris d'un autre mois
+    setMoisOuvert(false);                       // le mois se referme : on voit les repas de la semaine
   }
 
   function allerAujourdhui() {
@@ -119,21 +120,34 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
     setEntries((avant) => avant.map((e) => (e.id === nouveau.id ? nouveau : e)));
   const ajouterLocal = (nouveau: MealPlanEntry) => setEntries((avant) => [...avant, nouveau]);
 
-  // ---- Ajouter un repas (appelé par le panneau +) ----
-  async function ajouter(meal: MealType, recette: RecipeSummary | null, texte: string, portions: number) {
-    if (jourAjout === null) return;
+  // ---- Ajouter un repas (appelé par le + d'une recette dans le panneau) ----
+  // Le panneau reste ouvert : on peut ajouter plusieurs plats. Renvoie le repas créé, ou null si erreur.
+  async function ajouter(meal: MealType, recette: RecipeSummary | null, texte: string, portions: number): Promise<MealPlanEntry | null> {
+    if (jourAjout === null) return null;
     try {
-      ajouterLocal(await addEntry({
+      const nouveau = await addEntry({
         date: toISODate(jourAjout),
         meal,
         recipe_id: recette ? recette.id : null,
         recipe_name: recette ? recette.name : null,
         free_text: recette ? null : texte,
         servings: portions,
-      }));
-      setJourAjout(null);
+      });
+      ajouterLocal(nouveau);
+      return nouveau;
     } catch {
-      setErreur("Impossible d'ajouter ce repas.");
+      return null;
+    }
+  }
+
+  // ---- Retirer un repas depuis le panneau (toucher le ✓) ----
+  async function retirerDuPanneau(id: string): Promise<boolean> {
+    try {
+      await removeEntry(id);
+      setEntries((avant) => avant.filter((e) => e.id !== id));
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -230,13 +244,17 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
           onBasculer={() => setMoisOuvert(!moisOuvert)}
           onMois={changerMois}
           onJour={allerAuJour}
+          onSemaine={(decalage) => allerSemaine(addDays(lundi, 7 * decalage))}
+          titreSemaine={titreSemaine(lundi)}
+          sousTitre={`${semaineRelative(lundi)} · ${nbRepas === 0 ? "aucun repas" : `${nbRepas} repas`}`}
           estAujourdhui={cetteSemaine}
           onAujourdhui={allerAujourdhui}
         />
       )}
 
-      {/* ---- « Semaine du 2 au 8 nov. » ---- */}
-      <View style={styles.semaine}>
+      {/* ---- « Semaine du 2 au 8 nov. » : dans Épicerie, ou sous le mois ouvert
+            (quand le mois est fermé, la semaine est déjà dans l'en-tête de MonthGrid) ---- */}
+      {(vue === "epicerie" || moisOuvert) && <View style={styles.semaine}>
         <Pressable onPress={() => allerSemaine(addDays(lundi, -7))} hitSlop={12} style={styles.fleche} accessibilityLabel="Semaine précédente">
           <Ionicons name="chevron-back" size={18} color={recipeColors.green} />
         </Pressable>
@@ -249,7 +267,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
         <Pressable onPress={() => allerSemaine(addDays(lundi, 7))} hitSlop={12} style={styles.fleche} accessibilityLabel="Semaine suivante">
           <Ionicons name="chevron-forward" size={18} color={recipeColors.green} />
         </Pressable>
-      </View>
+      </View>}
 
     </>;
 
@@ -293,16 +311,27 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
                     </Text>
                   </View>
 
-                  {/* Les repas (rien si le jour est vide : la ligne reste fine) */}
+                  {/* Les repas ; un jour vide montre une petite ligne « + Ajouter un repas » */}
                   <View style={styles.repas}>
                     {repasDuJour.map((e) => (
                       <CarteRepas key={e.id} repas={e} onPress={() => setRepasOuvert(e)} />
                     ))}
+                    {repasDuJour.length === 0 && (
+                      <Pressable onPress={() => setJourAjout(jour)} accessibilityRole="button"
+                        accessibilityLabel={`Ajouter un repas le ${jour.getDate()}`}
+                        style={({ pressed }) => [styles.ajoutVide, pressed && { opacity: 0.7 }]}>
+                        <Ionicons name="add" size={16} color={recipeColors.green} />
+                        <Text style={styles.ajoutVideTexte} maxFontSizeMultiplier={MAX}>Ajouter un repas</Text>
+                      </Pressable>
+                    )}
                   </View>
 
-                  <Pressable onPress={() => setJourAjout(jour)} hitSlop={10} style={styles.plus} accessibilityLabel={`Ajouter un repas le ${jour.getDate()}`}>
-                    <Ionicons name="add" size={18} color={recipeColors.green} />
-                  </Pressable>
+                  {/* Le + à droite seulement s'il y a déjà des repas (sinon la ligne ci-dessus suffit) */}
+                  {repasDuJour.length > 0 && (
+                    <Pressable onPress={() => setJourAjout(jour)} hitSlop={10} style={styles.plus} accessibilityLabel={`Ajouter un repas le ${jour.getDate()}`}>
+                      <Ionicons name="add" size={18} color={recipeColors.green} />
+                    </Pressable>
+                  )}
                 </View>
               );
             })}
@@ -310,7 +339,8 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
         )}
       </>)}
 
-      <AddMealSheet jour={jourAjout} onClose={() => setJourAjout(null)} onAdd={ajouter} />
+      <AddMealSheet jour={jourAjout} onClose={() => setJourAjout(null)} onAdd={ajouter} onRemove={retirerDuPanneau}
+        repasDuJour={jourAjout ? entries.filter((e) => e.date === toISODate(jourAjout)) : []} />
       <MealActionsSheet
         repas={repasOuvert}
         onClose={() => setRepasOuvert(null)}
@@ -369,6 +399,9 @@ const styles = StyleSheet.create({
   chiffre: { fontFamily: "DMSans_700Bold", fontSize: 16, lineHeight: 20, color: recipeColors.ink },
   jourNom: { fontFamily: "DMSans_500Medium", fontSize: 10, lineHeight: 13, color: recipeColors.muted },
   repas: { flex: 1, gap: 6 },
+  ajoutVide: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 34, paddingHorizontal: 10, borderRadius: 10,
+    borderWidth: 1.5, borderStyle: "dashed", borderColor: recipeColors.border },
+  ajoutVideTexte: { fontFamily: "DMSans_500Medium", fontSize: 13, lineHeight: 17, color: recipeColors.green },
   plus: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: recipeColors.light },
   carte: { flexDirection: "row", alignItems: "center", gap: 8, padding: 4, paddingLeft: 0, borderRadius: 10, backgroundColor: recipeColors.background, overflow: "hidden" },
   barre: { width: 4, alignSelf: "stretch" },
