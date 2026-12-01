@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -10,6 +10,7 @@ import { Page, RecipeScope, RecipeSummary, RecipeSort } from '../types/api';
 import { RecipeStackParams } from '../types/navigation';
 import RecipeImage from '../components/RecipeImage';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/Toast';
 
 type Section = Exclude<RecipeScope, 'accessible'>;
 // largeur : « Mes recettes » est plus long, il reçoit un peu plus de place
@@ -37,6 +38,18 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
   const [favoriteError, setFavoriteError] = useState('');
   const favoriteRequests = useRef(new Set<string>());
   const activeView = useRef<object | null>(null);
+  const afficherToast = useToast();
+  // « +1 » vert à côté de « Favoris » quand on ajoute une recette (apparaît puis disparaît)
+  const plusUnFavoris = useRef(new Animated.Value(0)).current;
+  function animerPlusUn() {
+    plusUnFavoris.stopAnimation();
+    plusUnFavoris.setValue(0);
+    Animated.sequence([
+      Animated.spring(plusUnFavoris, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
+      Animated.delay(900),
+      Animated.timing(plusUnFavoris, { toValue: 0, duration: 300, useNativeDriver: true }),
+    ]).start();
+  }
   const activeSection = session ? section : 'discover';
   const activeSort = sorts[activeSection];
   const sortOptions: { value: RecipeSort; label: string }[] =
@@ -54,7 +67,8 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
     if (!session) { requestSignIn('Connecte-toi pour ajouter tes propres recettes.'); return; }
     navigation.navigate('Editor');
   }
-  async function toggleFavorite(recipe: RecipeSummary) {
+  // annulation = true quand c'est le bouton « Annuler » du message : pas de nouveau message ni de « +1 »
+  async function toggleFavorite(recipe: RecipeSummary, annulation = false) {
     if (!session) { requestSignIn('Connecte-toi pour enregistrer tes recettes favorites.'); return; }
     if (favoriteRequests.current.has(recipe.id)) return;
     const view = activeView.current;
@@ -67,11 +81,20 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
         if (activeView.current) setRetry(value => value + 1);
         return;
       }
-      if (activeSection === 'favorites' && recipe.is_favorite) {
-        if (items.length === 1 && offset > 0) setOffset(value => Math.max(0, value - 20));
+      if (activeSection === 'favorites') {
+        // Dans « Favoris », on recharge : la recette disparaît (retrait) ou revient (Annuler)
+        if (recipe.is_favorite && items.length === 1 && offset > 0) setOffset(value => Math.max(0, value - 20));
         setRetry(value => value + 1);
       } else {
         setItems(previous => previous.map(item => item.id === recipe.id ? { ...item, is_favorite: !recipe.is_favorite } : item));
+      }
+      if (!annulation) {
+        if (!recipe.is_favorite && activeSection !== 'favorites') animerPlusUn();
+        afficherToast({
+          message: recipe.is_favorite ? 'Retirée de tes favoris' : 'Ajoutée à tes favoris',
+          icone: recipe.is_favorite ? 'heart-off-outline' : 'heart',
+          annuler: () => { void toggleFavorite({ ...recipe, is_favorite: !recipe.is_favorite }, true); },
+        });
       }
     } catch (e) {
       if (activeView.current === view) setFavoriteError((e as Error).message);
@@ -112,6 +135,12 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
         {/* Une seule ligne : avec une grande police, le texte rapetisse au lieu d'être coupé au milieu d'un mot */}
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.2}
           style={[recipeStyles.body, { fontFamily: 'DMSans_700Bold', textAlign: 'center', color: activeSection === option.value ? 'white' : recipeColors.green }]}>{option.label}</Text>
+        {option.value === 'favorites' && <Animated.View pointerEvents="none" accessible={false}
+          style={{ position: 'absolute', right: 2, top: 4, minWidth: 24, height: 20, borderRadius: 10, paddingHorizontal: 5,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: recipeColors.green,
+            opacity: plusUnFavoris, transform: [{ scale: plusUnFavoris.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) }] }}>
+          <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 11, lineHeight: 14, color: 'white' }} maxFontSizeMultiplier={1.2}>+1</Text>
+        </Animated.View>}
       </Pressable>)}
     </View>
     <RecipeField label="Rechercher" placeholder={activeSection === 'mine' ? 'Rechercher dans mes recettes' : activeSection === 'favorites' ? 'Rechercher dans mes favoris' : 'Rechercher une recette publique'}
@@ -199,8 +228,8 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
           style={({ pressed }) => ({ position: 'absolute', top: 22, right: 22, width: 48, height: 48, borderRadius: 24,
             alignItems: 'center', justifyContent: 'center', backgroundColor: 'white',
             borderWidth: 1, borderColor: recipeColors.border, opacity: pressed ? 0.75 : 1 })}>
-          {pendingFavorites.has(recipe.id) ? <ActivityIndicator size="small" color={recipeColors.green} /> :
-            <MaterialCommunityIcons name={recipe.is_favorite ? 'heart' : 'heart-outline'} size={24} color={recipeColors.green} accessible={false} />}
+          {/* Le cœur reste affiché (plus pâle) pendant l'enregistrement, pour pouvoir rebondir ensuite */}
+          <CoeurAnime favori={recipe.is_favorite} enCours={pendingFavorites.has(recipe.id)} />
         </Pressable>
       </View>;
       })}
@@ -208,4 +237,22 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
       {offset + 20 < total && <Button title="Page suivante" onPress={() => { setItems([]); setBusy(true); setOffset(offset + 20); }} />}
     </>}
   </RecipeScreen>;
+}
+
+// Cœur qui fait un petit rebond quand la recette devient favorite (pas au premier affichage)
+function CoeurAnime({ favori, enCours }: { favori: boolean; enCours: boolean }) {
+  const taille = useRef(new Animated.Value(1)).current;
+  const avant = useRef(favori);
+  useEffect(() => {
+    if (favori && !avant.current) {
+      Animated.sequence([
+        Animated.timing(taille, { toValue: 1.35, duration: 120, useNativeDriver: true }),
+        Animated.spring(taille, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      ]).start();
+    }
+    avant.current = favori;
+  }, [favori, taille]);
+  return <Animated.View style={{ opacity: enCours ? 0.4 : 1, transform: [{ scale: taille }] }}>
+    <MaterialCommunityIcons name={favori ? 'heart' : 'heart-outline'} size={24} color={recipeColors.green} accessible={false} />
+  </Animated.View>;
 }
