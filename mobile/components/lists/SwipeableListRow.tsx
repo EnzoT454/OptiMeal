@@ -128,11 +128,13 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, favori
           style={{ backgroundColor: c.background, padding: 20, borderTopLeftRadius: 22, borderTopRightRadius: 22 }}>
           <ScrollView contentContainerStyle={{ gap: 12 }}>
             <Text accessibilityRole="header" style={s.sectionTitle} numberOfLines={2}>{list.name}</Text>
-            <RecipeButton title={favoriteTemplate ? 'Retirer des listes favorites' : 'Ajouter aux listes favorites'} variant="neutral" disabled={busy}
-              onPress={() => { setMenu(false); void (favoriteTemplate ? removeFavorite(favoriteTemplate) : saveFavorite()); }} />
-            <RecipeButton title={pinned ? 'Désépingler de l’Accueil' : 'Épingler sur l’Accueil'} variant="neutral" disabled={busy || !pinsReady}
+            {/* Mêmes mots et même ordre que le menu « ⋯ » de la page de la liste (Ma liste) */}
+            <RecipeButton title="Ouvrir la liste" variant="neutral" onPress={() => { setMenu(false); onOpen(); }} />
+            <RecipeButton title={pinned ? 'Ne plus épingler sur Accueil' : 'Épingler sur Accueil'} variant="neutral" disabled={busy || !pinsReady}
               onPress={() => { setMenu(false); void togglePin(); }} />
-            <RecipeButton title="Supprimer la liste" variant="neutral" textStyle={{ color: c.warning }} disabled={busy}
+            <RecipeButton title={favoriteTemplate ? 'Retirer des listes favorites' : 'Enregistrer dans les listes favorites'} variant="neutral" disabled={busy}
+              onPress={() => { setMenu(false); void (favoriteTemplate ? removeFavorite(favoriteTemplate) : saveFavorite()); }} />
+            <RecipeButton title="Supprimer" variant="neutral" textStyle={{ color: c.warning }} disabled={busy}
               onPress={() => { setMenu(false); setConfirmDelete(true); }} />
             <RecipeButton title="Fermer" variant="neutral" onPress={() => setMenu(false)} />
           </ScrollView>

@@ -8,7 +8,7 @@ const ts = require('typescript');
 function detail({ visibility = 'private', owned = true, signedIn = true, fail = false, deferred = false } = {}) {
   const recipe = { id: 'recipe_test', name: 'Soupe', description: 'Soupe', visibility, is_owned: owned,
     is_favorite: false, ingredients: [], instructions: [], total_time_minutes: 20, servings: 2, tags: [] };
-  const states = [recipe], calls = [], alerts = [];
+  const states = [recipe], calls = [], alerts = [], toasts = [];
   let cursor = 0, complete;
   const jsx = (type, props) => ({ type, props: props ?? {} });
   const ui = new Proxy({}, { get: (_, name) => String(name) });
@@ -27,16 +27,19 @@ function detail({ visibility = 'private', owned = true, signedIn = true, fail = 
     if (name === 'react-native') return { Text: 'Text', View: 'View', Alert: { alert: (...args) => alerts.push(args) } };
     if (name.includes('AuthContext')) return { useAuth: () => ({ session: signedIn ? { user: { id: 'alice' } } : null }) };
     if (name.endsWith('services/recipeForm')) return { recipeBadges: () => [], difficultyLabels: {} };
+    // Message en bas de l'écran (« Ajoutée à tes favoris · Annuler ») : on garde chaque message affiché
+    if (name.endsWith('/Toast')) return { useToast: () => toast => toasts.push(toast) };
     if (name.endsWith('services/api')) return { api: (url, options) => {
       calls.push({ url, options });
       if (fail) return Promise.reject(new Error('Réseau indisponible'));
+      if (url.endsWith('/favorite')) return Promise.resolve();          // favori : pas de corps à lire
       const result = { item: { ...recipe, visibility: JSON.parse(options.body).visibility } };
       return deferred ? new Promise(resolve => { complete = () => resolve(result); }) : Promise.resolve(result);
     } };
     return ui;
   } });
   const render = () => { cursor = 0; return exports.default({ route: { params: { id: recipe.id } }, navigation: {} }); };
-  return { render, calls, alerts, states, complete: () => complete() };
+  return { render, calls, alerts, states, toasts, complete: () => complete() };
 }
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
@@ -120,4 +123,17 @@ test('une recette publique reste modifiable mais ne propose ni retrait ni suppre
   assert.equal(button(tree, 'Rendre privée'), undefined);
   assert.equal(button(tree, 'Supprimer'), undefined);
   assert.equal(button(tree, 'Publier la recette'), undefined);
+});
+
+test('favori depuis le détail : message « Ajoutée à tes favoris », Annuler remet le bouton comme avant', async () => {
+  const d = detail();
+  button(d.render(), 'Ajouter aux favoris').props.onPress(); await flush();
+  assert.equal(d.calls[0].url, '/api/v1/recipes/recipe_test/favorite');
+  assert.equal(d.calls[0].options.method, 'PUT');
+  assert.ok(button(d.render(), 'Retirer des favoris'));
+  assert.equal(d.toasts.length, 1); assert.equal(d.toasts[0].message, 'Ajoutée à tes favoris');
+  d.toasts[0].annuler(); await flush();
+  assert.equal(d.calls[1].options.method, 'DELETE');
+  assert.ok(button(d.render(), 'Ajouter aux favoris'));
+  assert.equal(d.toasts.length, 1);                                    // Annuler n'affiche pas un 2e message
 });

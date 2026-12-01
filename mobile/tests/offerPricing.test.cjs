@@ -40,9 +40,11 @@ function loadUI(relative) {
     module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX,
   } }).outputText, { exports, require(name) {
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
-    if (name === 'react') return { useState: v => [v, () => {}], useEffect() {} };
+    if (name === 'react') return { useState: v => [v, () => {}], useEffect() {}, useRef: v => ({ current: v }) };
+    // Animated : rebond du bouton Suivre et de la cloche (sans effet dans le test) ; Linking : « Voir chez … »
     if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', Image: 'Image',
-      StyleSheet: { create: x => x } };
+      StyleSheet: { create: x => x }, Linking: { openURL() {} },
+      Animated: { View: 'Animated', Value: class {}, timing: () => ({ start() {} }), spring: () => ({ start() {} }), sequence: () => ({ start() {} }) } };
     if (name.endsWith('/offerPricing')) return pricing;
     if (name.endsWith('/useFollows')) return { useFollows: () => ({ follows: [], busy: false, error: '', toggle() {} }) };
     if (name.endsWith('/promos')) return loadUI('components/promos.ts');
@@ -77,12 +79,24 @@ for (const name of ['PromoCard', 'PromoTile']) {
   });
 }
 
+// Tous les éléments de l'arbre (pour lire les étiquettes d'accessibilité)
+function allNodes(tree) {
+  if (!tree || typeof tree !== 'object') return [];
+  if (Array.isArray(tree)) return tree.flatMap(allNodes);
+  if (typeof tree.type === 'function') return allNodes(tree.type(tree.props));
+  return [tree, ...allNodes(tree.props?.children)];
+}
+
 test('détail : prix limité et dates, sans inventer un prix régulier', () => {
-  const text = textContent(loadUI('app/PromoDetailScreen.tsx').default({
+  const tree = loadUI('app/PromoDetailScreen.tsx').default({
     navigation: { goBack() {} }, route: { params: { offer: displayedOil } },
-  }));
+  });
+  const text = textContent(tree);
   assert.match(text, /7,77/);
   assert.match(text, /Limite de 4 unités, puis 10,00/);
-  assert.match(text, /12 novembre au 18 novembre/);
-  assert.doesNotMatch(text, /Prix régulier|Économisez|%/);
+  // La date de fin est affichée en étiquette en haut (« Jusqu’au 18 novembre ») ;
+  // les deux dates restent lues par le lecteur d'écran.
+  assert.match(text, /Jusqu’au 18 novembre/);
+  assert.ok(allNodes(tree).some(n => /12 novembre au 18 novembre/.test(n.props?.accessibilityLabel ?? '')));
+  assert.doesNotMatch(text, /Prix régulier|Économisez|économises|%/);
 });

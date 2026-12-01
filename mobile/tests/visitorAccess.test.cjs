@@ -8,7 +8,7 @@ const ts = require('typescript');
 // Même approche sans environnement natif que les tests de services existants :
 // rendre les composants avec des ports simulés, puis exercer leurs actions.
 function screen(file, { session = null, states = {}, apiFailure = false } = {}) {
-  const requests = [], calls = [], navigations = [], effects = [];
+  const requests = [], calls = [], navigations = [], effects = [], toasts = [];
   const auth = { session, loading: false, signInReason: null,
     requestSignIn: reason => requests.push(reason), dismissSignIn() {},
     forgotten: 0, async forgetDeletedAccount() { auth.forgotten++; } };
@@ -34,7 +34,12 @@ function screen(file, { session = null, states = {}, apiFailure = false } = {}) 
     if (name === 'expo-font') return { useFonts: () => [true, null] };
     if (name === 'react-native') return { Text: 'Text', View: 'View', Pressable: 'Pressable', Modal: 'Modal', TextInput: 'TextInput',
       useWindowDimensions: () => ({ width: 360, height: 800, fontScale: 1 }),
-      StyleSheet: { create: value => value }, Alert: { alert() {} } };
+      StyleSheet: { create: value => value }, Alert: { alert() {} },
+      // Animated : rebond du cœur et « +1 » sur Favoris (sans effet dans le test)
+      Animated: { View: 'Animated', Value: class { setValue() {} stopAnimation() {} interpolate() { return 0; } },
+        spring: () => ({ start() {} }), timing: () => ({ start() {} }), sequence: () => ({ start() {} }), delay: () => ({ start() {} }) } };
+    // Message en bas de l'écran : rien à afficher pour un visiteur (il doit d'abord se connecter)
+    if (name.endsWith('/Toast')) return { useToast: () => toast => toasts.push(toast), ToastProvider: 'ToastProvider' };
     if (name === 'react-native-safe-area-context') return { SafeAreaProvider: 'SafeAreaProvider', SafeAreaView: 'SafeAreaView',
       useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
     if (name === 'expo-status-bar') return { StatusBar: 'StatusBar' };
@@ -48,7 +53,7 @@ function screen(file, { session = null, states = {}, apiFailure = false } = {}) 
   } }).outputText, { exports, require: requireMock, URLSearchParams });
   const navigation = { navigate: (...args) => navigations.push(args) };
   const render = (props = {}) => (exports.default ?? exports.AccountRequired)({ navigation, ...props });
-  return { render, requests, calls, navigations, effects, auth };
+  return { render, requests, calls, navigations, effects, auth, toasts };
 }
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
@@ -101,6 +106,7 @@ test('un visiteur doit se connecter avant ajout ou consultation des favoris', ()
   assert.equal(list.requests.length, 3);
   assert.equal(list.navigations.length, 0);
   assert.equal(list.calls.length, 0);
+  assert.equal(list.toasts.length, 0);
 });
 
 test('un compte connecté peut ouvrir l’ajout de recette', () => {
@@ -162,6 +168,7 @@ test('ajouter un favori sans compte ne déclenche aucune écriture API', async (
   await button(tree, 'Ajouter aux favoris').props.onPress();
   assert.equal(detail.requests.length, 1);
   assert.equal(detail.calls.length, 0);
+  assert.equal(detail.toasts.length, 0);                                // aucun « Ajoutée à tes favoris » sans compte
 });
 
 test('la suppression du compte est absente pour les visiteurs et demande une confirmation exacte', async () => {

@@ -26,6 +26,7 @@ test('Accueil : toucher une liste cible son détail dans Listes, avec un retour 
     if (name === 'react') return {
       useState(initial) { const i = cursor++; slots[i] ??= { value: initial }; return [slots[i].value, value => { slots[i].value = value; }]; },
       useCallback(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((v, n) => v !== slots[i].deps[n])) slots[i] = { fn, deps }; return slots[i].fn; },
+      useEffect() {},   // l'Accueil vérifie les promos suivies non vues (point rouge sur Suivis) : sans effet ici
     };
     if (name === '@react-navigation/native') return { useNavigation: () => navigation, useFocusEffect: fn => { if (fn !== lastFocus) { lastFocus = fn; effects.push(fn); } } };
     if (name === 'react-native') return { Text: 'Text', View: 'View', Pressable: 'Pressable', Image: 'Image', ScrollView: 'ScrollView', ActivityIndicator: 'Spinner', FlatList: 'FlatList', useWindowDimensions: () => ({ width: 390 }), StyleSheet: { create: x => x } };
@@ -41,6 +42,9 @@ test('Accueil : toucher une liste cible son détail dans Listes, avec un retour 
     if (name.endsWith('/follows')) return { followsOffer: () => false };
     if (name.endsWith('/useFollows')) return { useFollows: () => ({ follows: [], recharger: rec }) };
     if (name.endsWith('/MenuCompte')) return { __esModule: true, default: 'Menu' };
+    // Couleur des « −% » (comme la page Promos) et point rouge sur Suivis
+    if (name.endsWith('/deal')) return { deal: () => null };
+    if (name.endsWith('/promosNonVues')) return { verifierPromosSuivies: async () => {} };
     throw new Error(name);
   });
   function nodes(tree) {
