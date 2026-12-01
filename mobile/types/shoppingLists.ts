@@ -189,6 +189,9 @@ export interface ShoppingTemplateItem {
 }
 export interface ShoppingTemplateRead { kind?: ShoppingListKind | null;
   id: string; name: string; icon: ShoppingTemplateIcon; revision: number;
+  // Liste d'origine (null pour les anciennes favorites ou si la liste a été supprimée).
+  // Sert à savoir si une liste récente est déjà en favori (cœur plein). Renvoyé par le backend après la migration.
+  source_list_id?: string | null;
   items: ShoppingTemplateItem[]; deleted: boolean; created_at: string; updated_at: string;
 }
 export interface ShoppingTemplateCreate {
