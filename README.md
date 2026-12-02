@@ -382,7 +382,8 @@ OptiMeal/
 │   │       ├── 0021_shopping_list_pin.py # Préférence d’épinglage
 │   │       ├── 0022_product_follows.py # Produits suivis par compte
 │   │       ├── 0023_shopping_list_kind.py # Types Articles / Produits
-│   │       └── 0024_multiple_shopping_pins.py # Plusieurs listes épinglées
+│   │       ├── 0024_multiple_shopping_pins.py # Plusieurs listes épinglées
+│   │       └── 0025_template_source.py    # Origine des listes favorites et état du cœur
 │   ├── docs/                         # Guides techniques du backend
 │   │   ├── APIFY.md                  # Utilisation du connecteur Maxi
 │   │   ├── PCX_PILOT.md              # Utilisation et limites du pilote PC Express

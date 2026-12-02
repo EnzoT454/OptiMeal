@@ -1,5 +1,26 @@
 # Listes d’épicerie — contrats actuels et historique
 
+## État des favoris et doublons — 1er décembre 2026
+
+Les lectures GET de liste et de listes exposent `favorite_template: { id,
+revision }` ou `null`, calculé sur les besoins actuels et les sauvegardes du
+compte, indépendamment de la pagination des favoris. Ce champ est une projection
+de lecture ; il ne modifie ni la liste ni sa révision.
+
+`ShoppingTemplateRead` ajoute `source_list_id` nullable et `already_saved`, faux
+par défaut. Une création avec une nouvelle clé mais des besoins déjà sauvegardés
+renvoie la favorite existante avec `already_saved: true`, sans nouvelle insertion.
+Le verrou du profil sérialise aussi les créations simultanées. Le rejeu d'une
+même commande conserve son résultat d'origine.
+
+La comparaison ignore les identifiants, l'ordre, les achats, les prix et le nom
+de la liste source. Elle porte sur les noms/catégories des besoins génériques,
+les ingrédients et leurs quantités exactes. Une modification de ces besoins
+permet une nouvelle sauvegarde. Les anciennes favorites sans provenance sont
+reconnues seulement si leur nom et leurs besoins non vides correspondent.
+Aucune ancienne copie n'est supprimée automatiquement. La migration
+`0025_template_source` est nécessaire avant ce backend.
+
 ## Épinglage multiple — 28 novembre 2026
 
 - `GET /api/v1/shopping-list-pins` renvoie `Detail[ShoppingPinsRead]`, avec `item.list_ids` : tous les identifiants épinglés actifs ou brouillons du compte, sans limite de nombre.

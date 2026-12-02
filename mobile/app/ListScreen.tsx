@@ -76,7 +76,7 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
           pinned={!!pins && pins.key === pinKey && pins.ids.includes(list.id)} pinsReady={!!pins && pins.key === pinKey}
           open={openId === list.id} onReveal={open => setOpenId(open ? list.id : null)}
           onOpen={() => navigation.navigate('ShoppingDetail', { id: list.id })}
-          favoriteTemplate={templates.items.find(t => !t.deleted && !!t.source_list_id && t.source_list_id === list.id) ?? null}
+          favoriteTemplate={list.favorite_template ?? null}
           onFavoriteAdded={() => setUnseenFavoriteFor(user ?? null)}
           onChanged={() => { void current.load(); void templates.load(); }} onPinsChanged={() => setPinAttempt(value => value + 1)} />)}
         {!!current.error && <RecipeButton title="Réessayer" variant="neutral" disabled={current.loading} onPress={() => void current.load()} />}

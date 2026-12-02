@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RecipeButton, RecipeField, RecipeScreen, RecipeTitle, recipeStyles as s } from '../components/recipes';
 import { useListCommand } from '../components/lists/useListCommand';
+import { useToast } from '../components/Toast';
 import { templatesPath } from '../services/shoppingReuse';
 import { fetchList, listCommand, listsPath, localDate, quantityLabel } from '../services/shoppingLists';
 import type { ShoppingListRead, ShoppingTemplateRead } from '../types/shoppingLists';
@@ -11,6 +12,7 @@ import type { ListStackParams } from '../types/navigation';
 
 export default function ShoppingReuseScreen({ route, navigation }: NativeStackScreenProps<ListStackParams, 'ReuseList'>) {
   const { id, revision, mode } = route.params;
+  const afficherToast = useToast();
   const [source, setSource] = useState<ShoppingListRead | null>(null);
   const [name, setName] = useState('');
   const [purchaseDate] = useState(localDate);
@@ -34,7 +36,10 @@ export default function ShoppingReuseScreen({ route, navigation }: NativeStackSc
     const result = await command.run(command.pending ?? intent);
     if (!result || !mounted.current) return;
     if ('status' in result) navigation.replace('ShoppingDetail', { id: result.id });
-    else navigation.replace('TemplateDetail', { id: result.id });
+    else {
+      if (result.already_saved) afficherToast({ message: 'Cette liste est déjà dans vos favoris.', icone: 'heart' });
+      navigation.replace('TemplateDetail', { id: result.id });
+    }
   }
   const locked = command.locked || loading;
   return <RecipeScreen avecEntete><RecipeTitle>{mode === 'copy' ? 'Copier les besoins' : 'Enregistrer dans les listes favorites'}</RecipeTitle>

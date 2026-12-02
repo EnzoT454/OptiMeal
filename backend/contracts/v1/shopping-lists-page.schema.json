@@ -970,6 +970,27 @@
       "title": "ShoppingContributionRead",
       "type": "object"
     },
+    "ShoppingFavoriteReference": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "format": "uuid",
+          "title": "Id",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "revision"
+      ],
+      "title": "ShoppingFavoriteReference",
+      "type": "object"
+    },
     "ShoppingItemRead": {
       "additionalProperties": false,
       "properties": {
@@ -1213,6 +1234,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/ShoppingOrigin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "favorite_template": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShoppingFavoriteReference"
             },
             {
               "type": "null"

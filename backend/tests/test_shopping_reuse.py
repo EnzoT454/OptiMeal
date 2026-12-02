@@ -21,6 +21,48 @@ def model(db, source=None, key=None):
         source_revision=source.revision, name='Chaque semaine', icon='cart'), key or uuid4())
 
 
+def test_favorites_deduplicate_needs_but_allow_changed_contents_and_removal(db):
+    source = add(db, create(db), ingredient_id='ing_test_riz', quantity={'amount': '250', 'unit': 'g'})
+    first = model(db, source)
+    assert first.source_list_id == source.id and not first.already_saved
+    duplicate = model(db, source)
+    assert duplicate.id == first.id and duplicate.already_saved
+    assert reuse.list_templates(db, ALICE)[1] == 1
+    assert reuse.with_favorites(db, ALICE, [source])[0].favorite_template.id == first.id
+    # Un achat change la révision, mais pas les besoins à sauvegarder.
+    bought = service.set_manual_purchase(db, source.id, source.items[0].id, ALICE,
+        ShoppingManualPurchaseWrite(expected_revision=source.revision, purchased=True,
+            coverage={'quantities': [{'amount': '250', 'unit': 'g'}]}), uuid4())
+    assert model(db, bought).id == first.id
+    changed = service.update_item(db, source.id, source.items[0].id, ALICE,
+        ShoppingItemUpdate(expected_revision=bought.revision, quantity={'amount': '500', 'unit': 'g'}), uuid4())
+    assert reuse.with_favorites(db, ALICE, [changed])[0].favorite_template is None
+    second = model(db, changed)
+    assert second.id != first.id and not second.already_saved
+    assert reuse.with_favorites(db, ALICE, [changed])[0].favorite_template.id == second.id
+    reuse.change_template(db, second.id, ALICE, ShoppingCommand(expected_revision=second.revision), uuid4(), remove=True)
+    assert reuse.with_favorites(db, ALICE, [changed])[0].favorite_template is None
+    assert model(db, changed).id != second.id
+
+
+def test_legacy_favorite_matches_exact_nonempty_needs_without_guessing_provenance(db):
+    source = add(db, create(db), name='Pain')
+    template = model(db, source)
+    db.execute(update(ShoppingListTemplate).where(ShoppingListTemplate.id == template.id)
+        .values(source_list_id=None, name=source.name))
+    db.commit()
+    assert model(db, source).id == template.id
+    assert reuse.matching_favorites(db, BOB, [source]) == {}
+
+
+def test_source_deletion_preserves_favorite_and_clears_its_reference(db):
+    source = add(db, create(db), name='Pain')
+    template = model(db, source)
+    reuse.delete_list(db, source.id, ALICE, ShoppingCommand(expected_revision=source.revision), uuid4())
+    saved = reuse.get_template(db, template.id, ALICE)
+    assert saved.source_list_id is None and saved.items == template.items
+
+
 def instantiate(db, template, *, user=ALICE, key=None):
     return reuse.instantiate(db, template.id, user, ShoppingTemplateInstantiate(
         expected_template_revision=template.revision, name='Nouvelle semaine', purchase_date='2026-11-20'), key or uuid4())
@@ -290,9 +332,10 @@ def test_concurrent_template_creation_is_idempotent(concurrent_database, same_ke
             return reuse.create_template(session, ALICE, body, token)
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(run, [key, key if same_key else uuid4()]))
-    assert (results[0].id == results[1].id) == same_key
+    assert results[0].id == results[1].id
+    assert sum(result.already_saved for result in results) == (0 if same_key else 1)
     with Session(engine) as session:
-        assert reuse.list_templates(session, ALICE)[1] == (1 if same_key else 2)
+        assert reuse.list_templates(session, ALICE)[1] == 1
 
 
 def test_failed_copy_does_not_write_list_command_or_revision(db, monkeypatch):

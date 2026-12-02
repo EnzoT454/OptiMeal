@@ -5,9 +5,30 @@ héberge PostgreSQL ; ne pas créer ces mêmes tables depuis son éditeur SQL
 ou une seconde chaîne de migrations Supabase. Les révisions sont versionnées
 dans `backend/alembic/versions/` et leur application dans `public.alembic_version`.
 
+## État des listes favorites — 0025
+
+La tête du dépôt est **0025_template_source**. Elle ajoute `source_list_id`,
+nullable, dans `shopping_list_template`, avec un index par compte et une clé
+étrangère `ON DELETE SET NULL`. Supprimer les courses conserve ainsi la favorite.
+Les sauvegardes existantes restent intactes, sans provenance inventée.
+Appliquer cette migration avant le backend qui expose l'état du cœur :
+
+```bash
+python -m alembic -c backend/alembic.ini upgrade head
+```
+
+La protection contre les doublons compare les besoins génériques et leurs
+quantités sous le verrou transactionnel du compte. Elle ne repose pas sur la
+révision globale de la liste : les achats et les prix ne changent pas ces besoins.
+La migration a été appliquée sur Supabase le 1er décembre 2026, de 0024 à 0025.
+Révision confirmée après commit et schéma conforme à `alembic check` ; empreintes
+et comptages des 27 tables applicatives, nombre de comptes Auth et RLS inchangés.
+La procédure avait été répétée sur PostgreSQL local jetable. Aucun doublon
+existant n'a été supprimé.
+
 ## Épinglage de plusieurs listes — 0024
 
-La tête du dépôt est **0024_multiple_shopping_pins**. Elle remplace la clé primaire
+La migration **0024_multiple_shopping_pins** remplace la clé primaire
 `owner_id` de `shopping_list_pin` par `(owner_id, list_id)`, sans supprimer les
 préférences existantes. Les clés étrangères composées, cascades et RLS restent
 actives. Le retour à 0023 refuse de perdre des épingles lorsqu’un compte en a
@@ -43,7 +64,7 @@ type et perd donc cette distinction pour les listes nouvelles ; il ne doit pas
 
 ## Installer le schéma et charger le référentiel
 
-La tête du dépôt et de la base Supabase configurée est **0024_multiple_shopping_pins**, appliquée et vérifiée le 28 novembre 2026. Le contrôle du 20 novembre portait sur **0023_shopping_list_kind**. La migration **0021_shopping_list_pin** ajoute une liste épinglée
+La tête du dépôt et de la base Supabase configurée est **0025_template_source**, appliquée et vérifiée le 1er décembre 2026. Le contrôle du 28 novembre portait sur 0024 et celui du 20 novembre sur **0023_shopping_list_kind**. La migration **0021_shopping_list_pin** ajoute une liste épinglée
 privée par compte, une référence composée empêchant l’épinglage d’une liste
 étrangère, RLS et cascades. Après validation sur PostgreSQL local jetable, **0021 a été appliquée et vérifiée
 sur Supabase le 16 novembre 2026, depuis 0020 déjà présente**. Révision confirmée

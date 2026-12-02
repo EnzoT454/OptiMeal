@@ -402,6 +402,20 @@ La suppression ne touche pas les listes favorites, qui sont des ressources disti
 
 ### Enregistrer depuis une liste
 
+Dans les récentes, le cœur est rempli lorsque les besoins actuels sont déjà
+sauvegardés. Le toucher retire la favorite correspondante ; le cœur vide
+enregistre les besoins. Cet état vient du serveur, même si la favorite est située
+sur une autre page. Une tentative de sauvegarde déjà présente affiche
+« Cette liste est déjà dans vos favoris. » sans créer une autre copie.
+
+La comparaison porte sur les articles et leurs quantités : cocher un achat,
+actualiser les prix ou renommer les courses ne crée pas de nouvelle version à
+sauvegarder. Modifier les besoins permet une nouvelle favorite et conserve
+l'ancienne. Les anciennes sauvegardes sans provenance sont reconnues par leur
+nom et leurs besoins non vides identiques ; aucun doublon existant n'est effacé
+automatiquement. Si plusieurs anciennes copies correspondent, le retrait cible
+une seule favorite à la fois.
+
 **… → Enregistrer dans les listes favorites** ouvre le formulaire du même nom. L’utilisateur choisit uniquement le nom. Les choix d’icône Panier, Chariot, Feuille, Repas et Maison sont retirés ; le champ icon historique reste compatible côté serveur, sans choix demandé dans le mobile. Les besoins repris sont affichés avant l’enregistrement.
 
 Seuls les éléments non retirés sont repris. **Listes favorites contient uniquement des articles.** Une liste de produits est convertie en besoins génériques : nom et catégorie de l’ingrédient du référentiel lorsque disponible, quantités conservées, aucune référence commerciale, aucun magasin ni prix. Sans correspondance disponible, le nom existant est conservé. Achats et possession ne sont jamais copiés ; la liste de courses source reste intacte.
@@ -427,6 +441,10 @@ Les termes internes `ShoppingTemplate`, les routes `/api/v1/shopping-list-templa
 ## 16. Ingrédients non suggérés
 
 Depuis la fiche d’un article identifié, **Ne plus suggérer** demande confirmation. La préférence exclut cet ingrédient des prochaines générations depuis le calendrier.
+
+Le message générique « Des ingrédients sont exclus de cette génération. » est
+masqué dans l'aperçu de création et le détail des listes. Les préférences restent
+appliquées et le code `CALENDAR_EXCLUSIONS` reste conservé dans l'API.
 
 Depuis la fiche courante, la confirmation enregistre la préférence puis retire l’article ou le produit de cette liste. Les autres listes et les sauvegardes restent inchangées ; l’ingrédient reste ajoutable manuellement. La préférence et le retrait sont deux écritures distinctes : si le retrait échoue, il reste reprenable après l’enregistrement de la préférence. Les anciens parcours sans action de retrait conservent leur article.
 

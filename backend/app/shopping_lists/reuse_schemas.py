@@ -68,6 +68,8 @@ class ShoppingTemplateRead(ContractModel):
     name: Name
     icon: TemplateIcon
     revision: Revision
+    source_list_id: UUID | None = None
+    already_saved: StrictBool = False
     items: list[ShoppingTemplateItem] = Field(max_length=500)
     deleted: StrictBool = False
     created_at: AwareDatetime

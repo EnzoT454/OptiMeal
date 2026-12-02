@@ -7,6 +7,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RecipeButton, RecipeField, RecipeTitle, recipeColors, recipeStyles as s } from '../components/recipes';
 import { useAuth } from '../context/AuthContext';
 import { Message } from '../components/ui';
+import { useToast } from '../components/Toast';
 import PinListAction from '../components/lists/PinListAction';
 import { SavedListTotals } from '../components/lists/SavedListCard';
 import ListCourses from '../components/lists/ListCourses';
@@ -24,6 +25,7 @@ import type { ShoppingListRead, ShoppingListDeleted } from '../types/shoppingLis
 
 export default function ShoppingListDetailScreen({ route, navigation }: NativeStackScreenProps<ListStackParams, 'ShoppingDetail'>) {
   const { id } = route.params;
+  const afficherToast = useToast();
   const { session } = useAuth();
   const userId = session?.user.id;
   const identity = `${userId}:${id}`;
@@ -79,7 +81,7 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
   }
   const kind = list ? shoppingListKind(list) : 'articles';
   const refreshNeeded = kind === 'products' && !!list?.items.some(item => !item.removed) && (!list.assignment || list.assignment.stale);
-  const visibleWarnings = list?.warnings.filter(w => !['ESTIMATE_UNAVAILABLE', 'INCOMPATIBLE_UNITS', 'ESTIMATE_PARTIAL'].includes(w.code)
+  const visibleWarnings = list?.warnings.filter(w => !['ESTIMATE_UNAVAILABLE', 'INCOMPATIBLE_UNITS', 'ESTIMATE_PARTIAL', 'CALENDAR_EXCLUSIONS'].includes(w.code)
     && !(kind === 'products' && ['COPY_PRODUCT_CHOICES', 'COMPARISON_STALE'].includes(w.code))) ?? [];
   const incompletePrices = kind !== 'articles' && list && !list.totals.estimate_complete
     && (list.totals.unpriced_item_count > 0 || list.warnings.some(w => w.code === 'ESTIMATE_PARTIAL'));
@@ -103,7 +105,11 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
     const intent = deletion.pending ?? (list ? listCommand(path, { expected_revision: list.revision }, 'DELETE') : null);
     if (!intent) return;
     const result = await deletion.run(intent);
-    if (result?.deleted && currentIdentity.current === identity) navigation.navigate('Lists', { section: 'recent' });
+    if (result?.deleted && currentIdentity.current === identity) {
+      // Le détail peut rester monté après navigation : fermer sa fenêtre avant le retour.
+      setPanel(null); setOptions(false);
+      navigation.navigate('Lists', { section: 'recent' });
+    }
   }
   function closeOptions() {
     if (panel === 'delete' && (deletion.busy || deletion.pending)) return;
@@ -189,7 +195,9 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
             </>}
             {editable ? <PinListAction id={id} disabled={locked} /> : <RecipeButton title="Épingler sur Accueil" variant="neutral" disabled onPress={() => {}} />}
             <RecipeButton title="Enregistrer dans les listes favorites" variant="neutral" disabled={writingLocked} onPress={() => {
-              setOptions(false); navigation.navigate('ReuseList', { id, revision: list.revision, mode: 'template' });
+              setOptions(false);
+              if (list.favorite_template) afficherToast({ message: 'Cette liste est déjà dans vos favoris.', icone: 'heart' });
+              else navigation.navigate('ReuseList', { id, revision: list.revision, mode: 'template' });
             }} />
             <RecipeButton title="Supprimer" variant="neutral" textStyle={{ color: recipeColors.warning }} disabled={writingLocked} onPress={() => { setOptions(false); setPanel('delete'); }} />
             </>}

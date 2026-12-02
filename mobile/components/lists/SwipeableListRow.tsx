@@ -16,7 +16,7 @@ const ACTION_WIDTH = 204;
 type Props = {
   list: ShoppingListRead; pinned: boolean; pinsReady: boolean; open: boolean;
   // La liste favorite créée à partir de cette liste, s'il y en a une (cœur plein)
-  favoriteTemplate: ShoppingTemplateRead | null;
+  favoriteTemplate: Pick<ShoppingTemplateRead, 'id' | 'revision'> | null;
   onReveal: (open: boolean) => void; onOpen: () => void;
   onChanged: () => void; onPinsChanged: () => void; onFavoriteAdded: () => void;
 };
@@ -57,13 +57,17 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, favori
     }));
     if (!result) return;
     onReveal(false); onChanged();
+    if (result.already_saved) {
+      afficherToast({ message: 'Cette liste est déjà dans vos favoris.', icone: 'heart' });
+      return;
+    }
     if (annulation) return;
     onFavoriteAdded();
     afficherToast({ message: 'Ajoutée à tes favoris', icone: 'heart',
       annuler: () => { void removeFavorite(result, true); } });
   }
   // Cœur plein : retirer la liste favorite au lieu d'en créer une autre copie
-  async function removeFavorite(template: ShoppingTemplateRead, annulation = false) {
+  async function removeFavorite(template: Pick<ShoppingTemplateRead, 'id' | 'revision'>, annulation = false) {
     const result = await unfavorite.run(unfavorite.pending ?? listCommand(`${templatesPath}/${template.id}`,
       { expected_revision: template.revision }, 'DELETE'));
     if (!result) return;

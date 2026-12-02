@@ -951,6 +951,16 @@ Le budget connu additionne les achats conservés et le complément nouvellement 
 
 **… → Enregistrer dans les listes favorites** crée une sauvegarde d’articles. Les produits deviennent des ingrédients génériques avec leurs quantités, sans référence commerciale, magasin, prix, achat ou possession. La liste source reste inchangée.
 
+Le cœur des listes récentes est rempli si les besoins actuels sont déjà
+sauvegardés ; un nouvel appui retire la favorite correspondante. Le serveur
+compare les articles et leurs quantités, indépendamment des achats, prix et
+révisions techniques. Une nouvelle sauvegarde du même contenu renvoie la
+favorite existante et affiche « Cette liste est déjà dans vos favoris. ».
+Modifier les besoins permet de sauvegarder une nouvelle version. Les nouvelles
+favorites gardent leur liste d'origine grâce à `0025_template_source` ; les
+anciennes sont reconnues seulement si leur nom et leurs besoins non vides
+correspondent exactement. Aucun ancien doublon n'est effacé automatiquement.
+
 Dans **Listes favorites**, **Utiliser cette liste** crée une nouvelle copie active d’articles avec un nouvel identifiant. Le retour mène aux récentes. Les sauvegardes peuvent être renommées, modifiées et supprimées ; leur barre d’ajout utilise la même recherche d’ingrédients et le même texte libre que les listes d’articles. Les anciennes sauvegardes de produits sont aussi présentées et utilisées comme articles. Les routes backend gardent le nom historique `shopping-list-templates`.
 
 Le menu **…** permet de renommer, épingler, enregistrer dans les listes favorites ou **Supprimer** la liste. La suppression ouvre une fenêtre de confirmation centrée, avec les actions destructives en rouge, puis retire définitivement la liste de courses et ses achats. Les listes favorites restent indépendantes. Lorsque tous les besoins sont couverts, **Supprimer la liste** ouvre la même confirmation. Plusieurs listes peuvent être épinglées : seules ces listes apparaissent dans Mes listes sur l’Accueil.
@@ -1027,6 +1037,7 @@ flowchart LR
 | `0022_product_follows.py` | Produits suivis par compte, avec RLS et suppression en cascade du profil |
 | `0023_shopping_list_kind.py` | Type Articles / Produits des listes et sauvegardes ; anciennes listes conservées avec un type NULL |
 | `0024_multiple_shopping_pins.py` | Plusieurs listes épinglées par compte, en conservant les épingles existantes |
+| `0025_template_source.py` | Origine nullable des listes favorites, conservées après suppression des courses |
 
 Les commandes se lancent depuis la racine, après configuration du serveur :
 
@@ -1041,7 +1052,7 @@ L’import des ingrédients peut actualiser le référentiel sans supprimer les 
 
 L’import des offres valide le catalogue, puis insère ou actualise les catégories et les produits dans une transaction. Il exige que les ingrédients existent déjà en base et ne supprime pas les offres absentes du fichier. Modifier les fichiers de prix demande donc de reconstruire le catalogue commun et de relancer cet import pour les lectures PostgreSQL.
 
-La tête de migration présente dans le dépôt est `0024_multiple_shopping_pins`. La migration 0024 a été appliquée et vérifiée sur la base Supabase configurée le 28 novembre 2026. Le contrôle du 20 novembre 2026 confirmait la révision `0023_shopping_list_kind` sur la base configurée et un schéma conforme aux modèles (`alembic check`). Les migrations 0022 (suivis) et 0023 (types de listes) sont donc appliquées. Ce contrôle ne valide pas la synchronisation des suivis entre appareils.
+La tête de migration présente dans le dépôt est `0025_template_source`, appliquée et vérifiée sur Supabase le 1er décembre 2026. La migration 0024 avait été appliquée et vérifiée le 28 novembre 2026. Le contrôle du 20 novembre 2026 confirmait la révision `0023_shopping_list_kind` sur la base configurée et un schéma conforme aux modèles (`alembic check`). Les migrations 0022 (suivis) et 0023 (types de listes) sont donc appliquées. Ce contrôle ne valide pas la synchronisation des suivis entre appareils.
 
 Une migration crée la structure mais ne remplit pas les nouvelles colonnes avec les données du catalogue : les imports restent nécessaires. Les tables et les politiques Storage sont des configurations distinctes ; la commande de configuration des images ne remplace pas Alembic.
 
@@ -1318,6 +1329,17 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**1er décembre 2026 — Favoris des listes.** Les lectures exposent la favorite
+correspondant aux besoins actuels ; les sauvegardes répétées ou simultanées
+conservent la même ressource. Vérifications : 1 069 tests backend réussis sur
+PostgreSQL local jetable et 14 OCR optionnels ignorés, 413 tests mobiles réussis,
+lint et TypeScript sans erreur (141 avertissements), 50 exports cohérents et
+site construit. Migration 0025 appliquée sur Supabase, révision confirmée après
+commit, schéma conforme, empreintes/comptages des 27 tables et nombre de comptes
+Auth conservés, RLS inchangée. Aucun essai natif de ce correctif n'est consigné.
+La correction précédente de fermeture de la confirmation de suppression a été
+confirmée fonctionnelle après essai le 1er décembre ; plateforme non précisée.
 
 **29 novembre 2026 — Audit documentaire.** Les descriptions courantes ont été rapprochées du code et des confirmations récentes. Les 576 liens locaux de 42 documents, dont 102 ancres Markdown, ne présentent aucune cible manquante ; les 50 exports sont cohérents et le site Zensical se construit sans erreur. Aucune suite applicative, migration ou publication relancée pour cet audit.
 

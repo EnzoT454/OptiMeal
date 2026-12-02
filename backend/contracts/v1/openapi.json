@@ -10656,6 +10656,27 @@
         ],
         "title": "ShoppingExclusionWrite"
       },
+      "ShoppingFavoriteReference": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revision"
+        ],
+        "title": "ShoppingFavoriteReference"
+      },
       "ShoppingFromCalendar": {
         "properties": {
           "start_date": {
@@ -11270,6 +11291,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ShoppingOrigin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favorite_template": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShoppingFavoriteReference"
               },
               {
                 "type": "null"
@@ -12134,6 +12165,23 @@
             "type": "integer",
             "minimum": 1.0,
             "title": "Revision"
+          },
+          "source_list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source List Id"
+          },
+          "already_saved": {
+            "type": "boolean",
+            "title": "Already Saved",
+            "default": false
           },
           "items": {
             "items": {

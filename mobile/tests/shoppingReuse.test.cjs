@@ -17,7 +17,7 @@ const templateFixture = () => ({ id: 'template', name: 'Hebdomadaire', icon: 'ba
 
 function screen(file, options = {}) {
   let cursor = 0, props = options.props ?? {}, sequence = 0;
-  const hooks = [], effects = [], commands = [], navigations = [], alerts = [], reads = [];
+  const hooks = [], effects = [], commands = [], navigations = [], alerts = [], reads = [], toasts = [];
   const auth = { session: { user: { id: 'alice' } }, requestSignIn() {} };
   const source = options.source ?? fixture(), template = options.template ?? templateFixture();
   const headerOptions = {};
@@ -48,6 +48,7 @@ function screen(file, options = {}) {
     if (name === 'expo-crypto') return { randomUUID: () => `uuid-${++sequence}` };
     if (name.includes('AuthContext')) return { useAuth: () => auth };
     if (name.endsWith('useListCommand')) return methods;
+    if (name.endsWith('/Toast')) return { useToast: () => value => toasts.push(value) };
     if (name.endsWith('ListFeedback')) return { __esModule: true, default: 'ListFeedback', useListFeedback: () => ({ message: '', show() {}, dismiss() {} }) };
     if (name.endsWith('SavedListCard')) return { SavedListTotals: 'SavedListTotals' };
     if (name.endsWith('useListAddQueue')) return { useListAddQueue(scope, value, accept) { return {
@@ -83,7 +84,7 @@ function screen(file, options = {}) {
   }).outputText, { exports, require: requireMock, Date, Object, Error });
   const navigation = { reset: state => navigations.push(['reset', state]), navigate: (...args) => navigations.push(args), replace: (...args) => navigations.push(args), push: (...args) => navigations.push(args), setOptions: value => Object.assign(headerOptions, value), goBack: () => navigations.push(['back']) };
   function render(next = props) { props = next; cursor = 0; const tree = exports.default({ navigation, ...props }); while (effects.length) effects.shift()(); return tree; }
-  return { render, async ready() { render(); await flush(); return render(); }, commands, navigations, alerts, reads, template, auth, header: () => headerOptions.headerRight() };
+  return { render, async ready() { render(); await flush(); return render(); }, commands, navigations, alerts, reads, toasts, template, auth, header: () => headerOptions.headerRight() };
 }
 function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
 const button = (h, title) => nodes(h.render()).find(n => n.props.title === title);
@@ -108,6 +109,23 @@ test('sauvegarder une liste de produits demande des articles sans préférence c
   assert.equal(h.commands[0].body.include_choices, false);
   assert.equal(h.commands[0].body.source_list_id, 'list');
   assert.equal(h.commands[0].body.purchases, undefined);
+});
+
+test('une sauvegarde déjà présente ouvre la favorite existante avec un feedback', async () => {
+  const h = screen('app/ShoppingReuseScreen.tsx', { props: { route: { params: { id: 'list', revision: 8, mode: 'template' } } },
+    result: () => ({ id: 'existing', already_saved: true }) });
+  await h.ready(); await button(h, 'Enregistrer dans les listes favorites').props.onPress(); await flush();
+  assert.equal(h.toasts[0].message, 'Cette liste est déjà dans vos favoris.');
+  assert.deepEqual(json(h.navigations[0]), ['TemplateDetail', { id: 'existing' }]);
+});
+
+test('le détail déjà sauvegardé signale le favori sans ouvrir une nouvelle création', async () => {
+  const h = listScreen({ source: { ...fixture(), favorite_template: { id: 'existing', revision: 2 } } });
+  await h.ready(); openMenu(h);
+  button(h, 'Enregistrer dans les listes favorites').props.onPress();
+  assert.equal(h.toasts[0].message, 'Cette liste est déjà dans vos favoris.');
+  assert.equal(h.navigations.length, 0);
+  assert.equal(h.commands.length, 0);
 });
 
 test('une réponse perdue conserve les champs et la même commande de copie est reprise', async () => {
@@ -346,6 +364,18 @@ test('supprimer une liste demande confirmation et conserve les favoris', async (
   assert.deepEqual(json(h.commands[0].body), { expected_revision: 8 });
   assert.deepEqual(json(h.navigations[0]), ['Lists', { section: 'recent' }]);
   assert.equal(h.commands.some(c => c.path.includes('shopping-list-templates')), false);
+  // La navigation peut garder le détail monté derrière les listes récentes.
+  assert.equal(button(h, 'Confirmer la suppression'), undefined);
+  assert.equal(nodes(h.render()).some(n => n.type === 'Modal'), false);
+});
+
+test('suppression non confirmée par le serveur : garder la confirmation ouverte sans navigation', async () => {
+  const h = listScreen(); await h.ready(); openMenu(h);
+  button(h, 'Supprimer').props.onPress();
+  await button(h, 'Confirmer la suppression').props.onPress(); await flush();
+  assert.equal(h.commands.length, 1);
+  assert.equal(h.navigations.length, 0);
+  assert.ok(button(h, 'Confirmer la suppression'));
 });
 test('le menu allégé se ferme en touchant le fond et ne propose ni Modifier ni Fermer', async () => {
   const h = listScreen(); await h.ready(); openMenu(h);
@@ -411,6 +441,7 @@ test('la suppression à zéro restant attend une confirmation explicite', async 
   assert.equal(h.commands.length, 0);
   await button(h, 'Confirmer la suppression').props.onPress(); await flush();
   assert.equal(h.commands[0].method, 'DELETE');
+  assert.equal(nodes(h.render()).some(n => n.type === 'Modal'), false);
 });
 
 test('Terminer la liste n’est pas proposé sur une liste vide, incomplète ou déjà terminée', async () => {

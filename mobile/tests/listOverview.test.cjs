@@ -4,11 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
-function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error = '', refreshListId } = {}) {
+function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error = '', refreshListId, favoriteReference = null } = {}) {
   const calls = [], navigations = [], loads = [], params = [];
   const slots = []; let cursor = 0;
   const page = (scope) => ({ items: empty ? [] : scope === 'templates' ? [{ id: 'template', name: 'Semaine', icon: 'leaf' }]
-    : Array.from({ length: scope.includes('current') ? 7 : 5 }, (_, i) => ({ id: `${scope}-${i}`, name: `Courses ${i}` })),
+    : Array.from({ length: scope.includes('current') ? 7 : 5 }, (_, i) => ({ id: `${scope}-${i}`, name: `Courses ${i}`, favorite_template: favoriteReference })),
     total: empty ? 0 : total, loading: false, error, load: async append => loads.push([scope, append]) });
   const jsx = (type, props) => ({ type, props: props ?? {} }), exports = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), {
@@ -68,6 +68,14 @@ test('récentes : cinq lignes au maximum, Voir tout à gauche et aucun historiqu
   assert.equal(more.props.style.alignSelf, 'flex-start');
   more.props.onPress(); assert.deepEqual(h.navigations[0], ['AllLists']);
   assert.equal(nodes(overview({ total: 5 }).render()).some(n => n.props.accessibilityLabel === 'Voir toutes les listes'), false);
+});
+
+test('le cœur utilise la référence serveur même si la favorite est absente de la page des modèles', () => {
+  const reference = { id: 'favorite-page-suivante', revision: 4 };
+  const h = overview({ favoriteReference: reference });
+  for (const row of nodes(h.render()).filter(n => n.type === 'Row')) {
+    assert.equal(row.props.favoriteTemplate, reference);
+  }
 });
 test('sections vides : les listes sauvegardées et leur description sont réservées à Listes favorites', () => {
   const h = overview({ empty: true }), tree = h.render();
