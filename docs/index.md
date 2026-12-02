@@ -82,7 +82,7 @@ Les résultats, les limites observées et les fonctionnalités effectivement ré
 
 ## Échéancier
 
-Les périodes ci-dessous reprennent le travail présenté dans le [suivi de projet](suivi.md). Les statuts correspondent à l’état documenté au 28 novembre 2026. Pour les fonctionnalités, « Terminé » indique que le développement est intégré ; les essais récents sur appareils restent à compléter. La priorité est de poursuivre la stabilisation de l’application et de préparer les tests utilisateurs.
+Les périodes ci-dessous reprennent le travail présenté dans le [suivi de projet](suivi.md). Les statuts correspondent à l’état documenté au 1er décembre 2026. Pour les fonctionnalités, « Terminé » indique que le développement est intégré ; les essais récents sur appareils restent à compléter. La priorité est de poursuivre la stabilisation de l’application et de préparer les tests utilisateurs.
 
 | Activités | Début | Fin | Livrable | Statut |
 | --- | --- | --- | --- | --- |
@@ -108,7 +108,8 @@ Les périodes ci-dessous reprennent le travail présenté dans le [suivi de proj
 | Promotions et marges des listes | 25 nov. | 28 nov. | Promotions locales du 26 novembre au 2 décembre et correction de la marge sous les en-têtes | ✅ Terminé |
 | Ajustements des listes | 28 nov. | 28 nov. | Libellés Items et Listes favorites, suppression confirmée, ajouts asynchrones, actions par glissement et carrousel des listes épinglées sur l’Accueil ; fonctionnement global des listes confirmé le 28 novembre | ✅ Terminé |
 | Calendrier et montants des listes | 29 nov. | 29 nov. | Quatre prix visibles, création fixe et copies indépendantes selon le scénario ; montants incomplets différenciés et résumé du calendrier regroupé, génération et dernier affichage confirmés après essais | ✅ Terminé |
+| Fiabilité des listes et favoris | 1er déc. | 1er déc. | Confirmation de suppression corrigée et sauvegardes en favoris sans doublon pour des besoins inchangés ; état du cœur conservé | ✅ Terminé |
 | Version stable et tests utilisateurs | À planifier | À planifier | Validation sur iOS et Android, stabilisation et essais avec des utilisateurs | ⏳ À préparer |
 | Collecte Metro et Super C, préférences et recommandations | À planifier | À planifier | Collecte automatisée des prix, préférences détaillées et recommandations économiques | En attente ; priorité à la stabilisation |
 
-*Dernière mise à jour : 29 novembre 2026*
+*Dernière mise à jour : 1er décembre 2026*
