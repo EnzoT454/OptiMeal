@@ -127,7 +127,7 @@ function CalendarListCreation({ navigation, route }: NativeStackScreenProps<List
       <RecipeButton title={preview ? 'Actualiser l’aperçu' : 'Voir l’aperçu'} variant="neutral" disabled={locked} onPress={() => void load()} />
       {preview && <>
         <Text style={s.note}>{preview.included_meal_count} repas inclus · {preview.skipped_note_count} notes et {preview.skipped_leftover_count} restes ignorés. Cette liste restera indépendante du calendrier.</Text>
-        {preview.warnings.map((warning, index) => <Text key={index} style={s.requiredItem}>{warning.message}</Text>)}
+        {preview.warnings.filter(warning => warning.code !== 'CALENDAR_EXCLUSIONS').map((warning, index) => <Text key={index} style={s.requiredItem}>{warning.message}</Text>)}
         {selected.map(item => <View key={item.id} style={s.choice}>
           <Text style={s.sectionTitle}>{item.name}</Text>
           {(edits[item.id] ?? item.required).map((q, index, quantities) => <RecipeField key={q.unit}

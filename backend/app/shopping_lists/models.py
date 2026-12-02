@@ -217,12 +217,14 @@ class ShoppingListTemplate(Base):
         CheckConstraint("jsonb_typeof(items) = 'array'", name='items_array'),
         CheckConstraint('updated_at >= created_at', name='timestamps_ordered'),
         Index('ix_shopping_list_template_owner_updated', 'owner_id', 'updated_at'),
+        Index('ix_shopping_list_template_source', 'owner_id', 'source_list_id'),
     )
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     owner_id: Mapped[UUID] = mapped_column(Uuid, ForeignKey('profile.id', ondelete='CASCADE'), nullable=False)
     kind: Mapped[str | None] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     icon: Mapped[str] = mapped_column(Text, nullable=False)
+    source_list_id: Mapped[UUID | None] = mapped_column(Uuid, ForeignKey('shopping_list.id', name='fk_template_source_list', ondelete='SET NULL'))
     revision: Mapped[int] = mapped_column(Integer, nullable=False)
     items: Mapped[list] = mapped_column(JSONB, nullable=False)
     deleted: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text('false'))

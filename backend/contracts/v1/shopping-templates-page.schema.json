@@ -183,6 +183,24 @@
           "title": "Revision",
           "type": "integer"
         },
+        "source_list_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source List Id"
+        },
+        "already_saved": {
+          "default": false,
+          "title": "Already Saved",
+          "type": "boolean"
+        },
         "items": {
           "items": {
             "$ref": "#/$defs/ShoppingTemplateItem"

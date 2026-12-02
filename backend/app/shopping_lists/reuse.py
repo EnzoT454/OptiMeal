@@ -1,11 +1,12 @@
 """Réutiliser des besoins figés sans reprendre achats, possession ou tarifs."""
 from datetime import datetime, timezone
 from decimal import Decimal
+from fractions import Fraction
 from hashlib import sha256
 import json
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, func, insert, select, update
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -20,7 +21,7 @@ from .models import (
     ShoppingListExclusion, ShoppingListItem, ShoppingListQuantity,
     ShoppingListTemplate, ShoppingResourceCommand,
 )
-from .schemas import ShoppingCommand, ShoppingContributionRead, ShoppingListRead, ShoppingListDeleted, ShoppingWarning
+from .schemas import ShoppingCommand, ShoppingContributionRead, ShoppingFavoriteReference, ShoppingListRead, ShoppingListDeleted, ShoppingWarning
 from .reuse_schemas import (
     ShoppingDuplicateWrite, ShoppingExclusionRead, ShoppingExclusionWrite,
     ShoppingTemplateCreate, ShoppingTemplateInstantiate,
@@ -124,20 +125,70 @@ def _current_source(db, list_id, expected_revision, user):
     return source
 
 
+def _source_template(source):
+    choices = {choice.item_id: choice.product_id for choice in source.choices}
+    return ShoppingTemplateRead(kind=source.kind, id=source.id, name=source.name, icon='basket', revision=1,
+        created_at=source.created_at, updated_at=source.updated_at,
+        items=[ShoppingTemplateItem(id=item.id, name=item.name, ingredient_id=item.ingredient_id,
+            category=item.category, required=item.required,
+            preferred_product_id=choices.get(item.id) if item.ingredient_id else None)
+            for item in source.items if not item.removed])
+
+
+def _contents(items):
+    # Les achats, prix, identifiants et l'ordre n'affectent pas les besoins sauvegardés.
+    return sorted((item.ingredient_id or '', item.name, item.category,
+        tuple(sorted((q.unit, str(Fraction(Decimal(q.amount)))) for q in item.required))) for item in items)
+
+
+def matching_favorites(db, user, sources):
+    if not sources:
+        return {}
+    rows = db.execute(select(ShoppingListTemplate.__table__).where(
+        ShoppingListTemplate.owner_id == user.id, ShoppingListTemplate.deleted.is_(False),
+        or_(ShoppingListTemplate.source_list_id.in_([source.id for source in sources]),
+            ShoppingListTemplate.source_list_id.is_(None)))
+        .order_by(ShoppingListTemplate.updated_at.desc(), ShoppingListTemplate.id)).mappings()
+    templates = _article_templates(db, [ShoppingTemplateRead.model_validate(
+        {k: v for k, v in row.items() if k != 'owner_id'}) for row in rows])
+    sources = [source for source in sources if sum(not item.removed for item in source.items) <= 500]
+    projected = _article_templates(db, [_source_template(source) for source in sources])
+    matches = {}
+    for source, normalized in zip(sources, projected):
+        contents = _contents(normalized.items)
+        for template in templates:
+            # Les anciennes favorites n'ont pas de provenance : reconnaître seulement
+            # le même nom et les mêmes besoins non vides, sans inventer un lien en base.
+            related = template.source_list_id == source.id or (
+                template.source_list_id is None and template.name == source.name and bool(contents))
+            if related and _contents(template.items) == contents:
+                matches[source.id] = template
+                break
+    return matches
+
+
+def with_favorites(db, user, sources):
+    matches = matching_favorites(db, user, sources)
+    return [source.model_copy(update={'favorite_template':
+        ShoppingFavoriteReference(id=matches[source.id].id, revision=matches[source.id].revision)
+        if source.id in matches else None}) for source in sources]
+
+
 def create_template(db: Session, user: CurrentUser, body: ShoppingTemplateCreate, key: UUID) -> ShoppingTemplateRead:
     def action():
         source = _current_source(db, body.source_list_id, body.source_revision, user)
-        choices = {choice.item_id: choice.product_id for choice in source.choices}
-        items = [ShoppingTemplateItem(id=uuid4(), name=item.name, ingredient_id=item.ingredient_id,
-            category=item.category, required=item.required, preferred_product_id=choices.get(item.id) if item.ingredient_id else None)
-            for item in source.items if not item.removed]
-        if len(items) > 500:
+        if len([item for item in source.items if not item.removed]) > 500:
             raise ShoppingListError(422, 'TEMPLATE_TOO_LARGE', 'Un modèle peut contenir au maximum 500 articles.')
+        existing = matching_favorites(db, user, [source]).get(source.id)
+        if existing:
+            return existing.model_copy(update={'already_saved': True})
         now = datetime.now(timezone.utc)
-        result = ShoppingTemplateRead(kind=source.kind, id=uuid4(), name=body.name, icon=body.icon, revision=1,
-            items=items, created_at=now, updated_at=now)
+        projected = _source_template(source)
+        result = projected.model_copy(update={'id': uuid4(), 'name': body.name, 'icon': body.icon,
+            'source_list_id': source.id, 'items': [item.model_copy(update={'id': uuid4()})
+                for item in projected.items], 'created_at': now, 'updated_at': now})
         result = _article_templates(db, [result])[0]
-        db.execute(insert(ShoppingListTemplate).values(owner_id=user.id, **result.model_dump(exclude={'items'}),
+        db.execute(insert(ShoppingListTemplate).values(owner_id=user.id, **result.model_dump(exclude={'items', 'already_saved'}),
             items=[item.model_dump(mode='json') for item in result.items]))
         return result
     return _resource_mutate(db, user, key, 'create_template', body, ShoppingTemplateRead, action)

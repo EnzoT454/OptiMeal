@@ -1,6 +1,6 @@
 # Comprendre le fonctionnement d’OptiMeal
 
-Ce guide explique comment les écrans, le serveur, Supabase et les fichiers du dépôt travaillent ensemble. Il décrit le code actualisé au **28 novembre 2026**, notamment les parcours d’Accueil, de Promos, du Calendrier, des Listes et des produits suivis. Les confirmations fonctionnelles restent datées séparément.
+Ce guide explique comment les écrans, le serveur, Supabase et les fichiers du dépôt travaillent ensemble. Il décrit le code actualisé au **1er décembre 2026**, notamment les parcours d’Accueil, de Promos, du Calendrier, des Listes et des produits suivis. Les confirmations fonctionnelles restent datées séparément.
 
 Le parcours principal relie les recettes, les repas planifiés et les achats : choisir ses portions, regrouper les ingrédients, comparer les produits des magasins et suivre ses courses. Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète ce document avec les boutons, les parcours et les règles de calcul de cet onglet.
 
@@ -865,7 +865,7 @@ Depuis Accueil, **Créer une liste** ouvre le même choix manuel Items ou Produi
 
 ### Listes : articles, produits et sauvegardes
 
-Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et les cas particuliers. L’onglet **Listes** sépare **Listes récentes** et **Listes favorites**. Un glissement vers la gauche sur une liste récente révèle trois icônes : cœur pour créer une sauvegarde dans Listes favorites, épingle pour ajouter ou retirer la liste de l’Accueil, et poubelle pour demander sa suppression. Le bouton d’actions donne accès aux mêmes choix sans geste. Une seule ligne reste ouverte à la fois ; le glissement seul ne déclenche aucune écriture. La suppression exige une confirmation. Les récentes montrent les cinq dernières listes actives ou brouillons ; **Voir tout** ouvre une page paginée des listes en cours. **Listes favorites** contient les sauvegardes réutilisables.
+Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et les cas particuliers. L’onglet **Listes** sépare **Listes récentes** et **Listes favorites**. Un glissement vers la gauche sur une liste récente révèle trois icônes : cœur pour ajouter ou retirer la sauvegarde correspondant aux besoins actuels, épingle pour ajouter ou retirer la liste de l’Accueil, et poubelle pour demander sa suppression. Le bouton d’actions donne accès aux mêmes choix sans geste. Une seule ligne reste ouverte à la fois ; le glissement seul ne déclenche aucune écriture. La suppression des courses exige une confirmation. Les récentes montrent les cinq dernières listes actives ou brouillons ; **Voir tout** ouvre une page paginée des listes en cours. **Listes favorites** contient les sauvegardes réutilisables.
 
 #### Créer et ajouter
 
@@ -935,6 +935,10 @@ Dans les listes issues du calendrier, **J’en ai déjà** retire la ligne aprè
 
 La confirmation **Ne plus suggérer** masque les autres actions de la fiche et présente **Annuler** et **Confirmer** côte à côte. Depuis **Mon compte → Ingrédients non suggérés**, le bouton **Rétablir** autorise à nouveau l’ingrédient pour les prochaines générations. Cet écran se recharge à chaque ouverture ; **Réessayer** apparaît en cas d’erreur et une commande incertaine reste reprenable. Rétablir un ingrédient ne modifie pas les listes déjà créées.
 
+Le message générique « Des ingrédients sont exclus de cette génération. »
+n'est plus affiché dans le détail des listes ni dans l'ancien aperçu de création.
+Les préférences restent appliquées et leur code reste conservé dans l'API.
+
 ```mermaid
 flowchart LR
     A[Achats déjà enregistrés] --> I[Conserver quantités et prix sauvegardés]
@@ -951,9 +955,36 @@ Le budget connu additionne les achats conservés et le complément nouvellement 
 
 **… → Enregistrer dans les listes favorites** crée une sauvegarde d’articles. Les produits deviennent des ingrédients génériques avec leurs quantités, sans référence commerciale, magasin, prix, achat ou possession. La liste source reste inchangée.
 
+Le cœur des listes récentes est rempli si les besoins actuels sont déjà
+sauvegardés ; un nouvel appui retire la favorite correspondante. Le serveur
+compare les articles et leurs quantités, indépendamment des achats, prix et
+révisions techniques. Une nouvelle sauvegarde du même contenu renvoie la
+favorite existante et affiche « Cette liste est déjà dans vos favoris. ».
+Modifier les besoins permet de sauvegarder une nouvelle version. Les nouvelles
+favorites gardent leur liste d'origine grâce à `0025_template_source` ; les
+anciennes sont reconnues seulement si leur nom et leurs besoins non vides
+correspondent exactement. Aucun ancien doublon n'est effacé automatiquement.
+
+Dans les récentes, l'ajout et le retrait d'une favorite affichent un message bref
+avec **Annuler**. L'annulation envoie l'opération inverse ; elle peut donc échouer
+si le serveur est inaccessible. Le point rouge de Listes favorites complète ce
+retour après un nouvel ajout confirmé. L'épinglage n'affiche pas de message de
+succès.
+
 Dans **Listes favorites**, **Utiliser cette liste** crée une nouvelle copie active d’articles avec un nouvel identifiant. Le retour mène aux récentes. Les sauvegardes peuvent être renommées, modifiées et supprimées ; leur barre d’ajout utilise la même recherche d’ingrédients et le même texte libre que les listes d’articles. Les anciennes sauvegardes de produits sont aussi présentées et utilisées comme articles. Les routes backend gardent le nom historique `shopping-list-templates`.
 
+Les favorites sont affichées sur des lignes, avec leur nombre d'articles.
+Glisser à gauche propose **Utiliser** et **Supprimer** ; le menu **…** permet
+aussi de les ouvrir et de les modifier. Supprimer depuis cet index masque la
+ligne et affiche **Liste favorite supprimée · Annuler**. L'envoi au serveur
+attend un bref délai ; Annuler pendant ce délai conserve la favorite. Un échec
+d'envoi réaffiche la ligne. Depuis le détail d'une favorite, la suppression
+demande une confirmation avant l'envoi.
+
 Le menu **…** permet de renommer, épingler, enregistrer dans les listes favorites ou **Supprimer** la liste. La suppression ouvre une fenêtre de confirmation centrée, avec les actions destructives en rouge, puis retire définitivement la liste de courses et ses achats. Les listes favorites restent indépendantes. Lorsque tous les besoins sont couverts, **Supprimer la liste** ouvre la même confirmation. Plusieurs listes peuvent être épinglées : seules ces listes apparaissent dans Mes listes sur l’Accueil.
+
+Après confirmation de la suppression par le serveur, le détail ferme sa fenêtre
+avant le retour aux récentes, afin qu'elle ne reste pas affichée sur cet écran.
 
 Les anciennes listes terminées restent en base et accessibles par l’API, sans bouton Historique dans l’index courant. Les nouveaux parcours mobiles remplacent Terminer par Supprimer et ne proposent plus de réouverture.
 
@@ -1027,6 +1058,7 @@ flowchart LR
 | `0022_product_follows.py` | Produits suivis par compte, avec RLS et suppression en cascade du profil |
 | `0023_shopping_list_kind.py` | Type Articles / Produits des listes et sauvegardes ; anciennes listes conservées avec un type NULL |
 | `0024_multiple_shopping_pins.py` | Plusieurs listes épinglées par compte, en conservant les épingles existantes |
+| `0025_template_source.py` | Origine nullable des listes favorites, conservées après suppression des courses |
 
 Les commandes se lancent depuis la racine, après configuration du serveur :
 
@@ -1041,7 +1073,7 @@ L’import des ingrédients peut actualiser le référentiel sans supprimer les 
 
 L’import des offres valide le catalogue, puis insère ou actualise les catégories et les produits dans une transaction. Il exige que les ingrédients existent déjà en base et ne supprime pas les offres absentes du fichier. Modifier les fichiers de prix demande donc de reconstruire le catalogue commun et de relancer cet import pour les lectures PostgreSQL.
 
-La tête de migration présente dans le dépôt est `0024_multiple_shopping_pins`. La migration 0024 a été appliquée et vérifiée sur la base Supabase configurée le 28 novembre 2026. Le contrôle du 20 novembre 2026 confirmait la révision `0023_shopping_list_kind` sur la base configurée et un schéma conforme aux modèles (`alembic check`). Les migrations 0022 (suivis) et 0023 (types de listes) sont donc appliquées. Ce contrôle ne valide pas la synchronisation des suivis entre appareils.
+La tête de migration présente dans le dépôt est `0025_template_source`, appliquée et vérifiée sur Supabase le 1er décembre 2026. La migration 0024 avait été appliquée et vérifiée le 28 novembre 2026. Le contrôle du 20 novembre 2026 confirmait la révision `0023_shopping_list_kind` sur la base configurée et un schéma conforme aux modèles (`alembic check`). Les migrations 0022 (suivis) et 0023 (types de listes) sont donc appliquées. Ce contrôle ne valide pas la synchronisation des suivis entre appareils.
 
 Une migration crée la structure mais ne remplit pas les nouvelles colonnes avec les données du catalogue : les imports restent nécessaires. Les tables et les politiques Storage sont des configurations distinctes ; la commande de configuration des images ne remplace pas Alembic.
 
@@ -1181,7 +1213,7 @@ Les commandes, résultats et limites sont expliqués dans [RECEIPTS.md](backend/
 | [app/HomeScreen.tsx](mobile/app/HomeScreen.tsx) et [components/MenuCompte.tsx](mobile/components/MenuCompte.tsx) | Tableau de bord et menu du compte |
 | [components/EpicerieSemaine.tsx](mobile/components/EpicerieSemaine.tsx) | Aperçu des besoins/prix et accès aux listes depuis Calendrier |
 | [app/ListScreen.tsx](mobile/app/ListScreen.tsx) et [app/ShoppingListDetailScreen.tsx](mobile/app/ShoppingListDetailScreen.tsx) | Listes, détail et suivi des courses |
-| [app/CreateListScreen.tsx](mobile/app/CreateListScreen.tsx) et [InstantListCreation.tsx](mobile/components/lists/InstantListCreation.tsx) | Choix Items / Produits et création vide ; confirmation des besoins calendrier depuis Accueil |
+| [app/CreateListScreen.tsx](mobile/app/CreateListScreen.tsx) et [InstantListCreation.tsx](mobile/components/lists/InstantListCreation.tsx) | Choix manuel Items / Produits et création vide ; ancien aperçu calendrier conservé pour compatibilité |
 | [app/ShoppingAllListsScreen.tsx](mobile/app/ShoppingAllListsScreen.tsx) | Pagination des listes en cours au-delà des cinq récentes |
 | [app/ShoppingTemplateDetailScreen.tsx](mobile/app/ShoppingTemplateDetailScreen.tsx) et [app/ShoppingReuseScreen.tsx](mobile/app/ShoppingReuseScreen.tsx) | Sauvegardes réutilisables et création de copies d’articles |
 | [components/lists/ListQuickAdd.tsx](mobile/components/lists/ListQuickAdd.tsx) et [services/shoppingRecents.ts](mobile/services/shoppingRecents.ts) | Recherche selon le type de liste et trois récents par compte |
@@ -1189,6 +1221,8 @@ Les commandes, résultats et limites sont expliqués dans [RECEIPTS.md](backend/
 | [components/lists/useListCommand.ts](mobile/components/lists/useListCommand.ts) et [services/shoppingLists.ts](mobile/services/shoppingLists.ts) | Commandes privées, révisions, idempotence et reprise |
 | [services/shoppingAddQueue.ts](mobile/services/shoppingAddQueue.ts) et [components/lists/useListAddQueue.ts](mobile/components/lists/useListAddQueue.ts) | File persistée des ajouts et coches, ordre et reprise manuelle |
 | [components/lists/ListFeedback.tsx](mobile/components/lists/ListFeedback.tsx) | Retour d’ajout de deux secondes, fermable au toucher |
+| [components/Toast.tsx](mobile/components/Toast.tsx) | Messages brefs partagés avec une action Annuler facultative |
+| [components/lists/SwipeableListRow.tsx](mobile/components/lists/SwipeableListRow.tsx) et [SwipeableTemplateRow.tsx](mobile/components/lists/SwipeableTemplateRow.tsx) | Actions des récentes et des favorites par glissement ou menu |
 | [app/PromoDetailScreen.tsx](mobile/app/PromoDetailScreen.tsx) | Prix, format, dates et lien vers le produit |
 | [app/CookWithPromosScreen.tsx](mobile/app/CookWithPromosScreen.tsx) | Idées repas, tris par écarts de prix affichés ou nombre de promotions |
 | [app/CircularsScreen.tsx](mobile/app/CircularsScreen.tsx) et [app/CircularScreen.tsx](mobile/app/CircularScreen.tsx) | Choix du magasin et lecture des pages de la circulaire |
@@ -1318,6 +1352,23 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**1er décembre 2026 — Affichage des exclusions.** Le message générique
+d'exclusion est masqué dans l'interface ; les exclusions restent actives.
+Les 53 tests mobiles ciblés réussissent, ainsi que lint et TypeScript sans erreur
+(141 avertissements). Ce contrôle suit la suite complète des favoris ci-dessous ;
+il ne constitue pas un essai sur appareil.
+
+**1er décembre 2026 — Favoris des listes.** Les lectures exposent la favorite
+correspondant aux besoins actuels ; les sauvegardes répétées ou simultanées
+conservent la même ressource. Vérifications : 1 069 tests backend réussis sur
+PostgreSQL local jetable et 14 OCR optionnels ignorés, 413 tests mobiles réussis,
+lint et TypeScript sans erreur (141 avertissements), 50 exports cohérents et
+site construit. Migration 0025 appliquée sur Supabase, révision confirmée après
+commit, schéma conforme, empreintes/comptages des 27 tables et nombre de comptes
+Auth conservés, RLS inchangée. Aucun essai natif de ce correctif n'est consigné.
+La correction précédente de fermeture de la confirmation de suppression a été
+confirmée fonctionnelle après essai le 1er décembre ; plateforme non précisée.
 
 **29 novembre 2026 — Audit documentaire.** Les descriptions courantes ont été rapprochées du code et des confirmations récentes. Les 576 liens locaux de 42 documents, dont 102 ancres Markdown, ne présentent aucune cible manquante ; les 50 exports sont cohérents et le site Zensical se construit sans erreur. Aucune suite applicative, migration ou publication relancée pour cet audit.
 
@@ -1492,4 +1543,4 @@ Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète cet ord
 
 Pour une lecture de recette, le trajet à retrouver dans le code est : **écran → client HTTP → route FastAPI → service → PostgreSQL → réponse JSON → écran**. Pour la connexion et les fichiers images, les branches directes vers Auth et Storage complètent ce trajet.
 
-*Dernière mise à jour : 29 novembre 2026*
+*Dernière mise à jour : 1er décembre 2026*

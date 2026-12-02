@@ -477,4 +477,31 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 - Préparer les scénarios de tests utilisateurs, recueillir les retours et corriger les problèmes prioritaires.
 - Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
 
-*Dernière mise à jour : 29 novembre 2026*
+---
+
+## Semaine 14 (30 novembre – 6 décembre)
+
+### Objectifs de la période
+
+- Poursuivre la correction des problèmes rencontrés dans les listes d'épicerie.
+- Fiabiliser la sauvegarde et le retrait des listes favorites.
+
+### Travail réalisé
+
+- **Suppression des listes** : correction de la confirmation qui restait affichée après le retour aux listes récentes. Le fonctionnement est confirmé après essai ; la plateforme n'est pas précisée.
+- **Listes favorites** : le cœur indique si les besoins actuels sont sauvegardés et permet de retirer la favorite. Une sauvegarde répétée du même contenu retrouve la favorite existante au lieu de créer une autre copie.
+- **Affichage** : retrait du message générique sur les ingrédients exclus, en conservant les préférences d'exclusion et leur gestion depuis le compte.
+- **Vérifications** : tests du serveur et du mobile, contrôles TypeScript et lint, puis mise à jour de la base sans perte des données existantes. Les essais des favoris sur appareils restent à compléter.
+
+### Décisions et ajustements
+
+- Comparer les articles et leurs quantités pour reconnaître une liste déjà sauvegardée ; cocher un achat ou actualiser les prix ne doit pas créer une nouvelle favorite.
+- Permettre une nouvelle sauvegarde lorsque les besoins changent, sans effacer les anciennes copies.
+
+### Prochaines étapes
+
+- Vérifier les favoris, leur retrait et les erreurs réseau sur iOS et Android.
+- Poursuivre les parcours complets et préparer les tests utilisateurs.
+- Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
+
+*Dernière mise à jour : 1er décembre 2026*

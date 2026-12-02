@@ -1,8 +1,8 @@
 # Fonctionnement détaillé de l’onglet Liste
 
-Ce document décrit le fonctionnement présent dans le code au **28 novembre 2026**, après la refonte de Liste et l’intégration des changements de `main`. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
+Ce document décrit le fonctionnement présent dans le code au **1er décembre 2026**. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
 
-Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés.
+Le fonctionnement global de l’onglet Listes et des parcours liés a été confirmé après essais le 28 novembre 2026. Cette confirmation précède les corrections des favoris du 1er décembre, qui restent à vérifier sur appareils. La fermeture de la confirmation de suppression a été confirmée séparément le 1er décembre. Les plateformes et le détail des scénarios ne sont pas précisés.
 
 Les exemples de prix sont des données d’explication, pas des prix actuels en magasin. La lecture du code ne remplace pas une validation visuelle et fonctionnelle sur iOS et Android.
 
@@ -99,7 +99,7 @@ Le titre est **Listes**. Un bouton **+ dans un cercle de 48 × 48**, en haut à 
 | Section | Contenu et actions |
 | --- | --- |
 | Listes récentes | Les cinq dernières copies de courses actives ou brouillons, par modification décroissante. Au-delà de cinq, **Voir tout** en bas à gauche ouvre Toutes les listes, avec pagination |
-| Listes favorites | Tuiles nom/icône/type, sans phrase introductive ; toucher ouvre la source réutilisable |
+| Listes favorites | Lignes avec nom, icône et nombre d'articles ; toucher ouvre la sauvegarde, glisser propose Utiliser et Supprimer |
 
 La section Historique est retirée. Les listes terminées/archivées sont exclues des récentes et de Toutes les listes. Les anciennes ressources restent conservées pour la compatibilité ; une suppression confirmée retire la liste de courses et ses achats. Le résultat de suppression reste disponible pour la reprise des commandes ; les sauvegardes de Listes favorites restent indépendantes. Les écrans distinguent chargement, erreur avec Réessayer et absence de contenu. Voir tout n’apparaît pas si le serveur annonce cinq listes ou moins.
 
@@ -380,7 +380,16 @@ Le bouton **…** en haut à droite ouvre un panneau d’options. Les actions so
 | Enregistrer dans les listes favorites | Ouvre le formulaire de liste sauvegardée ; possible aussi depuis une liste terminée ou archivée |
 | Supprimer | Confirmation dans l’écran, puis suppression de la liste de courses et de ses achats ; les listes favorites restent indépendantes |
 
-L’épinglage est disponible dans le menu et par glissement vers la gauche d’une liste récente. Ce glissement révèle le cœur (sauvegarder dans Listes favorites), l’épingle (afficher sur Accueil ou retirer de l’Accueil) et la poubelle (supprimer après confirmation). Un bouton d’actions permet le même accès sans geste. Une seule ligne s’ouvre à la fois. Après une sauvegarde favorite ou un épinglage, aucun message de succès n’est affiché sous la ligne. Une nouvelle sauvegarde depuis les récentes allume un point rouge en haut à droite de Listes favorites ; ouvrir cet onglet le retire. Les erreurs restent affichées. Le cœur crée une sauvegarde indépendante avec le nom et les besoins de la liste ; il conserve la liste source. Les commandes incertaines restent reprenables et une erreur ne retire pas la ligne.
+L’épinglage est disponible dans le menu et par glissement vers la gauche d’une
+liste récente. Ce glissement révèle le cœur (ajouter ou retirer la favorite des
+besoins actuels), l’épingle (afficher sur Accueil ou retirer de l’Accueil) et la
+poubelle (supprimer les courses après confirmation). Un bouton d’actions permet
+le même accès sans geste. Une seule ligne s’ouvre à la fois. Ajouter ou retirer
+une favorite affiche un message bref avec **Annuler**, qui envoie l'opération
+inverse ; l'épinglage n'affiche pas de message de succès. Une nouvelle sauvegarde
+allume aussi un point rouge sur Listes favorites, retiré à l'ouverture de cet
+onglet. Les erreurs restent affichées et les commandes incertaines reprenables.
+Les opérations sur les favorites conservent la liste de courses source.
 
 ### Modifier et restaurer les éléments
 
@@ -402,6 +411,20 @@ La suppression ne touche pas les listes favorites, qui sont des ressources disti
 
 ### Enregistrer depuis une liste
 
+Dans les récentes, le cœur est rempli lorsque les besoins actuels sont déjà
+sauvegardés. Le toucher retire la favorite correspondante ; le cœur vide
+enregistre les besoins. Cet état vient du serveur, même si la favorite est située
+sur une autre page. Une tentative de sauvegarde déjà présente affiche
+« Cette liste est déjà dans vos favoris. » sans créer une autre copie.
+
+La comparaison porte sur les articles et leurs quantités : cocher un achat,
+actualiser les prix ou renommer les courses ne crée pas de nouvelle version à
+sauvegarder. Modifier les besoins permet une nouvelle favorite et conserve
+l'ancienne. Les anciennes sauvegardes sans provenance sont reconnues par leur
+nom et leurs besoins non vides identiques ; aucun doublon existant n'est effacé
+automatiquement. Si plusieurs anciennes copies correspondent, le retrait cible
+une seule favorite à la fois.
+
 **… → Enregistrer dans les listes favorites** ouvre le formulaire du même nom. L’utilisateur choisit uniquement le nom. Les choix d’icône Panier, Chariot, Feuille, Repas et Maison sont retirés ; le champ icon historique reste compatible côté serveur, sans choix demandé dans le mobile. Les besoins repris sont affichés avant l’enregistrement.
 
 Seuls les éléments non retirés sont repris. **Listes favorites contient uniquement des articles.** Une liste de produits est convertie en besoins génériques : nom et catégorie de l’ingrédient du référentiel lorsque disponible, quantités conservées, aucune référence commerciale, aucun magasin ni prix. Sans correspondance disponible, le nom existant est conservé. Achats et possession ne sont jamais copiés ; la liste de courses source reste intacte.
@@ -410,7 +433,16 @@ Seuls les éléments non retirés sont repris. **Listes favorites contient uniqu
 
 ### Consulter et modifier
 
-Dans la section **Listes favorites**, toucher une tuile ouvre directement le détail. Son menu **…** contient **Modifier le nom**, **Supprimer la liste sauvegardée**, **Ajouter un item**, **Fermer**.
+Dans la section **Listes favorites**, chaque ligne affiche le nom, l'icône et le
+nombre d'articles. Glisser à gauche ou faire un appui long propose **Utiliser**
+et **Supprimer**. Le menu **…** donne accès à **Utiliser cette liste**, **Ouvrir et
+modifier**, **Supprimer la liste favorite** et **Fermer**. Depuis cet index,
+supprimer masque la ligne avec le message **Liste favorite supprimée · Annuler** ;
+l'envoi au serveur attend un bref délai. Annuler pendant ce délai conserve la
+sauvegarde, et un échec d'envoi réaffiche la ligne.
+
+Toucher la ligne ouvre son détail. Le menu du détail contient **Modifier le nom**,
+**Supprimer la liste sauvegardée**, **Ajouter un item** et **Fermer**.
 
 **Ajouter un item** ouvre directement la même barre de recherche que dans une liste items : toucher un résultat le place dans les ajouts en attente, sans formulaire de catalogue ou de quantité. Récents et suggestions sont limités à trois lignes chacun ; Entrée ajoute le texte libre si aucun résultat n’est sélectionné. Les quantités sont facultatives et se précisent ensuite. Les erreurs suspendent les ajouts, dont les demandes restent récupérables sans doublon.
 
@@ -427,6 +459,10 @@ Les termes internes `ShoppingTemplate`, les routes `/api/v1/shopping-list-templa
 ## 16. Ingrédients non suggérés
 
 Depuis la fiche d’un article identifié, **Ne plus suggérer** demande confirmation. La préférence exclut cet ingrédient des prochaines générations depuis le calendrier.
+
+Le message générique « Des ingrédients sont exclus de cette génération. » est
+masqué dans l'aperçu de création et le détail des listes. Les préférences restent
+appliquées et le code `CALENDAR_EXCLUSIONS` reste conservé dans l'API.
 
 Depuis la fiche courante, la confirmation enregistre la préférence puis retire l’article ou le produit de cette liste. Les autres listes et les sauvegardes restent inchangées ; l’ingrédient reste ajoutable manuellement. La préférence et le retrait sont deux écritures distinctes : si le retrait échoue, il reste reprenable après l’enregistrement de la préférence. Les anciens parcours sans action de retrait conservent leur article.
 
@@ -680,4 +716,4 @@ Pour les prochaines vérifications de régression : créer séparément une list
 
 La confirmation globale du 28 novembre ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 29 novembre 2026 ; validation globale des listes du 28 novembre et génération et dernier affichage de Calendrier confirmés le 29 novembre ; plateformes et scénarios détaillés non précisés.*
+*Dernière mise à jour documentaire : 1er décembre 2026. Listes confirmées le 28 novembre, calendrier le 29 novembre et fermeture de la confirmation de suppression le 1er décembre ; plateformes non précisées. Les derniers favoris restent à vérifier sur appareils.*

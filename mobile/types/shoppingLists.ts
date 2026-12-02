@@ -64,6 +64,7 @@ export interface ShoppingListRead { kind?: ShoppingListKind | null;
   items: ShoppingItemRead[]; purchases: ShoppingManualPurchaseRead[]; product_purchases?: ShoppingProductPurchaseRead[]; totals: ShoppingTotals;
   warnings: ShoppingWarning[]; created_at: string; updated_at: string;
   origin?: { kind: 'list' | 'template'; id: string; revision: number } | null;
+  favorite_template?: { id: string; revision: number } | null;
   choices: ShoppingProductChoice[]; assignment: ShoppingAppliedComparison | null;
 }
 export interface ShoppingExcludedMeal { meal_entry_id: string; reason: 'recipe_unavailable'; }
@@ -189,9 +190,8 @@ export interface ShoppingTemplateItem {
 }
 export interface ShoppingTemplateRead { kind?: ShoppingListKind | null;
   id: string; name: string; icon: ShoppingTemplateIcon; revision: number;
-  // Liste d'origine (null pour les anciennes favorites ou si la liste a été supprimée).
-  // Sert à savoir si une liste récente est déjà en favori (cœur plein). Renvoyé par le backend après la migration.
   source_list_id?: string | null;
+  already_saved?: boolean;
   items: ShoppingTemplateItem[]; deleted: boolean; created_at: string; updated_at: string;
 }
 export interface ShoppingTemplateCreate {

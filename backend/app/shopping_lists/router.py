@@ -10,6 +10,7 @@ from backend.app.common.contracts import Detail, ErrorResponse, Page, ResponseMe
 from backend.app.database import get_db
 from backend.app.security import CurrentUser, current_user
 from . import service, comparisons
+from .reuse import with_favorites
 from .calendar import preview_calendar
 from .schemas import (
     ShoppingCalendarPreviewRead, ShoppingCalendarPreviewWrite, ShoppingCommand,
@@ -40,7 +41,7 @@ def lists(user: User, db: DB, status: Literal['draft', 'active', 'completed', 'a
           offset: Annotated[int, Query(ge=0)] = 0, collection: Literal['current', 'history'] | None = None,
           start_date: date | None = None, end_date: date | None = None):
     items, total = service.list_lists(db, user, status=status, limit=limit, offset=offset, collection=collection, start_date=start_date, end_date=end_date)
-    return dict(items=items, total=total, limit=limit, offset=offset, meta=detail(None)['meta'])
+    return dict(items=with_favorites(db, user, items), total=total, limit=limit, offset=offset, meta=detail(None)['meta'])
 
 
 @router.post('', response_model=Detail[ShoppingListRead], status_code=201)
@@ -68,7 +69,7 @@ def from_calendar(body: ShoppingFromCalendar, request: Request, user: User, db: 
 
 @router.get('/{list_id}', response_model=Detail[ShoppingListRead])
 def read(list_id: UUID, user: User, db: DB):
-    return detail(service.get_list(db, list_id, user))
+    return detail(with_favorites(db, user, [service.get_list(db, list_id, user)])[0])
 
 
 @router.delete('/{list_id}', response_model=Detail[ShoppingListDeleted])

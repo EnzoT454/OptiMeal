@@ -39,7 +39,7 @@ function row(options = {}) {
     if (name.endsWith('/useListCommand')) return { useListCommand: scope => {
       const pending = options.pending?.scope === scope ? options.pending.command : null;
       return { ready: true, locked: !!pending, busy: false, pending, error: options.error ?? '',
-        async run(command) { commands.push({ scope, command }); return options.fail ? null : { deleted: true, id: 'saved', list_ids: [list.id] }; } };
+        async run(command) { commands.push({ scope, command }); return options.fail ? null : { deleted: true, id: 'saved', list_ids: [list.id], already_saved: options.alreadySaved ?? false }; } };
     } };
     throw new Error(name);
   } });
@@ -123,6 +123,15 @@ test('cœur plein : déjà en favori, un appui retire la favorite au lieu d’en
   h.toasts[0].annuler(); await tick();
   assert.equal(h.commands[1].command.path, '/api/v1/shopping-list-templates');
   assert.equal(h.commands[1].command.body.source_list_id, 'list-a');
+});
+
+test('favori déjà sauvegardé côté serveur : feedback sans annoncer une nouvelle favorite', async () => {
+  const h = row({ alreadySaved: true }); h.props.open = true;
+  h.button('Enregistrer Mes courses dans les listes favorites').props.onPress(); await tick();
+  assert.equal(h.commands.length, 1);
+  assert.deepEqual(h.changes, ['lists']);
+  assert.equal(h.toasts[0].message, 'Cette liste est déjà dans vos favoris.');
+  assert.equal(h.toasts[0].annuler, undefined);
 });
 
 test('épinglage : ne modifier que la cible et permettre le retrait', async () => {

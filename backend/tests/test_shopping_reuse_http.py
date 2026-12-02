@@ -8,6 +8,22 @@ EXCLUSIONS = '/api/v1/shopping-list-exclusions'
 INGREDIENT = 'ing_riz_basmati_blanc'
 
 
+def test_favorite_status_is_returned_in_reads_and_duplicate_saves_are_not_inserted(accounts):
+    client, app = accounts
+    path, original = source(client, app)
+    body = {'source_list_id': original['id'], 'source_revision': original['revision'], 'name': original['name']}
+    first = command(client, TEMPLATES, body).json()['item']
+    duplicate = command(client, TEMPLATES, body).json()['item']
+    assert duplicate['already_saved'] and duplicate['id'] == first['id']
+    expected = {'id': first['id'], 'revision': first['revision']}
+    assert client.get(path).json()['item']['favorite_template'] == expected
+    assert client.get(ROOT).json()['items'][0]['favorite_template'] == expected
+    assert client.get(TEMPLATES).json()['total'] == 1
+    client.request('DELETE', TEMPLATES + '/' + first['id'], json={'expected_revision': first['revision']},
+        headers={'Idempotency-Key': str(uuid4())})
+    assert client.get(path).json()['item']['favorite_template'] is None
+
+
 def source(client, app):
     login(app, ALICE)
     created = command(client).json()['item']

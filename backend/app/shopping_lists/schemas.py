@@ -538,6 +538,11 @@ class ShoppingOrigin(ContractModel):
     revision: Revision
 
 
+class ShoppingFavoriteReference(ContractModel):
+    id: UUID
+    revision: Revision
+
+
 class ShoppingListRead(ContractModel):
     kind: ListKind | None = None
     id: UUID
@@ -557,6 +562,7 @@ class ShoppingListRead(ContractModel):
     choices: list[ShoppingProductChoice] = Field(default_factory=list)
     assignment: ShoppingAppliedComparison | None = None
     origin: ShoppingOrigin | None = None
+    favorite_template: ShoppingFavoriteReference | None = None
 
     @model_validator(mode='after')
     def coherent_resource(self):

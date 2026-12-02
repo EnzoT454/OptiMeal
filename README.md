@@ -8,7 +8,6 @@ Nous développons OptiMeal dans le cadre du cours IFT3150 à l’Université de 
 
 L’application permet de créer ses recettes manuellement, de choisir ses portions et de planifier les repas de la semaine. Elle regroupe ensuite les ingrédients dans une liste d’épicerie, compare les prix disponibles par magasin et permet de suivre les achats. Les besoins dont le prix est inconnu restent signalés.
 
-Nous concentrons maintenant le travail sur la stabilisation de l’application et les tests utilisateurs. 
 
 ## Technologies
 
@@ -275,6 +274,11 @@ OptiMeal/
 │   │   │   ├── schemas.py            # Contrats identité et profil minimal
 │   │   │   ├── models.py             # Profil lié à auth.users (géré par Supabase)
 │   │   │   └── service.py            # Création idempotente et lecture du profil
+│   │   ├── follows/                  # Produits suivis par compte
+│   │   │   ├── router.py             # Lecture, ajout et retrait des suivis
+│   │   │   ├── schemas.py            # Contrats des produits suivis
+│   │   │   ├── models.py             # Table product_follow
+│   │   │   └── service.py            # Persistance et contrôle du compte
 │   │   ├── recipes/                  # Lectures, recettes personnelles et favoris
 │   │   │   ├── router.py             # Lectures, écritures personnelles et favoris
 │   │   │   ├── schemas.py            # Contrats des recettes, ingrédients et étapes
@@ -382,7 +386,8 @@ OptiMeal/
 │   │       ├── 0021_shopping_list_pin.py # Préférence d’épinglage
 │   │       ├── 0022_product_follows.py # Produits suivis par compte
 │   │       ├── 0023_shopping_list_kind.py # Types Articles / Produits
-│   │       └── 0024_multiple_shopping_pins.py # Plusieurs listes épinglées
+│   │       ├── 0024_multiple_shopping_pins.py # Plusieurs listes épinglées
+│   │       └── 0025_template_source.py    # Origine des listes favorites et état du cœur
 │   ├── docs/                         # Guides techniques du backend
 │   │   ├── APIFY.md                  # Utilisation du connecteur Maxi
 │   │   ├── PCX_PILOT.md              # Utilisation et limites du pilote PC Express
@@ -438,6 +443,7 @@ OptiMeal/
 │   │   ├── RecipeUnitPicker.tsx      # Sélecteur compact des six unités de recette
 │   │   ├── RecipeRatingPanel.tsx     # Moyennes par critère et formulaire d’évaluation
 │   │   ├── AccountRequired.tsx       # Protection des écrans personnels
+│   │   ├── Toast.tsx                 # Messages brefs et actions Annuler
 │   │   ├── recipes.tsx               # Composants partagés du parcours Recettes
 │   │   ├── promos.ts                 # Chargement des offres/circulaires et présentation
 │   │   └── lists/                    # Ajout, coches, confirmations et reprise des listes
@@ -544,4 +550,4 @@ La publication sur GitHub Pages se fait automatiquement lors des mises à jour d
 **Session :** Automne 2026<br>
 **Cours :** IFT3150 — Projet informatique, Université de Montréal
 
-*Dernière mise à jour : 29 novembre 2026*
+*Dernière mise à jour : 1er décembre 2026*
