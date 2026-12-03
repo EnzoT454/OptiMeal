@@ -1,4 +1,6 @@
 # Byte-compiled / optimized / DLL files
+# Réponses Vynn authentifiées et rapports de test locaux.
+data/catalog/vynn/test-maxi/
 __pycache__/
 *.py[cod]
 *$py.class
@@ -191,3 +193,5 @@ Desktop.ini
 backend/.env
 mobile/.env
 data/circulars/
+data/catalog/vynn
+
