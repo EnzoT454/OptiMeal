@@ -34,7 +34,7 @@ L’application permet de créer ses recettes manuellement, de choisir ses porti
 
 À développer ou à compléter :
 
-- Version stable de l’application pour commencer les tests utilisateurs.
+- Stabilisation de l’application et poursuite des tests utilisateurs.
 - Collecte automatisée Metro et Super C.
 - Préférences de compte et recommandations économiques.
 - Validation complète sur iOS et Android.
@@ -550,4 +550,4 @@ La publication sur GitHub Pages se fait automatiquement lors des mises à jour d
 **Session :** Automne 2026<br>
 **Cours :** IFT3150 — Projet informatique, Université de Montréal
 
-*Dernière mise à jour : 1er décembre 2026*
+*Dernière mise à jour : 4 décembre 2026*

@@ -30,9 +30,11 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
   const userId = session?.user.id;
   const identity = `${userId}:${id}`;
   const feedback = useListFeedback(identity);
+  const showFeedback = feedback.show;
   const currentIdentity = useRef(identity);
   currentIdentity.current = identity;
   const generation = useRef(0);
+  const previousList = useRef<ShoppingListRead | null>(null);
   const [stored, setList] = useState<{ identity: string; value: ShoppingListRead } | null>(null);
   const list = stored?.identity === identity ? stored.value : null;
   const [loading, setLoading] = useState(false);
@@ -58,6 +60,7 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
     finally { if (generation.current === version && currentIdentity.current === identity) setLoading(false); }
   }
   useFocusEffect(useCallback(() => {
+    previousList.current = null;
     setList(null); setPanel(null); setOptions(false); setListName(null);
     void refresh();
     return () => { generation.current++; };
@@ -79,6 +82,15 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
   async function save(commandPath: string, body: object, method: 'POST' | 'PATCH' | 'PUT' = 'POST') {
     return send(command.pending ?? listCommand(commandPath, body, method));
   }
+  useEffect(() => {
+    const previous = previousList.current;
+    previousList.current = list;
+    if (list?.status === 'active' && list.totals.item_count > 0 && list.totals.remaining_item_count === 0
+      && previous?.id === list.id && previous.totals.remaining_item_count > 0
+      && list.totals.purchased_item_count > previous.totals.purchased_item_count) {
+      showFeedback('Liste complète');
+    }
+  }, [list, showFeedback]);
   const kind = list ? shoppingListKind(list) : 'articles';
   const refreshNeeded = kind === 'products' && !!list?.items.some(item => !item.removed) && (!list.assignment || list.assignment.stale);
   const visibleWarnings = list?.warnings.filter(w => !['ESTIMATE_UNAVAILABLE', 'INCOMPATIBLE_UNITS', 'ESTIMATE_PARTIAL', 'CALENDAR_EXCLUSIONS'].includes(w.code)
@@ -146,8 +158,6 @@ export default function ShoppingListDetailScreen({ route, navigation }: NativeSt
         </View>
       </View>}
       {refreshNeeded && <Text accessibilityLiveRegion="polite" style={s.note}>Veuillez actualiser les prix.</Text>}
-      {list.status === 'active' && panel === null && list.totals.item_count > 0 && list.totals.remaining_item_count === 0 &&
-        <RecipeButton title="Supprimer la liste" style={{ backgroundColor: recipeColors.warning }} disabled={locked || addingProducts} onPress={() => setPanel('delete')} />}
       {visibleWarnings.map((w, i) => <Text key={i} style={s.requiredItem}>{w.message}</Text>)}
       {panel === 'rename' && <View style={{ gap: 12 }}>
         <RecipeField label="Nouveau nom" value={listName ?? ''} maxLength={120} editable={!locked} onChangeText={setListName} />

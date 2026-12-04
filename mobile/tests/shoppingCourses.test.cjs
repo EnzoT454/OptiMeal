@@ -497,3 +497,26 @@ test('un ajout apparaît immédiatement comme ligne en cours sans inventer de pr
   assert.match(contents(h.render()), /Saumon/); assert.match(contents(h.render()), /Ajout en cours/);
   assert.equal(list.items.length, 1);
 });
+
+test('rayons : œufs et produits laitiers regroupés avec et sans produits chiffrés', () => {
+  for (const products of [true, false]) {
+    const { list, item, line } = fixture();
+    list.kind = products ? 'products' : 'articles';
+    list.items = [{ ...item, id: 'eggs', category: 'Œufs' }, { ...item, id: 'butter', category: 'Produits laitiers' }];
+    list.assignment = products ? { ...list.assignment, scenario: { needs: list.items.map(i => ({ item_ids: [i.id], lines: [{ ...line, sale: { ...line.sale, product_id: i.id } }] })) } } : null;
+    const h = harness('components/lists/ListCourses.tsx', { list, disabled: false });
+    const all = nodes(h.render());
+    const titles = all.filter(n => n.type === 'Text' && typeof n.props.children === 'string' && n.props.children === 'Produits laitiers et œufs');
+    assert.equal(products ? titles.length : (contents(h.render()).match(/Produits laitiers et œufs/g) ?? []).length, 1);
+    assert.equal(all.filter(n => products ? !!n.props.row : !!n.props.item).length, 2);
+  }
+});
+
+test('catégories produits : anciens identifiants et libellés convergent sans changer les autres rayons', () => {
+  const c = harness('services/productCategories.ts').module;
+  for (const label of ['Œufs', 'Oeufs', 'Produits laitiers', ' Produits laitiers et œufs ']) assert.equal(c.productCategoryName(label), 'Produits laitiers et œufs');
+  assert.equal(c.productCategoryName('Poissons'), 'Poissons');
+  assert.equal(c.productCategoryName(null), 'Autres');
+  assert.equal(c.productCategoryId(6), 5); assert.equal(c.productCategoryId(5), 5);
+  assert.equal(c.productCategoryId(7), 7); assert.equal(c.productCategoryId(null), null);
+});

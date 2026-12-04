@@ -94,6 +94,10 @@ Les cinq onglets sont conservés. La navigation native garde ses retours. Le dé
 
 ## 3. Page principale
 
+Le calendrier et les listes regroupent Œufs et Produits laitiers sous **Produits laitiers et œufs**. Le filtre Promos réunit aussi ces deux catégories. Cette présentation commune s’applique aux listes existantes sans changer leurs données enregistrées.
+
+Un appui long sur une liste récente ou favorite ouvre le menu textuel du bouton **…**. Le glissement conserve les actions par icônes.
+
 Le titre est **Listes**. Un bouton **+ dans un cercle de 48 × 48**, en haut à droite du titre, ouvre le choix du type. Son nom accessible est Créer une liste. Le sélecteur reprend le style de Recettes : **Listes récentes** et **Listes favorites**.
 
 | Section | Contenu et actions |
@@ -105,9 +109,9 @@ La section Historique est retirée. Les listes terminées/archivées sont exclue
 
 Une ligne récente de liste items montre le nom et son icône. Pour une liste de produits, elle ajoute le compteur **à acheter** et le nombre de **magasins**, chacun avec une icône. Le nombre total d’articles/produits reste retiré de cet aperçu. Les magasins sont dédupliqués par enseigne/succursale à partir des références choisies et achats conservés, sans compter les propositions périmées non retenues.
 
-Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent vert/bleu différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. L’Accueil présente des cartes épinglées plus étroites, avec les compteurs illustrés sur deux lignes séparées. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
+Les mots Items/Produits et le statut En cours ne sont plus répétés visuellement dans les récentes. L’icône principale (liste ou chariot) et l’accent bleu pour les items ou vert pour les produits différencient les types. Le libellé accessible annonce les éléments restants, le statut, les magasins et le montant lorsqu’il existe. L’Accueil présente des cartes épinglées plus étroites, avec les compteurs illustrés sur deux lignes séparées. Chaque icône est rapprochée de sa valeur (4 points), tandis que les groupes À acheter et Magasins sont séparés par 22 points et peuvent revenir à la ligne.
 
-Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** dans le style habituel ; un montant incomplet affiche **85 $** en brun italique, sans ~. Les centimes non nuls restent visibles, par exemple **85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Sous-total connu. Sans aucun montant connu, le résumé affiche **- $** en brun italique. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
+Pour les produits, le montant se trouve **à droite**, sans libellé de total ni nombre de produits sans prix. Un chiffrage complet affiche **85 $** dans le style habituel ; un montant incomplet affiche **≈ 85 $** en brun sans italique. Les centimes non nuls restent visibles, par exemple **85,27 $**. Le symbole **$** suit le montant ; la devise reste CAD et le libellé accessible annonce Total ou Sous-total connu. Sans aucun montant connu, le résumé affiche **- $** en brun sans italique. Une liste items n’affiche pas de prix. Un produit réellement gratuit conserve son zéro connu, distinct de l’absence de chiffrage.
 
 Aucune date de courses ni mention En retard n’est affichée. L’utilisateur ne choisit pas un jour obligatoire pour faire les courses. Le champ serveur `purchase_date` subsiste comme date technique de calcul des prix et de compatibilité ; ce n’est plus une consigne dans l’interface.
 
@@ -115,7 +119,7 @@ Aucune date de courses ni mention En retard n’est affichée. L’utilisateur n
 
 ### Choisir le type
 
-Le **+** propose deux options : Liste items avec icône de liste et bouton vert, et Liste de produits avec icône de panier et bouton bleu. Chacune présente sa courte explication suivie d’un exemple visuel. Le titre Quel type de liste créer ? est réduit et ajusté sur une ligne. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
+Le **+** propose deux options : Liste items avec icône de liste et bouton bleu, et Liste de produits avec icône de panier et bouton vert. Chacune présente sa courte explication suivie d’un exemple visuel. Le titre Quel type de liste créer ? est réduit et ajusté sur une ligne. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
 
 - **Liste items** : exemple Œufs, un besoin générique sans marque, prix ni magasin ; noter ses besoins et cocher ses achats.
 - **Liste de produits** : exemple Gros œufs – Selection, boîte de 12 avec photo et prix illustratif de 2,95 $ chez Metro ; choisir des références commerciales en magasin et suivre leur prix/total estimé.
@@ -245,7 +249,7 @@ Le bloc de résumé (compteurs et montant) est réservé aux listes de produits.
 
 Le détail affiche le nom et la barre d’ajout. La phrase « Repas du… Copie indépendante du calendrier. » a été retirée ; les dates et la provenance restent conservées dans les données. Le résumé ne présente plus de titre de statut Liste en cours. Aucune date complète de courses n’est affichée. Le résumé fixe est placé en bas de l’écran, juste au-dessus des onglets et hors du contenu défilant. Trois blocs compacts occupent une seule ligne : À acheter, Magasins et montant. Les indicateurs du total de produits, des achats et des lignes sans prix sont retirés. Ce bloc est absent des listes items. La phrase Copie indépendante d’une liste sauvegardée est retirée de l’écran ; la provenance reste conservée sur le serveur.
 
-Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, en brun italique si le chiffrage est incomplet, sans ~. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
+Une liste générique ne présente aucun prix de ligne ni bloc total. Dès que des produits chiffrés ou des achats produits connus existent, le résumé affiche le montant seul, en brun sans italique avec ≈ si le chiffrage est incomplet. Le montant **Reste connu à acheter** est retiré ; le compteur du nombre d’éléments À acheter reste présent. Le montant occupe la troisième colonne du résumé, sans libellé et avec le symbole $ ; il utilise les montants du serveur. **Prix au …**, les frais non documentés et les limites du prix en caisse sont déplacés tout en bas de la liste dans un bloc vert avec une icône d’information. Aucune note de prix n’apparaît sans panier ni achat de produit enregistré.
 
 ### À acheter
 
@@ -383,10 +387,9 @@ Le bouton **…** en haut à droite ouvre un panneau d’options. Les actions so
 L’épinglage est disponible dans le menu et par glissement vers la gauche d’une
 liste récente. Ce glissement révèle le cœur (ajouter ou retirer la favorite des
 besoins actuels), l’épingle (afficher sur Accueil ou retirer de l’Accueil) et la
-poubelle (supprimer les courses après confirmation). Un bouton d’actions permet
-le même accès sans geste. Une seule ligne s’ouvre à la fois. Ajouter ou retirer
+poubelle (supprimer les courses après confirmation). Le bouton d’actions et l’appui long ouvrent un menu avec les options écrites. Une seule ligne s’ouvre à la fois. Ajouter ou retirer
 une favorite affiche un message bref avec **Annuler**, qui envoie l'opération
-inverse ; l'épinglage n'affiche pas de message de succès. Une nouvelle sauvegarde
+inverse. L’épinglage et le retrait de l’Accueil affichent le même style de message, avec une icône d’épingle et Annuler. Une nouvelle sauvegarde
 allume aussi un point rouge sur Listes favorites, retiré à l'ouverture de cet
 onglet. Les erreurs restent affichées et les commandes incertaines reprenables.
 Les opérations sur les favorites conservent la liste de courses source.
@@ -401,7 +404,7 @@ Le menu ne propose plus de bouton **Fermer** : toucher le fond à l’extérieur
 
 ## 14. Supprimer une liste de courses
 
-**… → Supprimer** ouvre une fenêtre de confirmation centrée avec le nom de la liste. Supprimer est écrit en rouge dans les options et la confirmation utilise un bouton rouge. **Annuler** conserve la liste ; **Confirmer la suppression** supprime définitivement la liste et ses achats après vérification de la révision côté serveur. Lorsque tous les éléments d’une liste active non vide sont achetés, **Supprimer la liste** donne accès à cette même confirmation.
+**… → Supprimer** ouvre une fenêtre de confirmation centrée avec le nom de la liste. Supprimer est écrit en rouge dans les options et la confirmation utilise un bouton rouge. **Annuler** conserve la liste ; **Confirmer la suppression** supprime définitivement la liste et ses achats après vérification de la révision côté serveur. Après confirmation de la dernière coche par le serveur, **Liste complète** apparaît pendant deux secondes, pour les items comme les produits. Ce message ne se déclenche pas à l’ouverture d’une liste déjà cochée. La suppression reste accessible dans les options.
 
 La commande `DELETE /api/v1/shopping-lists/{id}` conserve sa clé d’idempotence. Si la réponse est perdue, **Reprendre la suppression** retrouve le résultat même si la liste n’existe plus. Une modification concurrente impose de relire la liste avant de confirmer à nouveau.
 
@@ -434,7 +437,7 @@ Seuls les éléments non retirés sont repris. **Listes favorites contient uniqu
 ### Consulter et modifier
 
 Dans la section **Listes favorites**, chaque ligne affiche le nom, l'icône et le
-nombre d'articles. Glisser à gauche ou faire un appui long propose **Utiliser**
+nombre d'articles. Glisser à gauche propose **Utiliser**
 et **Supprimer**. Le menu **…** donne accès à **Utiliser cette liste**, **Ouvrir et
 modifier**, **Supprimer la liste favorite** et **Fermer**. Depuis cet index,
 supprimer masque la ligne avec le message **Liste favorite supprimée · Annuler** ;
@@ -478,7 +481,7 @@ Un message du formulaire de calendrier renvoie encore à Paramètres pour rétab
 
 L’Accueil affiche au maximum deux repas à venir du jour et masque les repas passés. À partir de 21 h, il présente ceux du lendemain. Un lien donne accès aux autres repas dans le Calendrier. Ces horaires utilisent l’heure de l’appareil au rendu de l’écran ; aucun minuteur dédié ne déclenche le changement. Les données sont rechargées au retour sur l’Accueil.
 
-**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ dans le style habituel si complet, 85 $ en brun italique si incomplet, sans ~. Dans ce dernier cas, une icône d’aide et le nombre d’articles sans prix apparaissent sous le nombre de magasins ; si ce nombre vaut zéro mais que le chiffrage est incomplet, la ligne indique Prix incomplets. Les produits utilisent les mêmes icônes bleues et le même fond bleu clair que les récentes ; les items gardent le vert. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
+**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ dans le style habituel si complet, ≈ 85 $ en brun sans italique si incomplet. Dans ce dernier cas, une icône d’aide et le nombre d’articles sans prix apparaissent sous le nombre de magasins ; si ce nombre vaut zéro mais que le chiffrage est incomplet, la ligne indique Prix incomplets. Les produits utilisent les mêmes icônes vertes et le même fond vert clair que les récentes ; les items utilisent le bleu. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
 
 Le bouton Créer une liste ouvre toujours le choix manuel Items ou Produits, comme le + de Listes, même si la semaine contient des repas.
 
@@ -508,8 +511,9 @@ sur deux lignes si nécessaire pour les petites largeurs et les textes agrandis.
 Les montants ne portent plus **~**, y compris dans les quatre petites cartes
 dont le style reste identique. La carte verte indique **Sous-total estimé** lorsque
 le chiffrage est complet et **Sous-total connu** sinon ; un montant absent reste
-**- $**. Articles, Magasins et Sans prix sont intégrés dans cette même carte,
-sous le montant, avec leurs icônes et des textes clairs sur le fond vert.
+**- $**. Seuls Magasins et Sans prix restent dans cette carte. Le compteur sans prix utilise le brun du sous-total connu sur fond blanc arrondi, sans texte explicatif. Le nombre total d’articles reste dans la barre de création en bas.
+
+Les lignes affichent la photo du produit choisi dans le scénario, ou un panier de remplacement. Toucher une ligne ouvre les plats concernés dans une fenêtre ; leurs noms ne sont plus affichés directement dans les lignes. Fermer, le fond de la fenêtre et le retour Android permettent de la fermer. Un changement de scénario, de semaine ou de compte la ferme également.
 
 Après une création confirmée, le détail s’ouvre dans Listes avec un retour vers
 Listes récentes. L’identifiant confirmé déclenche une relecture des récentes,
@@ -685,6 +689,8 @@ L’épinglage multiple demande désormais `0024_multiple_shopping_pins`, à app
 
 ## 21. Parcours de vérification
 
+**4 décembre 2026 — Premiers retours utilisateurs.** Couleurs inversées, totaux incomplets avec ≈ sans italique et message Liste complète après la dernière coche confirmée. Les 422 tests mobiles réussissent ; lint et TypeScript passent sans erreur (138 avertissements lint). Ces contrôles automatisés ne remplacent pas les essais des ajustements sur iOS et Android.
+
 **29 novembre 2026 — Affichage du calendrier.** Le fonctionnement des derniers ajustements de Calendrier → Épicerie est confirmé après essai : montants sans ~, libellés Sous-total estimé ou Sous-total connu et compteurs intégrés au résumé supérieur. La plateforme et les scénarios détaillés ne sont pas précisés. Cette confirmation ne couvre pas séparément iOS, Android et Web.
 
 **29 novembre 2026 — Contrôles des derniers ajustements.** Les derniers résultats consignés donnent 395 tests mobiles réussis et lint/TypeScript sans erreur (108 avertissements existants). Les 61 tests backend ciblés de création/prix et calendrier ont réussi sur PostgreSQL local jetable avant les dernières retouches visuelles. Les exports Web/iOS/Android avec la fonte italique précèdent le dernier déplacement des compteurs du calendrier. Ces contrôles ne sont pas relancés pendant cet audit documentaire et ne remplacent pas les essais par plateforme.
@@ -716,4 +722,4 @@ Pour les prochaines vérifications de régression : créer séparément une list
 
 La confirmation globale du 28 novembre ne précise pas les essais iOS/Android avec clavier, texte agrandi et lecteur d’écran. Les objectifs de création/ajout en moins d’une minute sont des mesures à réaliser avec des utilisateurs, pas des résultats acquis.
 
-*Dernière mise à jour documentaire : 1er décembre 2026. Listes confirmées le 28 novembre, calendrier le 29 novembre et fermeture de la confirmation de suppression le 1er décembre ; plateformes non précisées. Les derniers favoris restent à vérifier sur appareils.*
+*Dernière mise à jour documentaire : 4 décembre 2026. Ajustements issus des premiers tests utilisateurs intégrés ; essais sur appareils à poursuivre. Listes confirmées le 28 novembre, calendrier le 29 novembre et fermeture de la confirmation de suppression le 1er décembre ; plateformes non précisées. Les derniers favoris restent à vérifier sur appareils.*

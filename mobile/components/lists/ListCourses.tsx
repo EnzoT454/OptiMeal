@@ -1,3 +1,4 @@
+import { productCategoryName } from '../../services/productCategories';
 import { useState } from 'react';
 import ShoppingListItemRow from './ShoppingListItemRow';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
@@ -44,7 +45,7 @@ export default function ListCourses({ list, disabled, onCommand, error = '', pen
   }
   const pendingAdds = waiting.filter(entry => entry.intent.method === 'POST' && entry.intent.path === `${path}/items`);
   const loose = list.items.filter(i => !i.removed && !rows.some(r => r.itemIds.includes(i.id)));
-  const categories = [...new Set(loose.map(i => i.category))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const categories = [...new Set(loose.map(i => productCategoryName(i.category)))].sort((a, b) => a.localeCompare(b, 'fr'));
   return <View style={{ gap: 16 }}>
     {stores.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ flexDirection: 'row', gap: 8 }}>
@@ -56,11 +57,11 @@ export default function ListCourses({ list, disabled, onCommand, error = '', pen
     {stores.filter(retailer => selectedStore === 'all' || selectedStore === retailer).map(retailer => {
       const storeRows = rows.filter(r => r.line.sale.raw_source.retailer === retailer && (r.purchasedUnits > 0 ||
         (r.comparisonId === list.assignment?.comparison_id && r.itemIds.some(id => list.items.some(i => i.id === id && !i.removed && i.coverage_status !== 'owned')))));
-      const grouped = [...new Set(storeRows.map(r => list.items.find(i => i.id === r.itemIds[0])?.category ?? 'Autres'))].sort((a, b) => a.localeCompare(b, 'fr'));
+      const grouped = [...new Set(storeRows.map(r => productCategoryName(list.items.find(i => i.id === r.itemIds[0])?.category)))].sort((a, b) => a.localeCompare(b, 'fr'));
       return storeRows.length > 0 && <View key={retailer} style={{ gap: 12 }}>
         <Text accessibilityRole="header" style={s.sectionTitle}>{storeLabel(retailer)}</Text>
         {grouped.map(category => <View key={category} style={{ gap: 8 }}><Text style={s.note}>{category}</Text>
-          {storeRows.filter(r => (list.items.find(i => i.id === r.itemIds[0])?.category ?? 'Autres') === category).map(row =>
+          {storeRows.filter(r => productCategoryName(list.items.find(i => i.id === r.itemIds[0])?.category) === category).map(row =>
             <ProductPurchase key={`${row.comparisonId}:${row.line.sale.product_id}`} list={list} row={row}
               display={row.purchasedUnits >= row.line.sale_units || row.comparisonId !== list.assignment?.comparison_id ? 'purchased' : 'remaining'}
               disabled={checkLocked} pendingChecked={pendingProductCheck(row)} onCommand={onCommand} onOpen={() => setSelected(row.itemIds[0])} />)}
@@ -76,7 +77,7 @@ export default function ListCourses({ list, disabled, onCommand, error = '', pen
       </View>
     </View>)}
     {selectedStore === 'all' && categories.map(category => {
-      const items = loose.filter(i => i.category === category && i.coverage_status !== 'owned');
+      const items = loose.filter(i => productCategoryName(i.category) === category && i.coverage_status !== 'owned');
       return items.length > 0 && <View key={category} style={{ gap: 8 }}><Text style={s.note}>{list.kind === 'products' ? 'Produits sans prix' : 'Items'} · {category}</Text>{items.map(manualRow)}</View>;
     })}
     {shoppingListKind(list) !== 'products' && list.items.filter(i => !i.removed && rows.some(r => r.itemIds.includes(i.id)) && remainingQuantities(list, i).length > 0).map(item =>

@@ -37,11 +37,19 @@ function harness(options = {}) {
         useRef(current) { const i = cursor++; return hooks[i] ??= { current }; },
         useEffect(fn, deps) { const i = cursor++; if (!hooks[i] || deps.some((v, n) => v !== hooks[i].deps[n])) { const old = hooks[i]; hooks[i] = { deps }; effects.push(() => { old?.cleanup?.(); hooks[i].cleanup = fn(); }); } },
       };
-      if (name === 'react-native') return { ActivityIndicator: 'Spinner', Pressable: 'Pressable', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width: options.width ?? 430, fontScale: options.fontScale ?? 1 }), Text: 'Text', View: 'View', StyleSheet: { create: v => v } };
+      if (name === 'react-native') return { ActivityIndicator: 'Spinner', Modal: 'Modal', Pressable: 'Pressable', ScrollView: 'ScrollView', useWindowDimensions: () => ({ width: options.width ?? 430, fontScale: options.fontScale ?? 1 }), Text: 'Text', View: 'View', StyleSheet: { create: v => v } };
+      if (name === 'react-native-safe-area-context') return { SafeAreaView: 'SafeAreaView' };
+      if (name.endsWith('/ProductImage')) return { ProductImage: 'ProductImage' };
+      if (name.endsWith('shoppingPresentation')) return require('./helpers/loadShoppingPresentation.cjs')();
       if (name.includes('MaterialCommunityIcons')) return { __esModule: true, default: 'Icon' };
       if (name.endsWith('AuthContext')) return { useAuth: () => auth };
       if (name.endsWith('/recipes')) return { RecipeButton: 'Button', RecipeScreen: 'Screen', recipeColors: {} };
       if (name.endsWith('/promos')) return { storeName: v => v };
+      if (name.endsWith('productCategories')) {
+        const result = {};
+        vm.runInNewContext(ts.transpileModule(source('services/productCategories.ts'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: result });
+        return result;
+      }
       if (name.endsWith('shoppingCalendarProducts')) return helpers;
       if (name.endsWith('useListCommand')) return { useListCommand: () => ({ ready: true, busy: false, locked: !!options.pending, pending: options.pending ?? null, error: options.error ?? '',
         run: async intent => { commands.push(intent); return options.send ? options.send(intent) : { id: 'created-list' }; } }) };
@@ -173,7 +181,8 @@ test('montants incomplets ou inconnus : sous-total explicite, jamais de faux zé
   data.scenarios[1].needs.forEach(n => { n.amount = null; n.lines = []; });
   const h = harness({ partial: true, prices: async () => data }); await h.ready();
   assert.match(visibleText(h.render()), /Sous-total connu/);
-  assert.match(visibleText(radios(h)[0]), /3,00/);
+  assert.ok(nodes(h.render()).some(n => n.type === 'Text' && n.props.children === '≈ 3,00 $'));
+  assert.match(visibleText(radios(h)[0]), /≈ 3,00/);
   assert.doesNotMatch(visibleText(h.render()), /~/);
   assert.match(visibleText(radios(h)[1]), /- \$/);
   assert.doesNotMatch(visibleText(radios(h)[1]), /0,00/);
@@ -278,9 +287,59 @@ for (const complete of [true, false]) {
     assert.match(visibleText(card), complete ? /Sous-total estimé/ : /Sous-total connu/);
     assert.doesNotMatch(visibleText(card), /~/);
     assert.deepEqual(nodes(card).filter(n => typeof n.type === 'function' && n.props.label).map(n => [n.props.label, n.props.value]),
-      [['Articles', complete ? 1 : 2], ['Magasins', 1], ['Sans prix', complete ? 0 : 1]]);
+      [['Magasins', 1], ['Sans prix', complete ? 0 : 1]]);
     const withoutCard = nodes(tree).filter(n => typeof n.type === 'function' && n.props.label);
-    assert.equal(withoutCard.length, 3);
+    assert.equal(withoutCard.length, 2);
     assert.equal(radios(h).length, 4);
   });
 }
+
+test('calendrier : œufs et produits laitiers partagent un seul rayon sans perdre de besoin', async () => {
+  const items = [ { ...article('eggs'), category: 'Œufs' }, { ...article('butter'), category: 'Produits laitiers' } ];
+  const h = harness({ preview: () => ({ items, excluded_meals: [], preview_fingerprint: 'mixed-dairy' }) });
+  await h.ready();
+  const all = nodes(h.render());
+  assert.equal(all.filter(n => n.type === 'Text' && n.props.children === 'PRODUITS LAITIERS ET ŒUFS').length, 1);
+  assert.equal(all.filter(n => typeof n.type === 'function' && n.props.article).length, 2);
+  assert.equal(all.some(n => n.type === 'Text' && ['Œufs', 'Produits laitiers'].includes(n.props.children)), false);
+});
+
+test('produits du calendrier : photos du scénario choisi, panier de remplacement et plats au toucher uniquement', async () => {
+  const data = quote();
+  data.scenarios.forEach(s => { s.needs[0].lines[0].sale.raw_source.image_url = `https://images.example/${s.scenario}.jpg`; });
+  const ingredient = { ...article(), name: 'Riz', contributions: [{ recipe_name: 'Poulet et riz' }, { recipe_name: 'Poulet et riz' }, { recipe_name: null }, { recipe_name: 'Riz aux légumes' }] };
+  const h = harness({ prices: async () => data, preview: () => ({ items: [ingredient], excluded_meals: [], preview_fingerprint: 'recipes' }) });
+  await h.ready();
+  const row = () => nodes(h.render()).find(n => typeof n.type === 'function' && n.props.article);
+  const renderRow = () => { const n = row(); return n.type(n.props); };
+  assert.doesNotMatch(visibleText(renderRow()), /Poulet et riz|Riz aux légumes/);
+  assert.equal(nodes(renderRow()).find(n => n.type === 'ProductImage').props.uri, 'https://images.example/cheapest.jpg');
+  scenarioButton(h, 'Maxi').props.onPress();
+  assert.equal(nodes(renderRow()).find(n => n.type === 'ProductImage').props.uri, 'https://images.example/maxi.jpg');
+  renderRow().props.onPress();
+  let modal = nodes(h.render()).find(n => n.type === 'Modal');
+  assert.ok(modal); assert.match(visibleText(modal), /Plats concernés/);
+  assert.equal(nodes(modal).filter(n => n.props.children === 'Poulet et riz').length, 1);
+  assert.match(visibleText(modal), /Riz aux légumes/);
+  button(h, 'Fermer').props.onPress(); assert.equal(nodes(h.render()).some(n => n.type === 'Modal'), false);
+  const n = row();
+  const withoutPrice = n.type({ ...n.props, besoin: undefined });
+  assert.equal(withoutPrice.props.accessibilityRole, 'button');
+  assert.equal(nodes(withoutPrice).find(n => n.type === 'ProductImage').props.uri, null);
+  assert.match(visibleText(withoutPrice), /- \$/);
+  renderRow().props.onPress(); h.render({ period: { start_date: '2026-11-23', end_date: '2026-11-29' } });
+  assert.equal(nodes(h.render()).some(n => n.type === 'Modal'), false);
+});
+
+test('sans prix : compteur brun sur fond blanc sans explication, total des articles réservé au bas', async () => {
+  const h = harness({ partial: true }); await h.ready();
+  const counters = nodes(h.render()).filter(n => typeof n.type === 'function' && n.props.label);
+  assert.equal(counters.some(n => n.props.label === 'Articles'), false);
+  const counter = counters.find(n => n.props.label === 'Sans prix');
+  const tree = counter.type(counter.props);
+  assert.equal(tree.props.accessibilityLabel, '1 article sans prix');
+  assert.match(visibleText(tree), /article sans prix/); assert.doesNotMatch(visibleText(tree), /Non inclus dans le sous-total/);
+  assert.equal(Object.assign({}, ...tree.props.style.filter(Boolean)).backgroundColor, 'white');
+  assert.equal(nodes(tree).find(n => n.type === 'Icon').props.color, '#655020');
+  assert.ok(nodes(h.render().props.footer).some(n => n.props.accessibilityLabel === '2 articles'));
+});

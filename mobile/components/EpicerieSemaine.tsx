@@ -1,5 +1,9 @@
+import { productCategoryName } from '../services/productCategories';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { ProductImage } from './ProductImage';
+import { shoppingColors } from '../services/shoppingPresentation';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useAuth } from '../context/AuthContext';
 import { listCommand, listsPath, localDate, previewCalendar, previewCreationPrices, quantityLabel } from '../services/shoppingLists';
@@ -25,7 +29,7 @@ const enDollars = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
 const montantScenario = (scenario?: ShoppingScenario | null) => {
   if (!scenario?.needs.some(need => need.lines.length > 0)) return null;
   const amount = Number(scenario.known_amount);
-  return Number.isFinite(amount) ? enDollars(amount) : null;
+  return Number.isFinite(amount) ? `${scenario.complete ? '' : '≈ '}${enDollars(amount)}` : null;
 };
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
@@ -33,7 +37,7 @@ const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 function parRayon(articles: ShoppingItemRead[]) {
   const groupes = new Map<string, ShoppingItemRead[]>();
   for (const a of articles) {
-    const rayon = a.category?.trim() || 'Autres';
+    const rayon = productCategoryName(a.category);
     groupes.set(rayon, [...(groupes.get(rayon) ?? []), a]);
   }
   return [...groupes.entries()].sort(([x], [y]) => x.localeCompare(y, 'fr'));
@@ -64,12 +68,14 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
   const [prixIndisponibles, setPrixIndisponibles] = useState(false);
   const [choix, setChoix] = useState<ShoppingScenarioName>('cheapest');
   const [essai, setEssai] = useState(0);
+  const [detail, setDetail] = useState<{ identity: string; id: string } | null>(null);
 
   // Recalculer à chaque changement de semaine (et à chaque retour sur l'onglet Épicerie)
   useEffect(() => {
     if (!userId) return;
     let annule = false; generation.current++; creating.current = false;
     if (previewIdentity.current !== identity) { previewIdentity.current = identity; setChoix('cheapest'); }
+    setDetail(null);
     setWorking(false); setConfirmation(false); setCreationError(''); setApercu(null);
     setChargement(true); setErreur(null); setPrix(null); setPrixIndisponibles(false);
 
@@ -109,6 +115,8 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
 
   // ---- Ce qu'on affiche ----
   const articles = (apercu?.items ?? []).filter((i) => !i.removed);
+  const articleSelectionne = detail?.identity === identity ? articles.find(article => article.id === detail.id) : null;
+  const plats = [...new Set(articleSelectionne?.contributions.map(contribution => contribution.recipe_name).filter((name): name is string => !!name) ?? [])];
   const scenario = prix?.scenarios.find((s) => s.scenario === choix) ?? null;
   const selection = scenario ? calendarProductSelection(articles, scenario) : null;
   const locked = working || command.locked || chargement || loadedIdentity !== identity;
@@ -201,11 +209,9 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
             <Text style={styles.montantTotal}>{montant ?? '- $'}</Text>
 
             <View style={styles.compteurs}>
-              <Compteur icon="basket-outline" value={articles.length} label="Articles" />
-              <View style={styles.separateurCompteur} />
               <Compteur icon="store-outline" value={scenario?.store_count ?? 0} label="Magasins" />
               <View style={styles.separateurCompteur} />
-              <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" />
+              <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" sansPrix />
             </View>
           </View>
 
@@ -220,7 +226,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
                 accessibilityLabel={`${s.label}, ${valeur ? resultat?.complete ? 'total estimé' : 'sous-total connu' : 'prix indisponible'}, ${montantCarte}`}
                 accessibilityState={{ checked: actif, selected: actif, disabled: locked || !resultat }}
                 disabled={locked || !resultat}
-                onPress={() => { setChoix(s.id); setConfirmation(false); setCreationError(''); }}
+                onPress={() => { setDetail(null); setChoix(s.id); setConfirmation(false); setCreationError(''); }}
                 style={[styles.scenario, { flexBasis: deuxColonnes ? '48%' : 0 }, actif && styles.scenarioActif]}>
                 {actif && <MaterialCommunityIcons name="check-circle" size={17} color="white" accessible={false} style={styles.coche} />}
                 <Text style={[styles.nomScenario, actif && styles.scenarioTexteActif]}>{s.label}</Text>
@@ -236,7 +242,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
               <View style={styles.groupe}>
                 {items.map((a, index) => (
                   <LigneArticle key={a.id} article={a} besoin={calendarNeed(a, scenario)}
-                    avecPrix derniere={index === items.length - 1} />
+                    avecPrix derniere={index === items.length - 1} onPress={() => setDetail({ identity, id: a.id })} />
                 ))}
               </View>
             </View>
@@ -253,46 +259,68 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
 
         </>
       )}
+      {articleSelectionne && <Modal visible transparent animationType="fade" onRequestClose={() => setDetail(null)}>
+        <View style={styles.fondDetail}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Fermer les plats concernés" onPress={() => setDetail(null)} style={styles.fermerDetail} />
+          <SafeAreaView accessibilityViewIsModal onAccessibilityEscape={() => setDetail(null)} edges={['top', 'bottom', 'left', 'right']} style={styles.detail}>
+            <ScrollView contentContainerStyle={{ gap: 16 }}>
+              <Text accessibilityRole="header" style={styles.titreVide}>Plats concernés</Text>
+              <Text style={styles.nomArticle}>{majuscule(articleSelectionne.name)}</Text>
+              {plats.length ? plats.map(nom => <View key={nom} style={styles.plat}>
+                <MaterialCommunityIcons name="silverware-fork-knife" size={20} color={c.green} accessible={false} />
+                <Text style={[styles.texte, { flex: 1, color: c.ink }]}>{nom}</Text>
+              </View>) : <Text style={styles.texte}>Aucun plat associé.</Text>}
+              <RecipeButton title="Fermer" variant="neutral" onPress={() => setDetail(null)} />
+            </ScrollView>
+          </SafeAreaView>
+        </View>
+      </Modal>}
     </RecipeScreen>
   );
 }
 
-function Compteur({ icon, value, label }: {
-  icon: 'basket-outline' | 'store-outline' | 'help-circle-outline'; value: number; label: string;
+function Compteur({ icon, value, label, sansPrix = false }: {
+  icon: 'store-outline' | 'help-circle-outline'; value: number; label: string; sansPrix?: boolean;
 }) {
-  return <View accessible accessibilityLabel={`${value} ${label.toLocaleLowerCase('fr')}`} style={styles.compteur}>
-    <MaterialCommunityIcons name={icon} size={18} color={VERT_PALE} accessible={false} />
-    <Text style={styles.nombreTotal}>{value}</Text>
-    <Text style={styles.texteTotal}>{label.toLocaleLowerCase('fr')}</Text>
+  const couleur = sansPrix ? shoppingColors.incomplete : VERT_PALE;
+  return <View accessible accessibilityLabel={sansPrix
+    ? `${value} article${value > 1 ? 's' : ''} sans prix`
+    : `${value} ${label.toLocaleLowerCase('fr')}`} style={[styles.compteur, sansPrix && styles.sansPrix]}>
+    <MaterialCommunityIcons name={icon} size={18} color={couleur} accessible={false} />
+    <Text style={[styles.nombreTotal, sansPrix && { color: couleur }]}>{value}</Text>
+    <Text style={[styles.texteTotal, { color: couleur }]}>{sansPrix ? `article${value > 1 ? 's' : ''} sans prix` : label.toLocaleLowerCase('fr')}</Text>
   </View>;
 }
 
-// Une ligne : nom · quantité, recettes d'origine, prix et magasin
-function LigneArticle({ article, besoin, avecPrix, derniere }: {
-  article: ShoppingItemRead; besoin?: ShoppingComparedNeed; avecPrix: boolean; derniere: boolean;
+// Une ligne : photo du produit retenu, nom · quantité, prix et magasin.
+function LigneArticle({ article, besoin, avecPrix, derniere, onPress }: {
+  article: ShoppingItemRead; besoin?: ShoppingComparedNeed; avecPrix: boolean; derniere: boolean; onPress: () => void;
 }) {
-  const recettes = [...new Set(article.contributions.map((x) => x.recipe_name).filter((n): n is string => !!n))].join(', ');
   const montant = besoin?.amount != null ? Number(besoin.amount) : null;
-  const magasin = besoin?.lines[0]?.sale.raw_source.retailer;
+  const source = besoin?.lines[0]?.sale.raw_source;
+  const magasin = source?.retailer;
+  const photo = typeof source?.image_url === 'string' ? source.image_url : null;
 
   return (
-    <View style={[styles.ligne, !derniere && styles.separateur]}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={styles.nomArticle} numberOfLines={2}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Plats concernés par ${article.name}`}
+      accessibilityHint="Afficher les recettes qui utilisent cet ingrédient."
+      onPress={onPress} style={({ pressed }) => [styles.ligne, !derniere && styles.separateur, pressed && { opacity: 0.7 }]}>
+      <ProductImage key={photo ?? article.id} uri={photo} size={44} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.nomArticle}>
           {majuscule(article.name)}
           {article.required.length > 0 && <Text style={styles.quantite}> · {quantityLabel(article.required)}</Text>}
         </Text>
-        {!!recettes && <Text style={styles.recettes} numberOfLines={1}>{recettes}</Text>}
       </View>
       {avecPrix && (
-        <View style={{ alignItems: 'flex-end' }}>
+        <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
           {montant !== null && Number.isFinite(montant)
             ? <Text style={styles.prix}>{enDollars(montant)}</Text>
             : <Text accessibilityLabel="Prix inconnu" style={styles.prixInconnu}>- $</Text>}
           {magasin && <Text style={styles.magasin}>{storeName(magasin)}</Text>}
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -316,6 +344,11 @@ const styles = StyleSheet.create({
   montantTotal: { fontFamily: 'DMSans_700Bold', fontSize: 30, lineHeight: 38, color: 'white' },
   texteTotal: { fontFamily: 'DMSans_500Medium', fontSize: 11, lineHeight: 16, color: VERT_PALE, textAlign: 'center', flexShrink: 1 },
   compteurs: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingTop: 8, gap: 4 },
+  fermerDetail: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 },
+  fondDetail: { flex: 1, justifyContent: 'center', padding: 20, backgroundColor: '#0007' },
+  detail: { maxHeight: '85%', borderRadius: 22, backgroundColor: c.background, padding: 20 },
+  plat: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sansPrix: { backgroundColor: 'white', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
   compteur: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 4 },
   nombreTotal: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: 'white' },
   separateurCompteur: { width: 1, height: 22, backgroundColor: 'rgba(255,255,255,0.25)' },
@@ -339,7 +372,6 @@ const styles = StyleSheet.create({
   separateur: { borderBottomWidth: 1, borderBottomColor: c.border },
   nomArticle: { fontFamily: 'DMSans_700Bold', fontSize: 15, lineHeight: 20, color: c.ink },
   quantite: { fontFamily: 'DMSans_500Medium', color: c.muted },
-  recettes: { fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16, color: c.muted },
   prix: { fontFamily: 'DMSans_700Bold', fontSize: 15, lineHeight: 20, color: c.ink },
   prixInconnu: { fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16, color: c.muted },
   magasin: { fontFamily: 'DMSans_500Medium', fontSize: 12, lineHeight: 16, color: c.muted },

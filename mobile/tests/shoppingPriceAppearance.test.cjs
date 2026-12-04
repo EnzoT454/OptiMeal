@@ -42,21 +42,21 @@ const CAS = [
 ];
 for (const { file, os } of CAS) {
   const r = (f, list) => render(f, list, os);
-  test(`${file} (${os}) : total complet normal, sous-total brun italique et aucun ~`, () => {
+  test(`${file} (${os}) : total complet normal, sous-total brun avec ≈ sans italique`, () => {
     const full = money(r(file, fixture(true))), partialTree = r(file, fixture(false)), partial = money(partialTree);
-    assert.equal(full.props.children, '42,50 $'); assert.equal(partial.props.children, '42,50 $');
+    assert.equal(full.props.children, '42,50 $'); assert.equal(partial.props.children, '≈ 42,50 $');
     assert.equal(style(full.props.style).fontFamily, 'DMSans_700Bold');
     assert.notEqual(style(full.props.style).color, '#655020');
-    assert.equal(style(partial.props.style).fontFamily, 'DMSans_700Bold_Italic');
+    assert.equal(style(partial.props.style).fontFamily, 'DMSans_700Bold');
     assert.equal(style(partial.props.style).color, '#655020');
     assert.match(JSON.stringify(partialTree), /Sous-total connu/);
   });
-  test(`${file} (${os}) : aucun prix connu reste - $ en brun italique, un vrai zéro reste normal`, () => {
+  test(`${file} (${os}) : aucun prix connu reste - $ en brun sans italique, un vrai zéro reste normal`, () => {
     const unknown = fixture(false); unknown.assignment.scenario.needs[0].lines = [];
     const price = money(r(file, unknown));
     assert.equal(price.props.children, '- $');
     assert.equal(style(price.props.style).color, '#655020');
-    assert.equal(style(price.props.style).fontFamily, 'DMSans_700Bold_Italic');
+    assert.equal(style(price.props.style).fontFamily, 'DMSans_700Bold');
     const free = fixture(true); free.totals.budget_known_amount = '0.00';
     assert.equal(money(r(file, free)).props.children, '0 $');
     assert.equal(style(money(r(file, free)).props.style).fontFamily, 'DMSans_700Bold');
@@ -84,13 +84,13 @@ test('Accueil (android) : une seule ligne produits · magasins, et « sans prix 
   assert.equal(nodes(render('HomeListCard.tsx', fixture(true), 'android')).some(n => n.props.name === 'help-circle-outline'), false);
 });
 
-test('Accueil et récentes : mêmes couleurs bleues pour Produits et vertes pour Items', () => {
+test('Accueil et récentes : mêmes couleurs vertes pour Produits et bleues pour Items', () => {
   for (const file of ['ListSummaryRow.tsx', 'HomeListCard.tsx']) {
     const products = nodes(render(file, fixture(true)));
-    assert.equal(products.find(n => n.props.name === 'cart-outline').props.color, '#315b86');
-    assert.equal(products.find(n => n.props.name === 'store-outline').props.color, '#315b86');
-    assert.ok(products.some(n => style(n.props.style).backgroundColor === '#edf3fa'));
+    assert.equal(products.find(n => n.props.name === 'cart-outline').props.color, '#216b48');
+    assert.equal(products.find(n => n.props.name === 'store-outline').props.color, '#216b48');
+    assert.ok(products.some(n => style(n.props.style).backgroundColor === '#edf5ec'));
     const items = fixture(); items.kind = 'articles';
-    assert.equal(nodes(render(file, items)).find(n => n.props.name === 'format-list-bulleted').props.color, '#216b48');
+    assert.equal(nodes(render(file, items)).find(n => n.props.name === 'format-list-bulleted').props.color, '#315b86');
   }
 });

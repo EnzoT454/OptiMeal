@@ -7,10 +7,12 @@ import { listCommand } from '../../services/shoppingLists';
 import type { ShoppingPins } from '../../types/shoppingLists';
 import { RecipeButton } from '../recipes';
 import { Message } from '../ui';
+import { useToast } from '../Toast';
 import { useListCommand } from './useListCommand';
 
 export default function PinListAction({ id, disabled }: { id: string; disabled: boolean }) {
   const { session } = useAuth();
+  const afficherToast = useToast();
   const user = session?.user.id;
   const current = useRef({ user, id });
   if (current.current.user !== user || current.current.id !== id) current.current = { user, id };
@@ -25,11 +27,24 @@ export default function PinListAction({ id, disabled }: { id: string; disabled: 
       .catch(() => { if (active && current.current === token) setError('Épinglage indisponible. Reviens sur cet écran pour réessayer.'); });
     return () => { active = false; };
   }, [user, id]));
-  async function save() {
-    const result = await command.run(command.pending ?? listCommand(`${pinsPath}/${id}`, { pinned: !pinned }, 'PUT'));
+  async function save(next = !pinned, annulation = false) {
+    if (current.current !== token) return;
+    const intent = command.pending ?? listCommand(`${pinsPath}/${id}`, { pinned: next }, 'PUT');
+    const result = await command.run(intent);
     if (result && user && current.current === token) {
       // Replay may be older than a later preference: reread the authoritative value.
-      try { const value = await fetchPins(user); if (current.current === token) { setPin({ user, value }); setError(''); } }
+      try {
+        const value = await fetchPins(user);
+        if (current.current === token) {
+          setPin({ user, value }); setError('');
+          if (!annulation && intent.path === `${pinsPath}/${id}`) {
+            const isPinned = value.list_ids.includes(id);
+            afficherToast({ message: isPinned ? 'Épinglée sur l’Accueil' : 'Retirée de l’Accueil',
+              icone: isPinned ? 'pin' : 'pin-off-outline',
+              annuler: () => { void save(!isPinned, true); } });
+          }
+        }
+      }
       catch { if (current.current === token) setError('Préférence enregistrée. Actualise pour vérifier la liste épinglée.'); }
     }
   }

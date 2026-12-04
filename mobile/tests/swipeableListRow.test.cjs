@@ -39,7 +39,7 @@ function row(options = {}) {
     if (name.endsWith('/useListCommand')) return { useListCommand: scope => {
       const pending = options.pending?.scope === scope ? options.pending.command : null;
       return { ready: true, locked: !!pending, busy: false, pending, error: options.error ?? '',
-        async run(command) { commands.push({ scope, command }); return options.fail ? null : { deleted: true, id: 'saved', list_ids: [list.id], already_saved: options.alreadySaved ?? false }; } };
+        async run(command) { commands.push({ scope, command }); return options.fail ? null : { deleted: true, id: 'saved', list_ids: command.body.pinned === false ? [] : [list.id], already_saved: options.alreadySaved ?? false }; } };
     } };
     throw new Error(name);
   } });
@@ -66,10 +66,13 @@ test('glissement : préserver le défilement vertical et ne jamais exécuter une
 test('actions accessibles au toucher sans glissement et ouverture du bon détail', () => {
   const h = row();
   h.render().find(n => n.type === 'Summary').props.onPress(); assert.deepEqual(h.changes, ['open']);
-  // Appui long : montre les 3 boutons (comme le glissement)
-  h.render().find(n => n.type === 'Summary').props.onLongPress(); assert.equal(h.props.open, true);
-  // Toucher la ligne ouverte la referme sans ouvrir le détail
-  h.render().find(n => n.type === 'Summary').props.onPress(); assert.equal(h.props.open, false);
+  // Appui long : ferme le glissement et ouvre les options textuelles.
+  h.props.open = true;
+  h.render().find(n => n.type === 'Summary').props.onLongPress(); assert.equal(h.props.open, false);
+  assert.deepEqual(h.render().filter(n => n.type === 'Button').map(n => n.props.title),
+    ['Ouvrir la liste', 'Épingler sur Accueil', 'Enregistrer dans les listes favorites', 'Supprimer', 'Fermer']);
+  assert.equal(h.commands.length, 0);
+  h.button('Fermer').props.onPress(); assert.equal(h.button('Ouvrir la liste'), undefined);
   assert.deepEqual(h.changes, ['open']);
 });
 
@@ -139,10 +142,17 @@ test('épinglage : ne modifier que la cible et permettre le retrait', async () =
   h.button('Épingler Mes courses sur l’Accueil').props.onPress(); await tick();
   assert.equal(h.commands[0].command.path, '/api/v1/shopping-list-pins/list-a');
   assert.equal(h.commands[0].command.body.pinned, true);
+  assert.equal(h.toasts[0].message, 'Épinglée sur l’Accueil');
+  assert.equal(h.toasts[0].icone, 'pin');
   h.props.pinned = true; h.props.open = true;
   h.button('Désépingler Mes courses de l’Accueil').props.onPress(); await tick();
   assert.equal(h.commands[1].command.body.pinned, false);
   assert.deepEqual(h.changes, ['pins', 'pins']);
+  assert.equal(h.toasts[1].message, 'Retirée de l’Accueil');
+  h.toasts[1].annuler(); await tick();
+  assert.equal(h.commands[2].command.body.pinned, true);
+  assert.equal(h.toasts.length, 2);
+
 });
 
 test('suppression : confirmation obligatoire, annulation sans écriture, puis commande révisionnée', async () => {
@@ -175,3 +185,9 @@ for (const platform of ['web', 'ios', 'android']) {
     for (const animation of h.animations) assert.equal(animation.useNativeDriver, platform !== 'web');
   });
 }
+
+test('épinglage refusé : aucun message de succès ni changement confirmé', async () => {
+  const h = row({ fail: true }); h.props.open = true;
+  h.button('Épingler Mes courses sur l’Accueil').props.onPress(); await tick();
+  assert.deepEqual(h.toasts, []); assert.deepEqual(h.changes, []);
+});

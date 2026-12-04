@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function screen(file, options = {}) {
-  const slots = [], effects = [], calls = [], navigations = [];
+  const slots = [], effects = [], calls = [], navigations = [], toasts = [];
   let index = 0, user = 'alice', props = options.props ?? {};
   const list = { id: 'selected', revision: 8, name: 'Semaine future', status: 'active', purchase_date: '2027-01-04',
     period: { start_date: '2027-01-04', end_date: '2027-01-10' }, totals: { item_count: 4, remaining_item_count: 2, purchased_item_count: 1, owned_item_count: 1,
@@ -30,6 +30,7 @@ function screen(file, options = {}) {
         useFocusEffect(fn) { const i = index++; if (slots[i]?.fn !== fn) { const old = slots[i]; slots[i] = { fn }; effects.push(() => { old?.cleanup?.(); slots[i].cleanup = fn(); }); } },
       };
       if (name === 'react-native') return { Text: 'Text', View: 'View', Pressable: 'Pressable', ActivityIndicator: 'Spinner', Alert: { alert: (...args) => calls.push(['alert', ...args]) } };
+      if (name.endsWith('/Toast')) return { useToast: () => toast => toasts.push(toast) };
       if (name.endsWith('AuthContext')) return { useAuth: () => ({ session: user ? { user: { id: user } } : null }) };
       if (name.endsWith('useListCommand')) return { useListCommand: scope => ({ ready: true, busy: false, pending: options.pending ?? null, error: '', locked: false,
         run: async command => { calls.push(['command', scope, command]); return options.result ?? { list_ids: ['selected'], id: 'saved' }; } }) };
@@ -41,10 +42,11 @@ function screen(file, options = {}) {
       if (name.endsWith('ListDateField')) return { ListDateField: 'DateField' };
       if (name.endsWith('shoppingAccess')) return {
         loadPinnedList: async account => { calls.push(['pinned', account]); if (options.load) return options.load(account); return list; },
-        fetchPins: async () => { calls.push(['read-pin']); return { list_ids: [list.id] }; }, pinsPath: '/api/v1/shopping-list-pins',
+        fetchPins: async () => { calls.push(['read-pin']); return options.fetchPins ? options.fetchPins() : { list_ids: [list.id] }; }, pinsPath: '/api/v1/shopping-list-pins',
       };
       if (name.endsWith('useShoppingPage')) return { useShoppingPage: (scope, fetch) => { calls.push(['scope', scope, fetch]); return { items: [list], total: 1, loading: false, error: '', load: async () => {} }; } };
       if (name.endsWith('/recipes')) return { RecipeButton: 'Button', RecipeField: 'Field', RecipeScreen: 'Screen', RecipeTitle: 'Title', recipeStyles: {}, recipeColors: {} };
+      if (name.endsWith('shoppingPresentation')) return require('./helpers/loadShoppingPresentation.cjs')();
       if (name.endsWith('/ui')) return { Message: 'Message' };
       if (name.endsWith('shoppingLists')) return { listsPath: '/api/v1/shopping-lists', quantityLabel: values => values.map(q => `${q.amount} ${q.unit}`).join(' + '), dateLabel: x => x, localDate: () => '2026-11-16', currentWeek: () => ({ start_date: '2026-11-16', end_date: '2026-11-22' }),
         previewCreationPrices: async (body, user) => { calls.push(['prices', body, user]); if (options.priceLoad) return options.priceLoad(body, user); return options.quote ?? { fingerprint: 'quoted-prices', scenarios: ['maxi', 'metro', 'superc', 'cheapest'].map(scenario => ({ scenario, complete: true, needs: [], known_amount: '6.00', store_totals: [], store_count: 0 })), candidates: [] }; },
@@ -57,7 +59,7 @@ function screen(file, options = {}) {
     },
   });
   const render = () => { index = 0; let tree = exports.default(props); if (typeof tree?.type === 'function') tree = tree.type(tree.props); return tree; };
-  return { render, calls, list, navigations, set user(value) { user = value; },
+  return { render, calls, list, navigations, toasts, set user(value) { user = value; },
     async ready() { render(); effects.splice(0).forEach(fn => fn()); await tick(); return render(); } };
 }
 function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
@@ -121,6 +123,19 @@ test('épinglage : état cible explicite, commande privée et relecture après r
   const [, scope, command] = h.calls.find(c => c[0] === 'command');
   assert.equal(scope, 'pin'); assert.equal(command.method, 'PUT'); assert.equal(command.path, '/api/v1/shopping-list-pins/selected'); assert.equal(command.body.pinned, false);
   assert.equal(h.calls.filter(c => c[0] === 'read-pin').length, 2);
+});
+
+test('épinglage depuis le détail : confirmation partagée et Annuler envoie la commande inverse', async () => {
+  let reads = 0;
+  const h = screen('components/lists/PinListAction.tsx', { props: { id: 'selected', disabled: false },
+    fetchPins: () => ({ list_ids: ++reads === 2 ? ['selected'] : [] }) });
+  await h.ready();
+  nodes(h.render()).find(n => n.props.title === 'Épingler sur Accueil').props.onPress(); await tick();
+  assert.equal(h.toasts[0].message, 'Épinglée sur l’Accueil'); assert.equal(h.toasts[0].icone, 'pin');
+  h.toasts[0].annuler(); await tick();
+  const commands = h.calls.filter(c => c[0] === 'command');
+  assert.equal(commands[0][2].body.pinned, true); assert.equal(commands[1][2].body.pinned, false);
+  assert.equal(h.toasts.length, 1);
 });
 test('épinglage incertain : reprendre exactement l’ancienne cible, même depuis une autre liste', async () => {
   const pending = { key: 'lost', method: 'PUT', path: '/api/v1/shopping-list-pin', body: { list_id: 'original' } };
@@ -211,7 +226,7 @@ test('créer une liste propose Articles ou Produits avant toute écriture', asyn
   assert.ok(nodes(products).some(n => n.props.name === 'cart-outline'));
   assert.ok(nodes(items).some(n => n.props.accessibilityLabel?.startsWith('Exemple d’item')));
   assert.ok(nodes(products).some(n => n.type === 'ProductImage'));
-  assert.equal(products.props.style({ pressed: false })[1].backgroundColor, '#edf3fa');
+  assert.equal(products.props.style({ pressed: false })[1].backgroundColor, '#edf5ec');
   assert.equal(products.props.style({ pressed: true })[1].opacity, 0.75);
   products.props.onPress();
   assert.equal(h.render().props.kind, 'products');

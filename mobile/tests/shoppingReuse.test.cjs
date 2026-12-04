@@ -17,7 +17,7 @@ const templateFixture = () => ({ id: 'template', name: 'Hebdomadaire', icon: 'ba
 
 function screen(file, options = {}) {
   let cursor = 0, props = options.props ?? {}, sequence = 0;
-  const hooks = [], effects = [], commands = [], navigations = [], alerts = [], reads = [], toasts = [];
+  const hooks = [], effects = [], commands = [], navigations = [], alerts = [], reads = [], toasts = [], feedbacks = [];
   const auth = { session: { user: { id: 'alice' } }, requestSignIn() {} };
   const source = options.source ?? fixture(), template = options.template ?? templateFixture();
   const headerOptions = {};
@@ -49,7 +49,7 @@ function screen(file, options = {}) {
     if (name.includes('AuthContext')) return { useAuth: () => auth };
     if (name.endsWith('useListCommand')) return methods;
     if (name.endsWith('/Toast')) return { useToast: () => value => toasts.push(value) };
-    if (name.endsWith('ListFeedback')) return { __esModule: true, default: 'ListFeedback', useListFeedback: () => ({ message: '', show() {}, dismiss() {} }) };
+    if (name.endsWith('ListFeedback')) return { __esModule: true, default: 'ListFeedback', useListFeedback: () => ({ message: '', show(message) { feedbacks.push(message); }, dismiss() {} }) };
     if (name.endsWith('SavedListCard')) return { SavedListTotals: 'SavedListTotals' };
     if (name.endsWith('useListAddQueue')) return { useListAddQueue(scope, value, accept) { return {
       ready: true, busy: false, paused: false, locked: false, entries: [], error: '', ...options.additions, resume() {},
@@ -84,7 +84,7 @@ function screen(file, options = {}) {
   }).outputText, { exports, require: requireMock, Date, Object, Error });
   const navigation = { reset: state => navigations.push(['reset', state]), navigate: (...args) => navigations.push(args), replace: (...args) => navigations.push(args), push: (...args) => navigations.push(args), setOptions: value => Object.assign(headerOptions, value), goBack: () => navigations.push(['back']) };
   function render(next = props) { props = next; cursor = 0; const tree = exports.default({ navigation, ...props }); while (effects.length) effects.shift()(); return tree; }
-  return { render, async ready() { render(); await flush(); return render(); }, commands, navigations, alerts, reads, toasts, template, auth, header: () => headerOptions.headerRight() };
+  return { render, async ready() { render(); await flush(); return render(); }, commands, navigations, alerts, reads, toasts, feedbacks, template, auth, header: () => headerOptions.headerRight() };
 }
 function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
 const button = (h, title) => nodes(h.render()).find(n => n.props.title === title);
@@ -434,14 +434,33 @@ test('le détail réserve le statut au résumé et place la note des prix après
 });
 
 
-test('la suppression à zéro restant attend une confirmation explicite', async () => {
-  const h = listScreen({ source: { ...fixture(), kind: 'products', status: 'active' }, result: () => ({ id: 'list', revision: 8, deleted: true }) }); await h.ready();
-  assert.ok(button(h, 'Supprimer la liste'));
-  button(h, 'Supprimer la liste').props.onPress();
-  assert.equal(h.commands.length, 0);
-  await button(h, 'Confirmer la suppression').props.onPress(); await flush();
-  assert.equal(h.commands[0].method, 'DELETE');
-  assert.equal(nodes(h.render()).some(n => n.type === 'Modal'), false);
+for (const kind of ['products', 'articles']) {
+  test(`${kind} : la dernière coche confirmée affiche Liste complète une fois, sans bouton supprimer`, async () => {
+    const source = { ...fixture(), kind, status: 'active', totals: { ...fixture().totals, remaining_item_count: 1, purchased_item_count: 0 } };
+    const completed = { ...source, revision: 9, totals: { ...source.totals, remaining_item_count: 0, purchased_item_count: 1 } };
+    const h = listScreen({ source, result: () => completed }); await h.ready();
+    assert.deepEqual(h.feedbacks, []);
+    const courses = () => nodes(h.render()).find(n => n.type === '../components/lists/ListCourses');
+    await courses().props.onCommand({ key: 'check', path: '/api/v1/shopping-lists/list/items/rice/manual-purchase', method: 'PUT', body: {} });
+    h.render(); h.render();
+    assert.deepEqual(h.feedbacks, ['Liste complète']);
+    assert.equal(button(h, 'Supprimer la liste'), undefined);
+    assert.equal(h.commands.some(command => command.method === 'DELETE'), false);
+    openMenu(h); assert.ok(button(h, 'Supprimer'));
+  });
+}
+
+test('aucun feedback de complétion à l’ouverture, après échec ou retrait du dernier besoin', async () => {
+  const done = listScreen({ source: { ...fixture(), status: 'active' } }); await done.ready();
+  assert.deepEqual(done.feedbacks, []);
+  const source = { ...fixture(), status: 'active', totals: { ...fixture().totals, remaining_item_count: 1, purchased_item_count: 0 } };
+  const failed = listScreen({ source }); await failed.ready();
+  await nodes(failed.render()).find(n => n.type === '../components/lists/ListCourses').props.onCommand({
+    key: 'check', path: '/api/v1/shopping-lists/list/items/rice/manual-purchase', method: 'PUT', body: {} });
+  failed.render(); assert.deepEqual(failed.feedbacks, []);
+  const removed = listScreen({ source, result: () => ({ ...source, revision: 9, totals: { ...source.totals, item_count: 0, remaining_item_count: 0 } }) }); await removed.ready();
+  await nodes(removed.render()).find(n => n.type === '../components/lists/ListCourses').props.onCommand({ key: 'remove', path: '/items/rice', method: 'PATCH', body: {} });
+  removed.render(); assert.deepEqual(removed.feedbacks, []);
 });
 
 test('Terminer la liste n’est pas proposé sur une liste vide, incomplète ou déjà terminée', async () => {
