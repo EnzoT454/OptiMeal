@@ -76,9 +76,15 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, favori
     afficherToast({ message: 'Retirée de tes favoris', icone: 'heart-off-outline',
       annuler: () => { void saveFavorite(true); } });
   }
-  async function togglePin() {
-    const result = await pin.run(pin.pending ?? listCommand(`${pinsPath}/${list.id}`, { pinned: !pinned }, 'PUT'));
-    if (result) { onReveal(false); onPinsChanged(); }
+  async function togglePin(next = !pinned, annulation = false) {
+    const result = await pin.run(pin.pending ?? listCommand(`${pinsPath}/${list.id}`, { pinned: next }, 'PUT'));
+    if (!result) return;
+    onReveal(false); onPinsChanged();
+    if (annulation) return;
+    const isPinned = result.list_ids.includes(list.id);
+    afficherToast({ message: isPinned ? 'Épinglée sur l’Accueil' : 'Retirée de l’Accueil',
+      icone: isPinned ? 'pin' : 'pin-off-outline',
+      annuler: () => { void togglePin(!isPinned, true); } });
   }
   async function remove() {
     const result = await deletion.run(deletion.pending ?? listCommand(`${listsPath}/${list.id}`, { expected_revision: list.revision }, 'DELETE'));
@@ -111,7 +117,7 @@ export default function SwipeableListRow({ list, pinned, pinsReady, open, favori
         </Pressable>
       </Animated.View>
       <Animated.View {...gesture.panHandlers} style={{ transform: [{ translateX: translation }], backgroundColor: c.background, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ flex: 1, minWidth: 0 }}><ListSummaryRow list={list} onPress={() => open ? onReveal(false) : onOpen()} onLongPress={() => onReveal(true)} /></View>
+        <View style={{ flex: 1, minWidth: 0 }}><ListSummaryRow list={list} onPress={() => open ? onReveal(false) : onOpen()} onLongPress={() => { onReveal(false); setMenu(true); }} /></View>
         {/* « ⋯ » ouvre le menu en bas (glisser vers la gauche montre toujours les 3 boutons) */}
         <Pressable accessibilityRole="button" accessibilityLabel={`Options pour ${list.name}`} accessibilityHint="Favoris, épinglage sur l’Accueil et suppression."
           accessibilityState={{ expanded: menu }} onPress={() => { onReveal(false); setMenu(true); }}

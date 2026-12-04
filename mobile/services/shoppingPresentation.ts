@@ -11,18 +11,19 @@ export function shoppingPriceText(list: ShoppingListRead): string | null {
   const selected = !list.assignment?.stale && list.assignment?.scenario.needs.some(need => need.lines.length > 0);
   const bought = list.product_purchases?.some(purchase => purchase.purchased_units > 0);
   if (!selected && !bought) return null;
-  return `${budgetAmount(list)} $`;
+  return `${list.totals.estimate_complete ? '' : '≈ '}${budgetAmount(list)} $`;
 }
 
 export const shoppingColors = {
-  products: '#315b86', productsBackground: '#edf3fa', incomplete: '#655020',
+  products: '#216b48', productsBackground: '#edf5ec',
+  articles: '#315b86', articlesBackground: '#edf3fa', incomplete: '#655020',
 };
 
 // Le montant reste celui du serveur ; seule sa présentation indique un total incomplet.
 export function shoppingPriceStyle(list: ShoppingListRead, knownColor: string) {
   return list.totals.estimate_complete
     ? { color: knownColor, fontFamily: 'DMSans_700Bold' }
-    : { color: shoppingColors.incomplete, fontFamily: 'DMSans_700Bold_Italic' };
+    : { color: shoppingColors.incomplete, fontFamily: 'DMSans_700Bold' };
 }
 
 export function shoppingDateText(value: string): string {

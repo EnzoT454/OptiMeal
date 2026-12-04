@@ -118,9 +118,9 @@ export default function SwipeableTemplateRow({ template, open, onReveal, onOpen,
       <Animated.View {...gesture.panHandlers} style={{ transform: [{ translateX: translation }], backgroundColor: c.background,
         flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: c.border }}>
         <Pressable accessibilityRole="button" accessibilityLabel={`Ouvrir la liste favorite ${template.name}, ${nbArticles} article${nbArticles > 1 ? 's' : ''}`}
-          accessibilityHint="Appui long pour Utiliser ou Supprimer."
+          accessibilityHint="Appui long pour ouvrir les options de la liste favorite."
           onPress={() => open ? onReveal(false) : onOpen()}
-          onLongPress={() => onReveal(true)} delayLongPress={350}
+          onLongPress={() => { onReveal(false); setMenu(true); }} delayLongPress={350}
           style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.light }}>
             <MaterialCommunityIcons name={icones[template.icon] ?? 'format-list-bulleted'} size={22} color={c.green} accessible={false} />

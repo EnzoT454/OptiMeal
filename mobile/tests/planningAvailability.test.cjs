@@ -5,9 +5,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function screen(file, { states = {}, reply = { item: { entries: [] } } } = {}) {
+function screen(file, { states = {}, reply = { item: { entries: [] } }, period = null } = {}) {
   let cursor = 0;
   const effects = [], calls = [], timers = [], navigations = [];
+  const shopping = { ready: true, period, error: '', async select(next) { shopping.period = next; return true; } };
   const jsx = (type, props) => ({ type, props: props ?? {} });
   const native = new Proxy({ StyleSheet: { create: x => x, absoluteFill: {}, hairlineWidth: 1 }, Platform: { OS: 'ios' } },
     { get: (object, name) => object[name] ?? String(name) });
@@ -29,6 +30,9 @@ function screen(file, { states = {}, reply = { item: { entries: [] } } } = {}) {
         if (name === 'react') return react;
         if (name === 'react-native') return native;
         if (name.endsWith('services/api')) return { api };
+        if (name.endsWith('AuthContext')) return { useAuth: () => ({ session: { user: { id: 'alice' } } }) };
+        if (name.endsWith('useShoppingPeriod')) return { useShoppingPeriod: () => shopping };
+        if (name.endsWith('shoppingPeriod')) return load('services/shoppingPeriod.ts');
         if (name.endsWith('shoppingNavigation')) return load('services/shoppingNavigation.ts');
         if (name.endsWith('/planning')) return load('components/planning.ts');
         if (name.endsWith('/MonthGrid')) return load('components/MonthGrid.tsx');
@@ -40,7 +44,7 @@ function screen(file, { states = {}, reply = { item: { entries: [] } } } = {}) {
     return exports;
   }
   const module = load(file);
-  return { render: props => { cursor = 0; return module.default(props); }, effects, calls, timers, states, navigations };
+  return { render: props => { cursor = 0; return module.default(props); }, effects, calls, timers, states, navigations, shopping };
 }
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
@@ -177,19 +181,43 @@ for (const entry of [{ ...meal, recipe_name: null }, { ...meal, recipe_id: null,
   });
 }
 
-test('calendrier : Épicerie transmet la semaine sélectionnée et ouvre la liste par identifiant', () => {
-  const s = screen('app/CalendarScreen.tsx', { states: { 0: new Date(2027, 0, 4), 1: new Date(2027, 0, 4), 2: false, 3: [], 4: false, 8: 'epicerie' } });
+test('calendrier : Épicerie conserve sa période indépendante de la semaine et ouvre la liste par identifiant', () => {
+  const s = screen('app/CalendarScreen.tsx', { states: { 0: new Date(2027, 0, 4), 1: new Date(2027, 0, 4), 2: false, 3: [], 4: false, 8: 'epicerie' }, period: { start_date: '2027-01-05', end_date: '2027-01-15' } });
   let tree = s.render();
   const lists = nodes(tree).find(n => n.props?.period && n.props?.onOpen);
-  assert.equal(lists.props.period.start_date, '2027-01-04'); assert.equal(lists.props.period.end_date, '2027-01-10');
+  assert.equal(lists.props.period.start_date, '2027-01-05'); assert.equal(lists.props.period.end_date, '2027-01-15');
   assert.equal(lists.props.onCreate, undefined);
   lists.props.onOpen('same-list');
   assert.equal(s.navigations[0][0], 'Liste');
   const destination = s.navigations[0][1].state;
   assert.equal(destination.routes[0].name, 'Lists');
   assert.equal(destination.routes[1].params.id, 'same-list');
-  nodes(tree).find(n => n.props?.accessibilityLabel === 'Semaine suivante').props.onPress();
+  assert.equal(nodes(tree).some(n => n.props?.accessibilityLabel === 'Semaine suivante'), false);
+  const edit = nodes(tree).find(n => n.props?.accessibilityLabel === 'Modifier la période');
+  assert.equal(edit.props.accessibilityRole, 'button');
+  assert.ok(edit.props.style({ pressed: false }).minWidth >= 48);
+  assert.equal(nodes(tree).some(n => n.props?.title === 'Changer la période'), false);
+  edit.props.onPress();
   tree = s.render();
-  assert.equal(nodes(tree).find(n => n.props?.period && n.props?.onOpen).props.period.start_date, '2027-01-11');
+  assert.equal(nodes(tree).find(n => n.props?.initial && n.props?.onConfirm).props.initial.start_date, '2027-01-05');
   assert.equal(s.calls.length, 0);
+});
+test('calendrier : premier aperçu vide, bouton fixe, annulation sans calcul puis période validée', async () => {
+  const s = screen('app/CalendarScreen.tsx');
+  let tree = s.render();
+  const footerButton = nodes(tree.props.footer).find(n => n.props?.title === 'Aperçu liste d’épicerie');
+  assert.ok(footerButton); assert.equal(nodes(tree.props.children).some(n => n.props?.title === 'Aperçu liste d’épicerie'), false);
+  nodes(tree).find(n => n.props?.accessibilityRole === 'tab' && content(n) === 'Épicerie').props.onPress();
+  tree = s.render();
+  assert.equal(nodes(tree).some(n => n.props?.period && n.props?.onOpen), false);
+  assert.match(content(tree), /Ajoute des plats dans le calendrier/);
+  nodes(tree.props.footer).find(n => n.props?.title === 'Aperçu liste d’épicerie').props.onPress();
+  let picker = nodes(s.render()).find(n => n.props?.initial && n.props?.onConfirm);
+  picker.props.onClose(); assert.equal(nodes(s.render()).some(n => n.props?.initial), false);
+  assert.equal(s.shopping.period, null);
+  nodes(s.render()).find(n => n.props?.title === 'Choisir une période').props.onPress();
+  picker = nodes(s.render()).find(n => n.props?.initial && n.props?.onConfirm);
+  await picker.props.onConfirm({ start_date: '2026-12-04', end_date: '2026-12-16' });
+  const preview = nodes(s.render()).find(n => n.props?.period && n.props?.onOpen);
+  assert.equal(preview.props.period.end_date, '2026-12-16'); assert.equal(s.calls.length, 0);
 });

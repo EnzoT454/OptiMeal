@@ -154,7 +154,7 @@ test('un achat connu conservé contribue au sous-total même si le panier est p�
   const list = listFixture(); list.assignment.stale = true; list.totals.estimate_complete = false;
   assert.equal(presentation().shoppingPriceText(list), null);
   list.product_purchases = [{ purchased_units: 1 }];
-  assert.equal(presentation().shoppingPriceText(list), '42,50 $');
+  assert.equal(presentation().shoppingPriceText(list), '≈ 42,50 $');
   assert.match(text(summary(list).tree), /42,50/);
   assert.doesNotMatch(text(summary(list).tree), /Sous-total|sans prix/);
 });
@@ -185,13 +185,13 @@ test('magasins : dédupliquer les références, distinguer les succursales et co
   assert.equal(presentation().shoppingStoreCount(list), 0);
 });
 
-test('montants compacts : entier sans centimes et aucun préfixe même si incomplet', () => {
+test('montants compacts : entier sans centimes et préfixe ≈ si incomplet', () => {
   const list = listFixture(); list.totals.budget_known_amount = '85.00';
   assert.equal(presentation().shoppingPriceText(list), '85 $');
   list.totals.estimate_complete = false;
-  assert.equal(presentation().shoppingPriceText(list), '85 $');
+  assert.equal(presentation().shoppingPriceText(list), '≈ 85 $');
   list.totals.budget_known_amount = '85.27';
-  assert.equal(presentation().shoppingPriceText(list), '85,27 $');
+  assert.equal(presentation().shoppingPriceText(list), '≈ 85,27 $');
   list.assignment = null;
   assert.equal(presentation().shoppingPriceText(list), null);
   assert.match(text(summary(list).tree), /- \$/);

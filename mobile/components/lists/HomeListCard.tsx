@@ -22,7 +22,7 @@ const ICONE = ANDROID ? 36 : 40;
 export default function HomeListCard({ list, width, onPress }: { list: ShoppingListRead; width: number; onPress: () => void }) {
   const product = shoppingListKind(list) === 'products';
   const budget = product ? shoppingBudget(list) : null;
-  const accent = product ? shoppingColors.products : c.green;
+  const accent = product ? shoppingColors.products : shoppingColors.articles;
   const incomplete = product && !list.totals.estimate_complete;
   const unknown = list.totals.unpriced_item_count;
   const unknownLabel = unknown > 0 ? `${unknown} sans prix` : 'Prix incomplets';
@@ -32,7 +32,7 @@ export default function HomeListCard({ list, width, onPress }: { list: ShoppingL
     accessibilityLabel={`${list.name}. ${count} ${product ? 'produits' : 'items'} à acheter.${product ? ` ${stores} magasins.${incomplete ? ` ${unknownLabel}.` : ''} ${budget ? `${budget.label}, ${budget.amount} dollars canadiens.` : 'Prix inconnus.'}` : 'Sans prix.'}`}
     onPress={onPress} style={({ pressed }) => ({ width, ...CARTE, backgroundColor: 'white', borderColor: c.border, opacity: pressed ? 0.7 : 1 })}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <View style={{ width: ICONE, height: ICONE, borderRadius: ICONE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: product ? shoppingColors.productsBackground : c.light }}>
+      <View style={{ width: ICONE, height: ICONE, borderRadius: ICONE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: product ? shoppingColors.productsBackground : shoppingColors.articlesBackground }}>
         <MaterialCommunityIcons name={product ? 'cart-outline' : 'format-list-bulleted'} size={ANDROID ? 20 : 24} color={accent} accessible={false} />
       </View>
       <Text style={[s.sectionTitle, { flex: 1 }, TITRE_ANDROID]} numberOfLines={ANDROID ? 2 : undefined} maxFontSizeMultiplier={TEXTE_MAX}>{list.name}</Text>

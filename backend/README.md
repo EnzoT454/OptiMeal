@@ -306,6 +306,13 @@ python -m backend.cli.ingest_catalog \
 
 Consulter [Apify](docs/APIFY.md) pour les lots, promotions, budgets et reprises, et le [guide catalogue](docs/CATALOG.md) pour le contrat. Hamza a vérifié les données Maxi récupérées : les produits, les prix et la succursale sont corrects. Cette validation humaine est consignée dans le [guide Apify](docs/APIFY.md#validation-humaine-des-données-maxi--4-octobre-2026).
 
+## Tester Vynn sur Maxi
+
+La commande `python -m backend.cli.ingest_vynn --max-calls 100` évalue Vynn sur
+les 31 SKU Maxi déjà en base et génère un catalogue séparé, sans écriture
+PostgreSQL. Configurer `VYNN_API_KEY` dans `backend/.env`. Le
+[guide Vynn](docs/VYNN.md) décrit les résultats, la reprise et les limites.
+
 ## Extraire un reçu
 
 ```bash
@@ -351,4 +358,4 @@ sont retirés du périmètre. Garder les routes HTTP courtes et les traitements 
 
 Le [guide des données](docs/DATA.md) décrit les fichiers locaux. Le [guide de la base](docs/DATABASE.md) distingue les tables actuelles du modèle étendu proposé pour l’historique, les reçus et les estimations.
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 3 décembre 2026*

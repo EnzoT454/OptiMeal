@@ -6,7 +6,7 @@
 
 Nous développons OptiMeal dans le cadre du cours IFT3150 à l’Université de Montréal. L’idée est de réunir les recettes, les repas de la semaine et les prix des épiceries au même endroit pour faciliter la préparation des courses.
 
-L’application permet de créer ses recettes manuellement, de choisir ses portions et de planifier les repas de la semaine. Elle regroupe ensuite les ingrédients dans une liste d’épicerie, compare les prix disponibles par magasin et permet de suivre les achats. Les besoins dont le prix est inconnu restent signalés.
+L’application permet de créer ses recettes, de choisir ses portions et de planifier les repas de la semaine. Elle permet de choisir la période de courses et regroupe ensuite les ingrédients dans une liste d’épicerie, compare les prix disponibles par magasin et permet de suivre les achats.
 
 
 ## Technologies
@@ -23,7 +23,7 @@ L’application permet de créer ses recettes manuellement, de choisir ses porti
 - Comptes, profil et mode visiteur.
 - Recettes personnelles avec création guidée en cinq étapes, recherche, filtres, publication et favoris.
 - Évaluations des recettes et classement par notes ou par coût estimé avec Petit budget.
-- Calendrier hebdomadaire des repas.
+- Calendrier hebdomadaire des repas et aperçu d’épicerie pour une période au choix.
 - Accueil avec les repas à venir, les listes épinglées et les promotions suivies.
 - Listes d’épicerie d’items ou de produits, ajout par recherche et suivi des achats.
 - Création de listes indépendantes depuis le calendrier, comparaison des quatre scénarios de prix et listes favorites réutilisables.
@@ -34,7 +34,7 @@ L’application permet de créer ses recettes manuellement, de choisir ses porti
 
 À développer ou à compléter :
 
-- Version stable de l’application pour commencer les tests utilisateurs.
+- Poursuite des tests utilisateurs, corrections prioritaires et validation détaillée sur iOS et Android.
 - Collecte automatisée Metro et Super C.
 - Préférences de compte et recommandations économiques.
 - Validation complète sur iOS et Android.
@@ -550,4 +550,4 @@ La publication sur GitHub Pages se fait automatiquement lors des mises à jour d
 **Session :** Automne 2026<br>
 **Cours :** IFT3150 — Projet informatique, Université de Montréal
 
-*Dernière mise à jour : 1er décembre 2026*
+*Dernière mise à jour : 4 décembre 2026*

@@ -4,6 +4,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ProductImage } from '../components/ProductImage';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RecipeButton, RecipeField, RecipeScreen, RecipeTitle, recipeColors, recipeStyles as s } from '../components/recipes';
+import { shoppingColors } from '../services/shoppingPresentation';
 import InstantListCreation from '../components/lists/InstantListCreation';
 import { useListCommand } from '../components/lists/useListCommand';
 import { positiveAmount } from '../components/lists/courseQuantities';
@@ -22,8 +23,8 @@ export default function CreateListScreen(props: NativeStackScreenProps<ListStack
       <Pressable accessibilityRole="button" accessibilityLabel="Liste items"
         accessibilityHint="Créer une liste sans prix ni magasin. Exemple : œufs."
         onPress={() => setKind('articles')}
-        style={({ pressed }) => [s.notice, { gap: 12, opacity: pressed ? 0.75 : 1 }]}>
-        <View style={[s.button, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+        style={({ pressed }) => [s.notice, { gap: 12, backgroundColor: shoppingColors.articlesBackground, opacity: pressed ? 0.75 : 1 }]}>
+        <View style={[s.button, { backgroundColor: shoppingColors.articles, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
           <MaterialCommunityIcons name="format-list-bulleted" size={22} color="white" accessible={false} />
           <Text style={[s.buttonText, { flexShrink: 1, color: 'white' }]}>Liste items</Text>
         </View>
@@ -32,8 +33,8 @@ export default function CreateListScreen(props: NativeStackScreenProps<ListStack
           style={{ padding: 12, gap: 8, borderRadius: 12, backgroundColor: 'white' }}>
           <Text style={s.note}>Exemple</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: recipeColors.light }}>
-              <MaterialCommunityIcons name="format-list-bulleted" size={24} color={recipeColors.green} accessible={false} />
+            <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: shoppingColors.articlesBackground }}>
+              <MaterialCommunityIcons name="format-list-bulleted" size={24} color={shoppingColors.articles} accessible={false} />
             </View>
             <Text style={s.sectionTitle}>Œufs</Text>
           </View>
@@ -42,8 +43,8 @@ export default function CreateListScreen(props: NativeStackScreenProps<ListStack
       <Pressable accessibilityRole="button" accessibilityLabel="Liste de produits"
         accessibilityHint="Créer une liste de produits avec magasin et prix. Exemple : Gros œufs Selection chez Metro."
         onPress={() => setKind('products')}
-        style={({ pressed }) => [s.notice, { gap: 12, backgroundColor: '#edf3fa', opacity: pressed ? 0.75 : 1 }]}>
-        <View style={[s.button, { backgroundColor: '#315b86', flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+        style={({ pressed }) => [s.notice, { gap: 12, backgroundColor: shoppingColors.productsBackground, opacity: pressed ? 0.75 : 1 }]}>
+        <View style={[s.button, { backgroundColor: shoppingColors.products, flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
           <MaterialCommunityIcons name="cart-outline" size={22} color="white" accessible={false} />
           <Text style={[s.buttonText, { flexShrink: 1, color: 'white' }]}>Liste de produits</Text>
         </View>

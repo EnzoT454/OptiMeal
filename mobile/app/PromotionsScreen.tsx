@@ -1,3 +1,4 @@
+import { productCategoryId } from '../services/productCategories';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -67,7 +68,7 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
     .filter(({ o, score }) => score > 0 && (!retailer || o.retailer === retailer)), [base, searched, keywords, retailer]);
   // Les plus pertinents d'abord, puis les plus gros rabais, puis l'ordre alphabétique.
   const visible = useMemo(() => found
-    .filter(({ o }) => searching || !category || o.category_id === category)   // pendant une recherche : toutes les catégories
+    .filter(({ o }) => searching || !category || productCategoryId(o.category_id) === category)   // pendant une recherche : toutes les catégories
     .sort((a, b) => b.score - a.score || (discount(b.o) ?? 0) - (discount(a.o) ?? 0)
       || a.o.product_name.localeCompare(b.o.product_name, 'fr'))
     .map(({ o }) => o), [found, category, searching]);
@@ -77,7 +78,10 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
   // Nombre de produits par catégorie, pour griser les catégories vides.
   const counts = useMemo(() => {
     const result: Record<number, number> = {};
-    found.forEach(({ o }) => { if (o.category_id != null) result[o.category_id] = (result[o.category_id] ?? 0) + 1; });
+    found.forEach(({ o }) => {
+      const id = productCategoryId(o.category_id);
+      if (id != null) result[id] = (result[id] ?? 0) + 1;
+    });
     return result;
   }, [found]);
   // Point rouge à côté de « Suivis » : un produit suivi est en promo et pas encore vu.

@@ -18,13 +18,13 @@ export default function ListSummaryRow({ list, onPress, onLongPress }: { list: S
   const product = shoppingListKind(list) === 'products';
   const stores = shoppingStoreCount(list);
   const unit = product ? 'produits' : 'items';
-  const accent = product ? shoppingColors.products : recipeColors.green;
+  const accent = product ? shoppingColors.products : shoppingColors.articles;
   const status = list.status === 'completed' ? 'Terminée' : list.status === 'archived' ? 'Archivée' : 'En cours';
   return <Pressable accessibilityRole="button"
     accessibilityLabel={`Ouvrir ${list.name}. ${status}. ${list.totals.remaining_item_count} ${unit} à acheter.${product ? ` ${stores} magasins. ${budget ? ` ${budget.label} : ${budget.amount} dollars canadiens.` : ' Prix indisponible.'}` : ''}`}
     onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
     style={{ minHeight: ANDROID ? 64 : 80, paddingVertical: ANDROID ? 10 : 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderBottomColor: recipeColors.border }}>
-    <View style={{ width: ICONE, height: ICONE, borderRadius: ICONE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: product ? shoppingColors.productsBackground : recipeColors.light }}>
+    <View style={{ width: ICONE, height: ICONE, borderRadius: ICONE / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: product ? shoppingColors.productsBackground : shoppingColors.articlesBackground }}>
       <MaterialCommunityIcons name={product ? 'cart-outline' : 'format-list-bulleted'} size={ANDROID ? 20 : 24} color={accent} accessible={false} />
     </View>
     <View style={{ flex: 1, gap: ANDROID ? 3 : 6 }}>

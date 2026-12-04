@@ -1,6 +1,6 @@
 # Comprendre le fonctionnement d’OptiMeal
 
-Ce guide explique comment les écrans, le serveur, Supabase et les fichiers du dépôt travaillent ensemble. Il décrit le code actualisé au **1er décembre 2026**, notamment les parcours d’Accueil, de Promos, du Calendrier, des Listes et des produits suivis. Les confirmations fonctionnelles restent datées séparément.
+Ce guide explique comment les écrans, le serveur, Supabase et les fichiers du dépôt travaillent ensemble. Il décrit le code actualisé au **4 décembre 2026**, notamment les parcours d’Accueil, de Promos, du Calendrier, des Listes et des produits suivis. Les confirmations fonctionnelles restent datées séparément.
 
 Le parcours principal relie les recettes, les repas planifiés et les achats : choisir ses portions, regrouper les ingrédients, comparer les produits des magasins et suivre ses courses. Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète ce document avec les boutons, les parcours et les règles de calcul de cet onglet.
 
@@ -122,12 +122,12 @@ Sans compte, l’accueil présente une invitation à découvrir les recettes, pr
 | Zone | Comportement actuel |
 | --- | --- |
 | Aujourd’hui / Demain | Jusqu’à deux repas à venir du jour ; à partir de 21 h, présentation de ceux du lendemain. Les repas passés sont masqués. Un lien vers le Calendrier donne accès aux autres repas. Une recette accessible ouvre sa fiche dans la pile Accueil. |
-| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, en brun italique si incomplet et sans ~. Une ligne Sans prix apparaît alors sous le nombre de magasins. Les produits utilisent les icônes bleues, les items les icônes vertes. Voir toutes ouvre Listes ; toucher une carte ouvre son détail. |
+| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, en brun sans italique avec ≈ si incomplet. Une ligne Sans prix apparaît alors sous le nombre de magasins. Les produits utilisent les icônes vertes de l’application, les items les icônes bleues. Voir toutes ouvre Listes ; toucher une carte ouvre son détail. |
 | Promos suivies | Jusqu’à huit offres actives correspondant aux produits suivis ; accès au détail, aux suivis et aux promotions. |
 
 Les horaires sont ceux de l’appareil. Le déjeuner est considéré comme passé à 11 h, le dîner à 15 h et le souper à 21 h ; la collation reste affichable jusqu’à la fin du jour. Si tous les repas prévus pour le jour affiché sont passés, une carte « Plus rien de prévu aujourd’hui » ouvre le Calendrier. Ces choix sont évalués lors du rendu de l’écran, sans minuteur dédié au changement d’heure. Les données sont rechargées au retour sur l’Accueil.
 
-Les cartes d’Accueil et les lignes de Listes reprennent les mêmes informations : les listes items affichent leur nom et leur icône ; les cartes d’Accueil ajoutent leur nombre d’items restants ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, le montant seul, avec le symbole $ après le montant et un style brun italique si le chiffrage est incomplet, sans ~. Sur Accueil, une ligne avec une icône d’aide indique les articles sans prix sous les magasins. Le budget connu inclut les achats enregistrés. Toutes les épingles sont chargées ; les autres listes restent accessibles dans Listes.
+Les cartes d’Accueil et les lignes de Listes reprennent les mêmes informations : les listes items affichent leur nom et leur icône ; les cartes d’Accueil ajoutent leur nombre d’items restants ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, le montant seul, avec le symbole $ après le montant et un style brun sans italique avec ≈ si le chiffrage est incomplet. Sur Accueil, une ligne avec une icône d’aide indique les articles sans prix sous les magasins. Le budget connu inclut les achats enregistrés. Toutes les épingles sont chargées ; les autres listes restent accessibles dans Listes.
 
 **Créer une liste** ouvre toujours le choix manuel Liste items ou Liste de produits, comme le + de Listes, même si des repas sont planifiés. Aucune période du calendrier n’est transmise. L’Accueil recharge les identifiants épinglés et leurs détails depuis le serveur, indépendamment des cinq listes récentes. Sans épingle, il affiche Aucune liste épinglée et le bouton Créer une liste, sans phrase explicative.
 
@@ -141,7 +141,7 @@ En mode visiteur, Paramètres propose la connexion sans demander le profil priv�
 
 Les listes et leurs achats sont sauvegardés sur le serveur. Le mobile ne conserve plus de cache complet des listes ni de file de synchronisation hors connexion. Il conserve, par compte et liste, une file d’ajouts et de coches, ainsi que les commandes dont la réponse reste incertaine pour permettre une reprise manuelle avec la même clé.
 
-Les produits suivis ont un stockage local par compte et une persistance serveur complémentaire, décrits dans la section Promos. Les trois ajouts récents proposés par la recherche des listes sont aussi conservés par compte, après un ajout réussi ; les références de produits y sont gardées sans prix. Le choix grille/liste de Promos est une préférence locale d’affichage. Les anciennes clés de l’ancien moteur de listes restent inutilisées, sans parcours d’import proposé à l’utilisateur.
+Les produits suivis ont un stockage local par compte et une persistance serveur complémentaire, décrits dans la section Promos. Les trois ajouts récents proposés par la recherche des listes sont aussi conservés par compte, après un ajout réussi ; les références de produits y sont gardées sans prix. La dernière période d’aperçu d’épicerie est également conservée localement par compte. Le choix grille/liste de Promos est une préférence locale d’affichage. Les anciennes clés de l’ancien moteur de listes restent inutilisées, sans parcours d’import proposé à l’utilisateur.
 
 Une panne ne devient pas un faux état vide réussi. Les écrans signalent les erreurs, conservent la saisie lorsque possible et proposent une reprise. Les réponses tardives d’un écran ou d’un ancien compte sont ignorées par les contrôles d’identité des parcours concernés.
 
@@ -837,19 +837,25 @@ que la recette a été préparée.
 
 ### Vue Épicerie et accès aux listes
 
-Le calendrier propose les vues **Repas** et **Épicerie**. [EpicerieSemaine.tsx](mobile/components/EpicerieSemaine.tsx) calcule les besoins des recettes de la semaine choisie via `calendar-preview`, puis demande les quatre scénarios de prix sans créer de liste.
+Le calendrier propose les vues **Repas** et **Épicerie**. Dans Repas, **Aperçu liste d’épicerie** reste fixe en bas, hors du contenu défilant. Le bouton ouvre une fenêtre de choix de dates qui reprend la grille du calendrier et les points colorés des repas planifiés. Les dates peuvent couvrir une journée, plusieurs semaines ou plusieurs mois. **Annuler** conserve la période précédente ; **Voir l’aperçu** enregistre le choix puis ouvre Épicerie.
+
+Avant le premier choix de période, Épicerie ne calcule aucune liste et invite à ajouter des plats puis à choisir une période. Le crayon à droite des dates, nommé **Modifier la période** pour les lecteurs d’écran, ouvre à nouveau la fenêtre. La dernière sélection est conservée localement par compte, y compris après fermeture de l’application ; elle n’est pas synchronisée entre appareils. La navigation entre les semaines de Repas ne modifie pas cette sélection. Les réponses tardives d’un ancien compte ou mois sont ignorées.
+
+[EpicerieSemaine.tsx](mobile/components/EpicerieSemaine.tsx) calcule les besoins des recettes de la période choisie via `calendar-preview`, puis demande les quatre scénarios de prix sans créer de liste.
 
 Les quatre scénarios affichent leur montant simultanément : Le moins cher, Maxi, Metro et Super C. Toucher une carte met à jour le montant principal, les compteurs et les ingrédients avec le devis déjà chargé. Les cartes passent sur deux lignes si la largeur ou le texte agrandi le demande. La barre d’action reste en dehors du défilement, sans recouvrir les derniers ingrédients.
 
-La date des courses utilisée par cet aperçu est aujourd’hui si le jour appartient à la semaine affichée, sinon le lundi de cette semaine. Les ingrédients sont présentés par rayon. Si les prix échouent, les besoins peuvent rester visibles sans leur chiffrage.
+Chaque ligne montre à gauche la photo du produit retenu dans le scénario, ou une icône de panier si elle est absente. Les plats concernés ne sont plus écrits dans la ligne : toucher le produit ouvre une fenêtre qui les liste. Le bouton Fermer, un toucher à l’extérieur ou le retour Android ferment la fenêtre. Changer de scénario, de période ou de compte la ferme également.
 
-**Créer la liste**, dans une barre fixe au-dessus des onglets, reprend le scénario sélectionné : Le moins cher, Maxi, Metro ou Super C. Chaque nouvelle création enregistre une copie active indépendante, même si des listes existent déjà pour cette semaine ou ce scénario. Elle porte le nom de la semaine, par exemple **Épicerie 16-22 nov**, et s’ouvre directement dans Listes. Retour ramène aux récentes, rechargées depuis le serveur et classées par dernière modification décroissante. Une nouvelle liste arrive en tête ; modifier une liste existante la fait remonter. Une simple ouverture conserve son ordre. Les changements ultérieurs du calendrier ne modifient aucune copie déjà enregistrée. Les récentes affichent les cinq premières listes en cours ; Voir tout donne accès aux autres. Les produits, prix, magasins et provenances calendrier sont enregistrés ensemble ; les autres listes restent indépendantes.
+Les prix sont évalués au jour de l’aperçu, indépendamment de la période des repas. Les ingrédients sont présentés par rayon. Les anciennes catégories Œufs et Produits laitiers sont regroupées sous **Produits laitiers et œufs**, comme dans les listes et les filtres Promos. Ce regroupement à l’affichage fonctionne aussi pour les listes déjà enregistrées ; les identifiants sources restent conservés. Si les prix échouent, les besoins peuvent rester visibles sans leur chiffrage.
 
-Tous les besoins du calendrier sont conservés, même sans produit chiffrable dans le scénario choisi. Leur prix est affiché « - $ » et ils restent cochables sans montant connu. La création reste possible si tous les prix sont inconnus, dès lors que le devis a été chargé. Seuls les repas sans recette accessible demandent une confirmation d’exclusion. La carte verte présente le montant et le nom du scénario sélectionné : Sous-total estimé si le chiffrage est complet, Sous-total connu sinon. Les compteurs d’articles, de magasins utilisés et d’articles sans prix sont intégrés dans cette carte, sous le montant. Les petites cartes de comparaison affichent les montants sans ~ et les prix inconnus par - $, avec leur présentation habituelle.
+**Créer la liste**, dans une barre fixe au-dessus des onglets, reprend le scénario sélectionné : Le moins cher, Maxi, Metro ou Super C. Chaque nouvelle création enregistre une copie active indépendante, même si des listes existent déjà pour cette période ou ce scénario. Elle porte les dates de la période, par exemple **Épicerie 16-22 nov**, et s’ouvre directement dans Listes. Retour ramène aux récentes, rechargées depuis le serveur et classées par dernière modification décroissante. Une nouvelle liste arrive en tête ; modifier une liste existante la fait remonter. Une simple ouverture conserve son ordre. Les changements ultérieurs du calendrier ne modifient aucune copie déjà enregistrée. Les récentes affichent les cinq premières listes en cours ; Voir tout donne accès aux autres. Les produits, prix, magasins et provenances calendrier sont enregistrés ensemble ; les autres listes restent indépendantes.
+
+Tous les besoins du calendrier sont conservés, même sans produit chiffrable dans le scénario choisi. Leur prix est affiché « - $ » et ils restent cochables sans montant connu. La création reste possible si tous les prix sont inconnus, dès lors que le devis a été chargé. Seuls les repas sans recette accessible demandent une confirmation d’exclusion. La carte verte présente le montant et le nom du scénario sélectionné : Sous-total estimé si le chiffrage est complet, Sous-total connu sinon. Seuls les compteurs de magasins utilisés et d’articles sans prix restent sous le montant. Les articles sans prix sont signalés par un texte brun sur fond blanc arrondi avec un point d’exclamation entouré, sans texte explicatif ; le nombre total d’articles reste dans la barre de création en bas. Les petites cartes de comparaison affichent ≈ devant les montants incomplets connus et les prix inconnus par - $, avec leur présentation habituelle.
 
 ```mermaid
 flowchart TD
-    A[Aperçu des besoins de la semaine] --> P[Comparer les quatre scénarios sans enregistrer de liste]
+    A[Aperçu des besoins de la période] --> P[Comparer les quatre scénarios sans enregistrer de liste]
     P --> S[Choisir un scénario]
     S --> E{Des repas sont inaccessibles ?}
     E -->|Oui| C[Confirmer les repas inaccessibles exclus]
@@ -865,11 +871,11 @@ Depuis Accueil, **Créer une liste** ouvre le même choix manuel Items ou Produi
 
 ### Listes : articles, produits et sauvegardes
 
-Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et les cas particuliers. L’onglet **Listes** sépare **Listes récentes** et **Listes favorites**. Un glissement vers la gauche sur une liste récente révèle trois icônes : cœur pour ajouter ou retirer la sauvegarde correspondant aux besoins actuels, épingle pour ajouter ou retirer la liste de l’Accueil, et poubelle pour demander sa suppression. Le bouton d’actions donne accès aux mêmes choix sans geste. Une seule ligne reste ouverte à la fois ; le glissement seul ne déclenche aucune écriture. La suppression des courses exige une confirmation. Les récentes montrent les cinq dernières listes actives ou brouillons ; **Voir tout** ouvre une page paginée des listes en cours. **Listes favorites** contient les sauvegardes réutilisables.
+Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et les cas particuliers. L’onglet **Listes** sépare **Listes récentes** et **Listes favorites**. Un glissement vers la gauche sur une liste récente révèle trois icônes : cœur pour ajouter ou retirer la sauvegarde correspondant aux besoins actuels, épingle pour ajouter ou retirer la liste de l’Accueil, et poubelle pour demander sa suppression. Le bouton d’actions et l’appui long ouvrent un menu avec les options écrites. Une seule ligne reste ouverte à la fois ; le glissement seul ne déclenche aucune écriture. La suppression des courses exige une confirmation. Les récentes montrent les cinq dernières listes actives ou brouillons ; **Voir tout** ouvre une page paginée des listes en cours. **Listes favorites** contient les sauvegardes réutilisables.
 
 #### Créer et ajouter
 
-Le **+** propose Liste items avec une icône de liste et un bouton vert, ou Liste de produits avec une icône de panier et un bouton bleu, comme les repères des listes récentes. Le titre Quel type de liste créer ? utilise une police plus petite, sans flex susceptible de masquer sa hauteur, et s’ajuste sur une ligne. Après chaque description, un exemple illustre la différence : Œufs comme besoin générique, puis Gros œufs – Selection, boîte de 12, avec photo et prix d’exemple de 2,95 $ chez Metro. Le choix crée immédiatement une liste active vide sur le serveur, appelée **Liste**, puis ouvre son détail. Une création échouée reste une erreur avec reprise ; aucun détail fictif n’est affiché. Le nom est modifiable. La date de calcul reste une donnée technique, sans date de courses imposée dans ce parcours. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
+Le **+** propose Liste items avec une icône de liste et un bouton bleu, ou Liste de produits avec une icône de panier et un bouton vert, comme les repères des listes récentes. Le titre Quel type de liste créer ? utilise une police plus petite, sans flex susceptible de masquer sa hauteur, et s’ajuste sur une ligne. Après chaque description, un exemple illustre la différence : Œufs comme besoin générique, puis Gros œufs – Selection, boîte de 12, avec photo et prix d’exemple de 2,95 $ chez Metro. Le choix crée immédiatement une liste active vide sur le serveur, appelée **Liste**, puis ouvre son détail. Une création échouée reste une erreur avec reprise ; aucun détail fictif n’est affiché. Le nom est modifiable. La date de calcul reste une donnée technique, sans date de courses imposée dans ce parcours. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
 
 | Type | Ajout proposé | Affichage et achats |
 | --- | --- | --- |
@@ -895,7 +901,7 @@ La barre d’ajout utilise le type de liste pour interroger les ingrédients **o
 
 L’ajout conserve les droits, révisions et commandes de reprise. Le bouton **Actualiser les prix**, réservé aux options des listes de produits, reste désactivé pendant une recherche ouverte ou des modifications en attente. Un produit sans prix valide conserve son identité sans montant inventé.
 
-Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Le montant est affiché seul, sans ~ : **85 $** en style habituel si complet, **85 $** en brun italique si incomplet et **- $** en brun italique si aucun montant n’est connu. Le brun reprend celui du texte de l’avertissement de prix incomplets. Les libellés de total et le compteur de produits sans prix sont retirés des résumés. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
+Le résumé est réservé aux listes de produits : une barre fixe hors du contenu défilant, juste au-dessus des onglets, présente **À acheter**, **Magasins** et le **montant** sur une ligne. Le montant est affiché seul, sans ~ : **85 $** en style habituel si complet, **≈ 85 $** en brun sans italique si incomplet et **- $** en brun sans italique si aucun montant n’est connu. Le brun reprend celui du texte de l’avertissement de prix incomplets. Les libellés de total et le compteur de produits sans prix sont retirés des résumés. Les valeurs viennent du serveur. L’avertissement de prix incomplets reste dans le contenu défilant, après la barre d’ajout. **Actualiser les prix** se trouve uniquement dans les options d’une liste de produits non vide.
 
 #### Calculer les besoins et les montants
 
@@ -917,7 +923,7 @@ Les conversions certaines couvrent notamment kg → g, L → ml, tasse → 250 m
 
 Le scénario **Le moins cher** compare le coût des produits entiers nécessaires pour chaque ingrédient parmi les références disponibles. Il peut répartir les achats sur plusieurs magasins ; il ne calcule pas les frais ou le temps de déplacement. Les promotions sont évaluées à la date du calcul, avec leur limite de quantité et le prix après limite lorsqu’ils sont connus. Le calcul utilise la même source d’offres que Promos : JSON ou PostgreSQL selon `OFFERS_SOURCE`. Il ne déclenche aucune collecte.
 
-Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. Dans les résumés des listes et les cartes d’Accueil, un montant en style habituel indique un chiffrage complet ; le brun italique signale un montant incomplet ou absent. Les lecteurs d’écran annoncent Sous-total connu ou Prix indisponible. Le calendrier utilise ses propres libellés et conserve les montants en blanc dans le résumé vert, sans ~. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
+Les montants n’apparaissent que lorsqu’un produit chiffré est retenu ou acheté. Dans les résumés des listes et les cartes d’Accueil, un montant en style habituel indique un chiffrage complet ; le brun signale un montant incomplet ou absent, avec ≈ devant les montants incomplets connus. Les lecteurs d’écran annoncent Sous-total connu ou Prix indisponible. Le calendrier utilise ses propres libellés et conserve les montants en blanc dans le résumé vert, avec ≈ si le chiffrage est incomplet. Un achat déclaré sans prix peut couvrir un besoin sans créer un coût connu. Les prix restent des estimations issues du catalogue, pas une garantie du montant en caisse.
 
 Si un ingrédient a des quantités dans des unités incompatibles, comme 12 g d’ail et 2 unités, elles restent séparées et aucun montant n’est calculé pour ce besoin. La ligne garde « - $ ». L’avertissement technique sur les unités n’apparaît pas en rouge dans le détail. Un bloc ambré avec une icône « ! », placé après la barre d’ajout dans le contenu défilant, explique que le sous-total comprend uniquement les montants connus et que les articles sans prix restent dans la liste. Les erreurs de sauvegarde et de réseau gardent leur affichage distinct.
 
@@ -968,8 +974,7 @@ correspondent exactement. Aucun ancien doublon n'est effacé automatiquement.
 Dans les récentes, l'ajout et le retrait d'une favorite affichent un message bref
 avec **Annuler**. L'annulation envoie l'opération inverse ; elle peut donc échouer
 si le serveur est inaccessible. Le point rouge de Listes favorites complète ce
-retour après un nouvel ajout confirmé. L'épinglage n'affiche pas de message de
-succès.
+retour après un nouvel ajout confirmé. L’épinglage et le retrait de l’Accueil affichent aussi un message bref avec Annuler, dans le même style que les favoris. L’annulation envoie l’opération inverse.
 
 Dans **Listes favorites**, **Utiliser cette liste** crée une nouvelle copie active d’articles avec un nouvel identifiant. Le retour mène aux récentes. Les sauvegardes peuvent être renommées, modifiées et supprimées ; leur barre d’ajout utilise la même recherche d’ingrédients et le même texte libre que les listes d’articles. Les anciennes sauvegardes de produits sont aussi présentées et utilisées comme articles. Les routes backend gardent le nom historique `shopping-list-templates`.
 
@@ -981,7 +986,7 @@ attend un bref délai ; Annuler pendant ce délai conserve la favorite. Un éche
 d'envoi réaffiche la ligne. Depuis le détail d'une favorite, la suppression
 demande une confirmation avant l'envoi.
 
-Le menu **…** permet de renommer, épingler, enregistrer dans les listes favorites ou **Supprimer** la liste. La suppression ouvre une fenêtre de confirmation centrée, avec les actions destructives en rouge, puis retire définitivement la liste de courses et ses achats. Les listes favorites restent indépendantes. Lorsque tous les besoins sont couverts, **Supprimer la liste** ouvre la même confirmation. Plusieurs listes peuvent être épinglées : seules ces listes apparaissent dans Mes listes sur l’Accueil.
+Le menu **…** permet de renommer, épingler, enregistrer dans les listes favorites ou **Supprimer** la liste. La suppression ouvre une fenêtre de confirmation centrée, avec les actions destructives en rouge, puis retire définitivement la liste de courses et ses achats. Les listes favorites restent indépendantes. Après confirmation de la dernière coche par le serveur, **Liste complète** apparaît pendant deux secondes. Aucun bouton de suppression supplémentaire n’apparaît ; la suppression reste accessible dans le menu. Plusieurs listes peuvent être épinglées : seules ces listes apparaissent dans Mes listes sur l’Accueil.
 
 Après confirmation de la suppression par le serveur, le détail ferme sa fenêtre
 avant le retour aux récentes, afin qu'elle ne reste pas affichée sur cet écran.
@@ -1201,7 +1206,9 @@ Les commandes, résultats et limites sont expliqués dans [RECEIPTS.md](backend/
 | [app/AuthScreen.tsx](mobile/app/AuthScreen.tsx) | Inscription et connexion à la demande, avec retour au mode visiteur |
 | [components/AccountRequired.tsx](mobile/components/AccountRequired.tsx) | Protection des écrans personnels sans bloquer la consultation publique |
 | [app/ProfileScreen.tsx](mobile/app/ProfileScreen.tsx) | Profil, déconnexion et suppression du compte |
-| [app/CalendarScreen.tsx](mobile/app/CalendarScreen.tsx) | Semaines et actions sur les repas personnels |
+| [app/CalendarScreen.tsx](mobile/app/CalendarScreen.tsx) | Semaines des repas et accès fixe à l’aperçu sur une période libre |
+| [components/ShoppingPeriodSheet.tsx](mobile/components/ShoppingPeriodSheet.tsx) et [MonthGrid.tsx](mobile/components/MonthGrid.tsx) | Sélection début–fin avec points des repas, sans modifier les repas |
+| [components/lists/useShoppingPeriod.ts](mobile/components/lists/useShoppingPeriod.ts) et [services/shoppingPeriod.ts](mobile/services/shoppingPeriod.ts) | Validation des dates, libellé et dernière période conservée localement par compte |
 | [components/AddMealSheet.tsx](mobile/components/AddMealSheet.tsx) et [components/MealActionsSheet.tsx](mobile/components/MealActionsSheet.tsx) | Choix de recette ou note, portions, déplacement, duplication et restes |
 | [app/RecipeListScreen.tsx](mobile/app/RecipeListScreen.tsx) | Recherche, filtres, pagination et cartes |
 | [app/RecipeDetailScreen.tsx](mobile/app/RecipeDetailScreen.tsx) | Détail, favoris et actions sur ses recettes |
@@ -1346,12 +1353,18 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Promos | Recherche avec suggestions, catégories, magasins, grille/liste et circulaires | Fraîcheur dépendante des collectes et imports |
 | Idées repas | Rapprochement recettes/promos et deux tris | Cent promotions chargées ; économies non ajustées aux quantités des recettes |
 | Suivis | Stockage local et persistance serveur complémentaire | Initialisation ponctuelle, pas de synchronisation garantie entre appareils |
-| Calendrier | Repas, portions, notes, restes et vue Épicerie | Recettes courantes, sans historique figé des anciennes semaines |
+| Calendrier | Repas, portions, notes, restes et aperçu d’épicerie sur une période libre avec sélection conservée par compte | Sélection locale à l’appareil ; recettes courantes, sans historique figé des anciennes semaines |
 | Listes | Création Items / Produits, génération de copies indépendantes depuis Calendrier, coches et actualisation ; listes confirmées le 28 novembre, génération et affichage calendrier confirmés le 29 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
 | Listes sauvegardées | Création, édition, suppression et utilisation mobile ; backend historique des modèles conservé | Nouvelle liste indépendante sans achats ni prix hérités |
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**4 décembre 2026 — Audit documentaire.** Les parcours actuels et la confirmation globale des nouveaux ajouts après essais sont rapprochés du code. Les 533 liens locaux et 87 ancres de 41 documents sont vérifiés, les 50 exports sont cohérents et le site se construit sans erreur. Aucun test applicatif, nouvel essai sur appareil ou changement Supabase n’est déduit de cet audit.
+
+**4 décembre 2026 — Période d’épicerie flexible.** Bouton fixe, choix de dates avec points des repas, état initial vide et dernière sélection conservée localement par compte. Vérifications : 430 tests mobiles réussis avant les retouches du crayon et du marqueur, puis 15 tests calendrier ciblés après le crayon. Le dernier lint et TypeScript après le marqueur passent sans erreur (138 avertissements lint). Aucun changement Supabase. Le 4 décembre 2026, le fonctionnement des nouveaux ajouts est confirmé après essais. La plateforme et les scénarios détaillés ne sont pas précisés ; les tests utilisateurs se poursuivent et la matrice iOS/Android reste à compléter.
+
+**4 décembre 2026 — Premiers retours utilisateurs.** Les produits passent au vert et les items au bleu. Les totaux incomplets connus portent ≈ et conservent le brun sans italique. La dernière coche confirmée affiche Liste complète pendant deux secondes. Les 422 tests mobiles réussissent ; lint et TypeScript passent sans erreur (138 avertissements lint). Ces contrôles précèdent les derniers ajustements du calendrier confirmés fonctionnels après essais le 4 décembre ; les résultats détaillés par plateforme restent à consigner.
 
 **1er décembre 2026 — Affichage des exclusions.** Le message générique
 d'exclusion est masqué dans l'interface ; les exclusions restent actives.
@@ -1425,12 +1438,14 @@ La vérification backend et contrats du 19 novembre, avant les derniers ajusteme
 
 La priorité reste une version stable et les tests utilisateurs. Les préférences détaillées et recommandations économiques restent incomplètes. Les modes IA utilisateur, la gestion avancée du budget, les instantanés historiques des plans/prix, les estimations statistiques et les contributions par reçu sont retirés du périmètre, sans retrait des outils OCR locaux ni de l’historique des listes terminées.
 
-### Parcours actuel : de la semaine de repas aux achats
+### Parcours actuel : du choix de période aux achats
 
 ```mermaid
 flowchart TD
     R[Choisir recettes et portions] --> P[Enregistrer les repas dans Calendrier]
-    P --> E[Vue Épicerie : besoins et quatre scénarios de prix]
+    P --> B[Aperçu liste d’épicerie : bouton fixe]
+    B --> D[Choisir et confirmer les dates de début et de fin]
+    D --> E[Vue Épicerie : besoins et quatre scénarios de prix]
     E --> S[Choisir un scénario avec tous les besoins, même sans prix]
     S --> LP[Créer une liste de produits avec son panier déjà chiffré]
     ACC[Accueil : Créer une liste] --> K{Quel type ?}
@@ -1442,8 +1457,9 @@ flowchart TD
     LP --> PC
     LA --> CA[Cocher les achats sans montant]
     PC --> PA[Cocher les produits et actualiser les prix si nécessaire]
-    CA --> FIN[Confirmer la suppression de la liste de courses]
-    PA --> FIN
+    CA --> OK[Liste complète : message de deux secondes]
+    PA --> OK
+    OK --> FIN[Suppression facultative depuis les options avec confirmation]
 ```
 
 Une liste de produits créée depuis Calendrier conserve tous les besoins et les produits chiffrables du scénario. Ses lignes sans prix restent des besoins d’ingrédients identifiés, avec leur provenance calendrier, leur quantité et « - $ » ; elles peuvent être cochées sans montant. Leur quantité se modifie avec son unité tant qu’aucun produit n’est associé. Une actualisation ultérieure conserve les achats et leurs prix sauvegardés. Le résumé fixe au-dessus des onglets affiche le reste à acheter, les magasins et le montant sur une seule ligne compacte ; le titre de statut et les compteurs du total de produits, des achats et des lignes sans prix sont retirés.
@@ -1543,4 +1559,4 @@ Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète cet ord
 
 Pour une lecture de recette, le trajet à retrouver dans le code est : **écran → client HTTP → route FastAPI → service → PostgreSQL → réponse JSON → écran**. Pour la connexion et les fichiers images, les branches directes vers Auth et Storage complètent ce trajet.
 
-*Dernière mise à jour : 1er décembre 2026*
+*Dernière mise à jour : 4 décembre 2026*
