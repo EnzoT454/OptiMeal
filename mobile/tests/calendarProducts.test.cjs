@@ -343,3 +343,14 @@ test('sans prix : compteur brun sur fond blanc sans explication, total des artic
   assert.equal(nodes(tree).find(n => n.type === 'Icon').props.color, '#655020');
   assert.ok(nodes(h.render().props.footer).some(n => n.props.accessibilityLabel === '2 articles'));
 });
+
+test('aperçu d’une période libre : bornes exactes entre mois et prix du jour conservés à la création', async () => {
+  const period = { start_date: '2026-12-28', end_date: '2027-01-14' };
+  const h = harness(); h.render({ period }); await h.ready();
+  const read = h.reads.find(r => r[0] === 'calendar')[1];
+  assert.equal(read.start_date, period.start_date); assert.equal(read.end_date, period.end_date);
+  assert.equal(read.purchase_date, '2026-11-19');
+  button(h, 'Créer la liste').props.onPress(); await flush();
+  assert.equal(h.commands[0].body.start_date, period.start_date); assert.equal(h.commands[0].body.end_date, period.end_date);
+  assert.equal(h.commands[0].body.purchase_date, '2026-11-19');
+});

@@ -489,7 +489,11 @@ L’Accueil charge les identifiants épinglés par GET /shopping-list-pins, puis
 
 ### Calendrier, vue Épicerie
 
-La vue Épicerie utilise `EpicerieSemaine`. Elle calcule un aperçu des ingrédients de la semaine et demande les prix des quatre scénarios, sans créer de liste. La date d’évaluation est aujourd’hui si cette date appartient à la semaine affichée, sinon le lundi de cette semaine.
+Le bouton **Aperçu liste d’épicerie** est fixe en bas de Repas. Il ouvre `ShoppingPeriodSheet`, qui réutilise `MonthGrid` avec les points colorés des repas planifiés pour sélectionner un début et une fin. La sélection peut traverser semaines, mois et années ; les deux dates sont incluses. Une journée seule est acceptée. **Annuler** ne change pas le choix enregistré ; **Voir l’aperçu** conserve la période et ouvre Épicerie.
+
+Avant toute sélection, Épicerie reste vide et invite à ajouter des plats dans le calendrier, puis à choisir une période. Le crayon à droite des dates permet un nouveau choix ; son libellé accessible est **Modifier la période** et sa zone tactile mesure au moins 48 × 48 points. `useShoppingPeriod` conserve le dernier choix dans le stockage local du compte (`shopping-preview.period`), sans synchronisation entre appareils. Changer la semaine de Repas ne change pas la période d’épicerie. Les erreurs de sauvegarde conservent le choix précédent et permettent une reprise.
+
+La vue Épicerie utilise `EpicerieSemaine`. Elle calcule les besoins entre les dates exactes sélectionnées et demande les quatre scénarios, sans créer de liste. Les prix sont évalués au jour de l’aperçu. Les contrats et les tables acceptaient déjà une période libre ; aucune migration ni modification Supabase n’est nécessaire.
 
 Le bouton **Créer la liste** reprend le scénario sélectionné : Le
 moins cher, Maxi, Metro ou Super C. Il crée directement une copie active nommée
@@ -511,9 +515,9 @@ sur deux lignes si nécessaire pour les petites largeurs et les textes agrandis.
 Les montants ne portent plus **~**, y compris dans les quatre petites cartes
 dont le style reste identique. La carte verte indique **Sous-total estimé** lorsque
 le chiffrage est complet et **Sous-total connu** sinon ; un montant absent reste
-**- $**. Seuls Magasins et Sans prix restent dans cette carte. Le compteur sans prix utilise le brun du sous-total connu sur fond blanc arrondi, sans texte explicatif. Le nombre total d’articles reste dans la barre de création en bas.
+**- $**. Seuls Magasins et Sans prix restent dans cette carte. Le compteur sans prix utilise le brun du sous-total connu sur fond blanc arrondi avec un point d’exclamation entouré, sans texte explicatif. Le nombre total d’articles reste dans la barre de création en bas.
 
-Les lignes affichent la photo du produit choisi dans le scénario, ou un panier de remplacement. Toucher une ligne ouvre les plats concernés dans une fenêtre ; leurs noms ne sont plus affichés directement dans les lignes. Fermer, le fond de la fenêtre et le retour Android permettent de la fermer. Un changement de scénario, de semaine ou de compte la ferme également.
+Les lignes affichent la photo du produit choisi dans le scénario, ou un panier de remplacement. Toucher une ligne ouvre les plats concernés dans une fenêtre ; leurs noms ne sont plus affichés directement dans les lignes. Fermer, le fond de la fenêtre et le retour Android permettent de la fermer. Un changement de scénario, de période ou de compte la ferme également.
 
 Après une création confirmée, le détail s’ouvre dans Listes avec un retour vers
 Listes récentes. L’identifiant confirmé déclenche une relecture des récentes,
@@ -688,6 +692,8 @@ La route `instantiate` est utilisée par les modèles. Les routes `archive`, `du
 L’épinglage multiple demande désormais `0024_multiple_shopping_pins`, à appliquer avant le nouveau backend. Cette migration conserve les épingles existantes ; elle a été appliquée et vérifiée sur Supabase le 28 novembre 2026. La séparation des types demande la migration `0023_shopping_list_kind` avant lancement du backend ; son application sur la base configurée a été confirmée le 20 novembre 2026 (`alembic current` : `0023_shopping_list_kind (head)` ; `alembic check` : aucune opération supplémentaire). Les guides [de création](SHOPPING_CREATION.md), [du recalcul](SHOPPING_COMPARISONS.md) et [des contrats](SHOPPING_LISTS_CONTRACTS.md) apportent les détails techniques. Certaines de leurs sections anciennes décrivent les étapes historiques du développement ; ce document présente les parcours relevés dans le code à la date indiquée.
 
 ## 21. Parcours de vérification
+
+**4 décembre 2026 — Période d’épicerie flexible.** Bouton fixe, choix de dates avec points des repas, état initial vide et dernière sélection conservée localement par compte. Vérifications : 430 tests mobiles réussis avant les retouches du crayon et du marqueur, puis 15 tests calendrier ciblés après le crayon. Le dernier lint et TypeScript après le marqueur passent sans erreur (138 avertissements lint). Aucun changement Supabase. Le 4 décembre 2026, le fonctionnement des nouveaux ajouts est confirmé après essais. La plateforme et les scénarios détaillés ne sont pas précisés ; les tests utilisateurs se poursuivent et la matrice iOS/Android reste à compléter.
 
 **4 décembre 2026 — Premiers retours utilisateurs.** Couleurs inversées, totaux incomplets avec ≈ sans italique et message Liste complète après la dernière coche confirmée. Les 422 tests mobiles réussissent ; lint et TypeScript passent sans erreur (138 avertissements lint). Ces contrôles automatisés ne remplacent pas les essais des ajustements sur iOS et Android.
 

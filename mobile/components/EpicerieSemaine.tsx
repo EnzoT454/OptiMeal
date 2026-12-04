@@ -79,9 +79,8 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
     setWorking(false); setConfirmation(false); setCreationError(''); setApercu(null);
     setChargement(true); setErreur(null); setPrix(null); setPrixIndisponibles(false);
 
-    // Date des courses : aujourd'hui si c'est dans la semaine affichée, sinon le lundi
-    const auj = localDate();
-    const dateCourses = auj >= start_date && auj <= end_date ? auj : start_date;
+    // La période choisit les repas ; les prix sont évalués au jour de l’aperçu.
+    const dateCourses = localDate();
 
     (async () => {
       try {
@@ -104,7 +103,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
           if (!annule) setPrixIndisponibles(true);
         }
       } catch {
-        if (!annule) setErreur("Impossible de préparer l'épicerie de cette semaine.");
+        if (!annule) setErreur("Impossible de préparer l'épicerie de cette période.");
       } finally {
         if (!annule) { setChargement(false); setLoadedIdentity(identity); }
       }
@@ -196,7 +195,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
         <View style={styles.carte}>
           <MaterialCommunityIcons name="basket-outline" size={28} color={c.green} accessible={false} />
           <Text style={styles.titreVide}>Ton épicerie apparaîtra ici</Text>
-          <Text style={styles.texte}>Planifie des repas avec des recettes : leurs ingrédients s’ajoutent automatiquement.</Text>
+          <Text style={styles.texte}>Ajoute des plats dans le calendrier pour cette période, ou choisis une autre période.</Text>
         </View>
       )}
 
@@ -211,7 +210,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
             <View style={styles.compteurs}>
               <Compteur icon="store-outline" value={scenario?.store_count ?? 0} label="Magasins" />
               <View style={styles.separateurCompteur} />
-              <Compteur icon="help-circle-outline" value={unknownCount} label="Sans prix" sansPrix />
+              <Compteur icon="alert-circle-outline" value={unknownCount} label="Sans prix" sansPrix />
             </View>
           </View>
 
@@ -280,7 +279,7 @@ export default function EpicerieSemaine({ period, onOpen, header }: {
 }
 
 function Compteur({ icon, value, label, sansPrix = false }: {
-  icon: 'store-outline' | 'help-circle-outline'; value: number; label: string; sansPrix?: boolean;
+  icon: 'store-outline' | 'alert-circle-outline'; value: number; label: string; sansPrix?: boolean;
 }) {
   const couleur = sansPrix ? shoppingColors.incomplete : VERT_PALE;
   return <View accessible accessibilityLabel={sansPrix

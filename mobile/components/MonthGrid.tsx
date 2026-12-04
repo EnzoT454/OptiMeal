@@ -39,10 +39,11 @@ type Props = {
   sousTitre: string;                       // « Cette semaine · 6 repas » (vue fermée)
   estAujourdhui: boolean;                  // la semaine affichée est celle d'aujourd'hui ?
   onAujourdhui: () => void;
+  selection?: { start_date: string; end_date: string | null };
 };
 
 export default function MonthGrid({ mois, choisi, points, ouvert, onBasculer, onMois, onSemaine, onJour,
-  titreSemaine, sousTitre, estAujourdhui: surAujourdhui, onAujourdhui }: Props) {
+  titreSemaine, sousTitre, estAujourdhui: surAujourdhui, onAujourdhui, selection }: Props) {
   const aujourdhui = toISODate(new Date());
   const lundiChoisi = fromISODate(choisi);
   const semaineChoisie = Array.from({ length: 7 }, (_, i) => addDays(lundiChoisi, i));
@@ -51,11 +52,13 @@ export default function MonthGrid({ mois, choisi, points, ouvert, onBasculer, on
   function caseJour(jour: Date, grise: boolean) {
     const iso = toISODate(jour);
     const estAujourdhui = iso === aujourdhui;
+    const endpoint = !!selection && (iso === selection.start_date || iso === selection.end_date);
+    const inRange = !!selection && iso >= selection.start_date && iso <= (selection.end_date ?? selection.start_date);
     const repas = MEALS.filter((m) => points[iso]?.includes(m));
     return (
-      <Pressable key={iso} onPress={() => onJour(jour)} style={styles.case} accessibilityLabel={`Aller au ${jour.getDate()}`}>
-        <View style={[styles.rond, estAujourdhui && styles.rondAujourdhui]}>
-          <Text style={[styles.chiffre, grise && styles.horsMois, estAujourdhui && { color: "white" }]} maxFontSizeMultiplier={1.2}>
+      <Pressable key={iso} onPress={() => onJour(jour)} style={[styles.case, inRange && { backgroundColor: recipeColors.light }]} accessibilityRole="button" accessibilityState={{ selected: inRange }} accessibilityLabel={`${selection ? "Choisir le" : "Aller au"} ${jour.toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" })}${repas.length ? `, ${repas.map(m => MEAL_LABELS[m]).join(", ")}` : ""}`}>
+        <View style={[styles.rond, (endpoint || (!selection && estAujourdhui)) && styles.rondAujourdhui]}>
+          <Text style={[styles.chiffre, grise && styles.horsMois, (endpoint || (!selection && estAujourdhui)) && { color: "white" }]} maxFontSizeMultiplier={1.2}>
             {jour.getDate()}
           </Text>
         </View>
@@ -76,13 +79,13 @@ export default function MonthGrid({ mois, choisi, points, ouvert, onBasculer, on
         <Pressable onPress={precedent} hitSlop={12} style={styles.fleche} accessibilityLabel={ouvert ? "Mois précédent" : "Semaine précédente"}>
           <Ionicons name="chevron-back" size={18} color={recipeColors.green} />
         </Pressable>
-        <Pressable onPress={onBasculer} style={styles.titreZone} accessibilityLabel={ouvert ? "Replier le mois" : "Afficher tout le mois"}>
+        <Pressable disabled={!!selection} onPress={onBasculer} style={styles.titreZone} accessibilityLabel={ouvert ? "Replier le mois" : "Afficher tout le mois"}>
           <View style={{ alignItems: "center" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               <Text style={[styles.titre, ouvert && { textTransform: "capitalize" }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                 {ouvert ? `${MOIS[mois.getMonth()]} ${mois.getFullYear()}` : titreSemaine}
               </Text>
-              <Ionicons name={ouvert ? "chevron-up" : "chevron-down"} size={16} color={recipeColors.ink} />
+              {!selection && <Ionicons name={ouvert ? "chevron-up" : "chevron-down"} size={16} color={recipeColors.ink} />}
             </View>
             {!ouvert && <Text style={styles.sousTitre} numberOfLines={1} maxFontSizeMultiplier={1.2}>{sousTitre}</Text>}
           </View>
@@ -105,7 +108,7 @@ export default function MonthGrid({ mois, choisi, points, ouvert, onBasculer, on
         <>
           {semainesDuMois(mois).map((semaine) => (
             // La semaine affichée en dessous est surlignée
-            <View key={toISODate(semaine[0])} style={[styles.ligne, toISODate(semaine[0]) === choisi && styles.ligneChoisie]}>
+            <View key={toISODate(semaine[0])} style={[styles.ligne, !selection && toISODate(semaine[0]) === choisi && styles.ligneChoisie]}>
               {semaine.map((jour) => caseJour(jour, jour.getMonth() !== mois.getMonth()))}
             </View>
           ))}

@@ -1,3 +1,7 @@
+import { useAuth } from '../context/AuthContext';
+import ShoppingPeriodSheet from '../components/ShoppingPeriodSheet';
+import { useShoppingPeriod } from '../components/lists/useShoppingPeriod';
+import { shoppingPeriodLabel } from '../services/shoppingPeriod';
 import { shoppingListDestination } from '../services/shoppingNavigation';
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
@@ -7,7 +11,7 @@ import type { MealPlanEntry, MealType, RecipeSummary } from "../types/api";
 import AddMealSheet from "../components/AddMealSheet";
 import MealActionsSheet, { type Placement } from "../components/MealActionsSheet";
 import MonthGrid, { semainesDuMois } from "../components/MonthGrid";
-import { RecipeScreen, RecipeTitle, recipeColors, recipeStyles } from "../components/recipes";
+import { RecipeButton, RecipeScreen, RecipeTitle, recipeColors, recipeStyles } from "../components/recipes";
 import EpicerieSemaine from "../components/EpicerieSemaine";
 import type { MainTabParams } from "../types/navigation";
 
@@ -49,9 +53,12 @@ function semaineRelative(lundi: Date): string {
   return ecart > 0 ? `Dans ${ecart} semaines` : `Il y a ${-ecart} semaines`;
 }
 
-// La vue demandée conserve la semaine sélectionnée ; Épicerie montre l'épicerie de la semaine.
+// La semaine des repas et la période d’épicerie sont indépendantes.
 export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "epicerie" } = {}) {
   const navigation = useNavigation<NavigationProp<MainTabParams>>();
+  const { session } = useAuth();
+  const user = session?.user.id ?? null;
+
 
   // ---- L'état de l'écran ----
   const [lundi, setLundi] = useState(() => mondayOf(new Date()));    // la semaine affichée
@@ -77,10 +84,14 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
       .catch(() => { if (!annule) setErreur("Impossible de charger le calendrier."); })
       .finally(() => { if (!annule) setChargement(false); });
     return () => { annule = true; };
-  }, [mois.getFullYear(), mois.getMonth()]));
+  }, [mois.getFullYear(), mois.getMonth(), user]));
 
   // ---- Repas | Épicerie ----
   const [vue, setVue] = useState<"repas" | "epicerie">("repas");
+  const shoppingPeriod = useShoppingPeriod(user);
+  const [periodPicker, setPeriodPicker] = useState<string | null>(null);
+  const openPeriodPicker = () => setPeriodPicker(user);
+
 
   // L'Accueil peut ouvrir directement l'épicerie : navigate("Calendrier", { vue: "epicerie" })
   useEffect(() => {
@@ -220,7 +231,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   const entete = <>
       <RecipeTitle>Calendrier</RecipeTitle>
 
-      {/* ---- Repas | Épicerie de la semaine sélectionnée ---- */}
+      {/* ---- Repas | Épicerie de la période choisie ---- */}
       <View style={styles.selecteur} accessibilityRole="tablist">
         {(["repas", "epicerie"] as const).map((v) => {
           const choisi = vue === v;
@@ -252,9 +263,8 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
         />
       )}
 
-      {/* ---- « Semaine du 2 au 8 nov. » : dans Épicerie, ou sous le mois ouvert
-            (quand le mois est fermé, la semaine est déjà dans l'en-tête de MonthGrid) ---- */}
-      {(vue === "epicerie" || moisOuvert) && <View style={styles.semaine}>
+      {/* Le titre hebdomadaire reste sous le mois ouvert dans Repas. */}
+      {(vue === "repas" && moisOuvert) && <View style={styles.semaine}>
         <Pressable onPress={() => allerSemaine(addDays(lundi, -7))} hitSlop={12} style={styles.fleche} accessibilityLabel="Semaine précédente">
           <Ionicons name="chevron-back" size={18} color={recipeColors.green} />
         </Pressable>
@@ -271,15 +281,46 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
 
     </>;
 
-  if (vue === "epicerie") return <EpicerieSemaine
-    header={entete}
-    period={{ start_date: debut, end_date: fin }}
-    onOpen={(id) => navigation.navigate("Liste", shoppingListDestination(id))}
-  />;
+  const picker = periodPicker !== null && periodPicker === user && <ShoppingPeriodSheet key={user}
+    initial={shoppingPeriod.period ?? { start_date: debut, end_date: fin }} error={shoppingPeriod.error}
+    onClose={() => setPeriodPicker(null)} onConfirm={async period => {
+      const saved = await shoppingPeriod.select(period);
+      if (saved) { setPeriodPicker(null); setVue('epicerie'); }
+      return saved;
+    }} />;
+  const previewButton = <View style={{ padding: 12, backgroundColor: recipeColors.background }}>
+    <RecipeButton title="Aperçu liste d’épicerie" style={{ borderRadius: 16, minHeight: 52 }} disabled={!shoppingPeriod.ready} onPress={openPeriodPicker}
+      leadingIcon={<Ionicons name="basket-outline" size={22} color="white" />} />
+  </View>;
+  if (vue === 'epicerie') {
+    const periodHeader = <>{entete}
+      {shoppingPeriod.period ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text style={[recipeStyles.sectionTitle, { flex: 1, textAlign: 'center' }]}>{shoppingPeriodLabel(shoppingPeriod.period)}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Modifier la période" accessibilityHint="Ouvre le calendrier pour choisir les dates de début et de fin."
+          accessibilityState={{ disabled: !shoppingPeriod.ready }} disabled={!shoppingPeriod.ready} onPress={openPeriodPicker}
+          style={({ pressed }) => ({ minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: recipeColors.light, opacity: pressed ? 0.65 : 1 })}>
+          <Ionicons name="pencil-outline" size={20} color={recipeColors.green} accessible={false} />
+        </Pressable>
+      </View> : <RecipeButton title="Choisir une période" variant="neutral" disabled={!shoppingPeriod.ready} onPress={openPeriodPicker} />}
+      {!!shoppingPeriod.error && !periodPicker && <Text style={styles.erreur}>{shoppingPeriod.error}</Text>}
+      {picker}
+    </>;
+    if (!shoppingPeriod.ready) return <RecipeScreen compact>{entete}<ActivityIndicator accessibilityLabel="Chargement de la période" color={recipeColors.green} /></RecipeScreen>;
+    if (shoppingPeriod.period) return <EpicerieSemaine key={user} header={periodHeader} period={shoppingPeriod.period}
+      onOpen={id => navigation.navigate('Liste', shoppingListDestination(id))} />;
+    return <RecipeScreen compact footer={previewButton}>{periodHeader}
+      <View style={[recipeStyles.notice, { gap: 12 }]}>
+        <Ionicons name="basket-outline" size={32} color={recipeColors.green} />
+        <Text style={recipeStyles.sectionTitle}>Prépare ton épicerie</Text>
+        <Text style={recipeStyles.body}>Ajoute des plats dans le calendrier, puis choisis une période pour voir un aperçu de ta liste d’épicerie.</Text>
+      </View>
+    </RecipeScreen>;
+  }
 
   return (
-    <RecipeScreen compact>
+    <RecipeScreen compact footer={previewButton}>
       {entete}
+      {picker}
 
       {vue === "repas" && (<>
         {chargement && <ActivityIndicator color={recipeColors.green} style={{ marginTop: 12 }} />}

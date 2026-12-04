@@ -39,13 +39,12 @@ Les principaux objectifs sont les suivants :
 
 - **Gérer et découvrir des recettes** : créer ses recettes manuellement, les rechercher, les publier, les ajouter aux favoris et évaluer les recettes publiques d’autres utilisateurs.
 - **Planifier les repas** : organiser une semaine et ajuster les portions dans son calendrier.
-- **Préparer les achats** : regrouper les ingrédients nécessaires, comparer les prix par magasin et suivre les achats dans une liste modifiable.
+- **Préparer les achats** : choisir une période dans le calendrier, regrouper les ingrédients nécessaires, comparer les prix par magasin et suivre les achats dans une liste modifiable.
 - **Aider aux choix économiques** : consulter les promotions et les circulaires, retrouver les recettes associées aux promotions et signaler les besoins sans prix connu.
 
 Le 17 novembre 2026, nous avons décidé de concentrer le projet sur la stabilisation du socle actuel et les tests utilisateurs. Les modes IA, la gestion avancée du budget, l’historique stable des plans et des prix, les estimations statistiques et la contribution par reçu sont retirés du périmètre.
 
-Les principales fonctionnalités sont intégrées : recettes, calendrier, promotions, circulaires et listes d’épicerie. Nous poursuivons la stabilisation de l’application, les vérifications sur iOS et Android et la préparation des tests utilisateurs.
-
+Les principales fonctionnalités sont intégrées : recettes, calendrier, promotions, circulaires et listes d’épicerie. Nous poursuivons la stabilisation de l’application, les vérifications sur iOS et Android et les tests utilisateurs en cours.
 
 ## Méthodologie
 
@@ -82,7 +81,7 @@ Les résultats, les limites observées et les fonctionnalités effectivement ré
 
 ## Échéancier
 
-Les périodes ci-dessous reprennent le travail présenté dans le [suivi de projet](suivi.md). Les statuts correspondent à l’état documenté au 1er décembre 2026. Pour les fonctionnalités, « Terminé » indique que le développement est intégré ; les essais récents sur appareils restent à compléter. La priorité est de poursuivre la stabilisation de l’application et de préparer les tests utilisateurs.
+Les périodes ci-dessous reprennent le travail présenté dans le [suivi de projet](suivi.md). Les statuts correspondent à l’état documenté au 4 décembre 2026. Pour les fonctionnalités, « Terminé » indique que le développement est intégré. Les nouveaux ajouts ont été confirmés fonctionnels après essais ; les résultats détaillés par plateforme restent à consigner. Les tests utilisateurs et la stabilisation se poursuivent.
 
 | Activités | Début | Fin | Livrable | Statut |
 | --- | --- | --- | --- | --- |
@@ -109,7 +108,8 @@ Les périodes ci-dessous reprennent le travail présenté dans le [suivi de proj
 | Ajustements des listes | 28 nov. | 28 nov. | Libellés Items et Listes favorites, suppression confirmée, ajouts asynchrones, actions par glissement et carrousel des listes épinglées sur l’Accueil ; fonctionnement global des listes confirmé le 28 novembre | ✅ Terminé |
 | Calendrier et montants des listes | 29 nov. | 29 nov. | Quatre prix visibles, création fixe et copies indépendantes selon le scénario ; montants incomplets différenciés et résumé du calendrier regroupé, génération et dernier affichage confirmés après essais | ✅ Terminé |
 | Fiabilité des listes et favoris | 1er déc. | 1er déc. | Confirmation de suppression corrigée et sauvegardes en favoris sans doublon pour des besoins inchangés ; état du cœur conservé | ✅ Terminé |
-| Version stable et tests utilisateurs | À planifier | À planifier | Validation sur iOS et Android, stabilisation et essais avec des utilisateurs | ⏳ À préparer |
+| Aperçu d’épicerie et périodes flexibles | 4 déc. | 4 déc. | Accès fixe, choix de dates avec points des repas, dernière période conservée par compte et modification au crayon ; fonctionnement confirmé après essais | ✅ Terminé |
+| Stabilisation et tests utilisateurs | Début décembre | En cours | Poursuite des essais, relevé par plateforme et correction des retours | ⏳ En cours |
 | Collecte Metro et Super C, préférences et recommandations | À planifier | À planifier | Collecte automatisée des prix, préférences détaillées et recommandations économiques | En attente ; priorité à la stabilisation |
 
-*Dernière mise à jour : 1er décembre 2026*
+*Dernière mise à jour : 4 décembre 2026*

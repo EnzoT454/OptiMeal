@@ -488,7 +488,7 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 
 ### Travail réalisé
 
-- **Vue Épicerie** : résumé limité aux magasins et articles sans prix, avertissement plus lisible, photos des produits et consultation des plats concernés au toucher.
+- **Vue Épicerie** : accès fixe depuis le calendrier, sélection de dates avec les points des repas et conservation de la dernière période par compte. Résumé limité aux magasins et articles sans prix, marqueur d’avertissement brun sur fond blanc, photos des produits et consultation des plats concernés au toucher. La période se modifie au crayon ; le fonctionnement des nouveaux ajouts est confirmé après essais.
 
 - **Tests utilisateurs** : début des essais et premiers ajustements des listes : produits en vert et items en bleu, signe ≈ devant les montants incomplets sans italique, message Liste complète pendant deux secondes après la dernière coche, options écrites par appui long et confirmation de l’épinglage avec possibilité d’annulation. Regroupement des œufs et produits laitiers dans une catégorie commune.
 
@@ -505,7 +505,7 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 ### Prochaines étapes
 
 - Vérifier les favoris, leur retrait et les erreurs réseau sur iOS et Android.
-- Poursuivre les tests utilisateurs et vérifier les derniers ajustements sur iOS et Android.
+- Poursuivre les tests utilisateurs et consigner les résultats détaillés sur iOS et Android.
 - Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
 
 *Dernière mise à jour : 4 décembre 2026*
