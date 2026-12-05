@@ -30,10 +30,13 @@ function screen({ detailFailure, listPages, detail = id => recipes.find(recipe =
       if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (name === 'react') return { useCallback: fn => fn, useState(initial) {
         const index = cursor++;
-        if (!Object.hasOwn(states, index)) states[index] = initial;
+        // L'écran donne parfois une fonction (valeur calculée au premier affichage) : on l'appelle, comme React
+        if (!Object.hasOwn(states, index)) states[index] = typeof initial === 'function' ? initial() : initial;
         return [states[index], value => { states[index] = typeof value === 'function' ? value(states[index]) : value; }];
       } };
       if (name === '@react-navigation/native') return { useFocusEffect: fn => { effect = fn; } };
+      // Les résultats d'Idées repas sont gardés en mémoire par compte
+      if (name.endsWith('AuthContext')) return { useAuth: () => ({ session: { user: { id: 'alice' } } }) };
       if (name === 'react-native') return { Text: 'Text', View: 'View', Pressable: 'Pressable', ActivityIndicator: 'ActivityIndicator', StyleSheet: { create: value => value } };
       if (name.endsWith('components/recipes')) return { ...ui, RecipeScreen: 'RecipeScreen', RecipeTitle: 'RecipeTitle', RecipeButton: 'RecipeButton', recipeColors: {}, recipeStyles: {} };
       if (name.endsWith('components/promos')) return {
@@ -127,4 +130,15 @@ test('promos : les notes restent disponibles après lecture de plusieurs pages d
   const tree = await s.load();
   assert.match(content(tree), /Soupe/); assert.match(content(tree), /Salade/);
   assert.equal(s.calls.filter(call => call.url.includes('?')).length, 2);
+});
+
+test('promos : au retour sur Idées repas, les recettes déjà trouvées s’affichent tout de suite puis se mettent à jour', async () => {
+  const s = screen();
+  await s.load();
+  s.render(); s.focus();                                  // on revient sur l’écran : la mise à jour démarre
+  const pendant = s.render();                             // avant la fin de la mise à jour
+  assert.equal(nodes(pendant).some(node => node.type === 'ActivityIndicator'), false);
+  assert.match(content(pendant), /Soupe/); assert.match(content(pendant), /Salade/);
+  await new Promise(setImmediate);
+  assert.equal(s.promoCalls, 2);                          // les promos ont quand même été relues
 });

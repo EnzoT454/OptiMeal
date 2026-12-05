@@ -101,8 +101,10 @@ function PromoNavigator() {
     <Promos.Screen name="Detail" component={PromoDetailScreen} />
     <Promos.Screen name="Circulars" component={CircularsScreen} />
     <Promos.Screen name="Circular" component={CircularScreen} />
-    <Promos.Screen name="Cook" component={CookWithPromosScreen} />
-    <Promos.Screen name="Follows" component={FollowsScreen} />
+    {/* Idées repas et Suivis sont des « onglets » de la page Promos (OngletsPromos) :
+        pas d'animation de page, le changement est instantané comme dans Recettes */}
+    <Promos.Screen name="Cook" component={CookWithPromosScreen} options={{ animation: 'none' }} />
+    <Promos.Screen name="Follows" component={FollowsScreen} options={{ animation: 'none' }} />
     {/* La recette ouverte depuis « Cuisiner avec les promos » : la flèche retour revient aux promos */}
     <Promos.Screen name="Recette" component={RecipeDetailScreen as any} options={{ headerShown: true, title: 'La recette', headerBackTitle: 'Promos' }} />
     <Promos.Screen name="Editor" component={ProtectedEditor as any} />
