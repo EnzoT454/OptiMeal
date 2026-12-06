@@ -5,7 +5,10 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Field, Screen } from './ui';
 
-export const recipeColors = { background: '#fafbf8', ink: '#192d23', muted: '#617068', green: '#216b48', light: '#edf5ec', border: '#e1e8df', warning: '#9f2d20', warningBackground: '#fff4f1', warningBorder: '#e8b4aa' };
+// background : le fond de TOUS les écrans (menthe pâle ; avant : '#fafbf8').
+// light : le vert pâle des puces, cercles et onglets, un peu plus foncé qu'avant ('#edf5ec')
+//         pour bien se voir sur le fond menthe.
+export const recipeColors = { background: '#eef6f1', ink: '#192d23', muted: '#617068', green: '#216b48', light: '#ddeee3', border: '#e1e8df', warning: '#9f2d20', warningBackground: '#fff4f1', warningBorder: '#e8b4aa' };
 const icons = {
   book: require('../assets/figma/book.svg'), search: require('../assets/figma/search.svg'),
   leaf: require('../assets/figma/leaf.svg'), back: require('../assets/figma/back.svg'),
@@ -103,7 +106,8 @@ export const recipeStyles = StyleSheet.create({
   buttonText: { fontFamily: 'DMSans_700Bold', fontWeight: 'normal', fontSize: 15, lineHeight: 22 },
   neutralButton: { backgroundColor: 'white', borderWidth: 1, borderColor: recipeColors.border },
   choice: { borderRadius: 16, backgroundColor: 'white', paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
-  notice: { backgroundColor: recipeColors.light, padding: 16, borderRadius: 14, gap: 5 },
+  // Carte blanche : ressort sur le fond menthe (avant : fond vert pâle)
+  notice: { backgroundColor: 'white', padding: 16, borderRadius: 14, gap: 5 },
   requiredNotice: { backgroundColor: recipeColors.warningBackground, borderWidth: 1,
     borderColor: recipeColors.warningBorder, borderRadius: 12, padding: 14, gap: 8 },
   requiredTitle: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: recipeColors.warning },

@@ -45,6 +45,8 @@ const VERT = '#25603c';
 // Barre du haut : la police de l'app (DM Sans), pas celle du téléphone
 const ENTETE = {
   headerTintColor: VERT,
+  // Fond menthe derrière chaque écran (évite un éclair blanc pendant l'animation d'ouverture)
+  contentStyle: { backgroundColor: '#eef6f1' },
   headerTitleStyle: { fontFamily: 'DMSans_700Bold', fontSize: 18 },
   headerBackTitleStyle: { fontFamily: 'DMSans_500Medium' },
 };

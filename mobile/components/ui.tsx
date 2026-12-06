@@ -26,7 +26,8 @@ export function Button({ title, onPress, disabled = false, style, textStyle, acc
   </Pressable>;
 }
 export const styles = StyleSheet.create({
-  screen: { padding: 22, paddingBottom: 48, gap: 14, backgroundColor: '#f5f8f4', flexGrow: 1 },
+  // Même fond menthe que recipeColors.background (écrans qui n'utilisent pas RecipeScreen : connexion, paramètres…)
+  screen: { padding: 22, paddingBottom: 48, gap: 14, backgroundColor: '#eef6f1', flexGrow: 1 },
   heading: { fontSize: 27, fontWeight: '700', color: '#173d29', marginVertical: 8 },
   label: { fontSize: 15, marginBottom: 6, color: '#263a2d' },
   input: { padding: 13, borderWidth: 1, borderColor: '#b7c9bb', borderRadius: 10, backgroundColor: 'white', fontSize: 16 },
