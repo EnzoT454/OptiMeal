@@ -168,16 +168,19 @@ function Photo({ uri, style, fill }: { uri?: string | null; style?: object; fill
 export const sectionStyle = { fontFamily: 'DMSans_700Bold', fontSize: 13, lineHeight: 18, letterSpacing: 0.8,
   color: recipeColors.muted, marginTop: 8 } as const;
 
+// Ombre douce des cartes : elles se détachent du fond vert-gris de Promos (même ombre que l'Accueil)
+const OMBRE = { shadowColor: '#1a2e22', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 };
+
 const styles = StyleSheet.create({
   // Version 1
   // La photo occupe tout le côté gauche, du haut en bas de la carte, collée aux bords (coins arrondis par la carte).
-  card: { flexDirection: 'row', backgroundColor: 'white', borderRadius: 16, overflow: 'hidden' },
+  card: { flexDirection: 'row', backgroundColor: 'white', borderRadius: 16, overflow: 'hidden', ...OMBRE },
   cardPhoto: { width: '38%' },
   cardInfo: { flex: 1, gap: 4, padding: 14 },
   endDate: { fontFamily: 'DMSans_400Regular', fontSize: 13, lineHeight: 18, color: recipeColors.muted },
   // Version 2
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  tile: { width: '48.5%', backgroundColor: 'white', borderRadius: 16, padding: 10, gap: 4 },
+  tile: { width: '48.5%', backgroundColor: 'white', borderRadius: 16, padding: 10, gap: 4, ...OMBRE },
   tilePhoto: { width: '100%', marginBottom: 4 },
   photoBadge: { position: 'absolute', top: 6, left: 6 },
   tileBell: { position: 'absolute', top: 2, right: 2 },
@@ -209,7 +212,7 @@ const styles = StyleSheet.create({
   regularPrice: { color: recipeColors.ink },
   regularTag: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#eceeed' },
   regularTagText: { fontFamily: 'DMSans_500Medium', fontSize: 13, lineHeight: 18, color: '#4a524e' },
-  toggle: { flexDirection: 'row', backgroundColor: recipeColors.light, borderRadius: 12, padding: 3 },
+  toggle: { flexDirection: 'row', backgroundColor: 'white', borderRadius: 12, padding: 3, borderWidth: 1, borderColor: recipeColors.border },
   toggleItem: { width: 40, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   toggleOn: { backgroundColor: recipeColors.green },
 });

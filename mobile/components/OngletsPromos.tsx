@@ -7,6 +7,9 @@ import { usePointPromos } from './promosNonVues';
 
 export type OngletPromo = 'promos' | 'idees' | 'suivis';
 
+// Fond des 3 vues de Promos : le même menthe pâle que l'Accueil (les éléments blancs ressortent dessus)
+export const FOND_PROMOS = '#eef6f1';
+
 // largeur : « Idées repas » a besoin de plus de place que « Promos » et « Suivis »
 const ONGLETS: { id: OngletPromo; label: string; ecran: string; largeur: number }[] = [
   { id: 'promos', label: 'Promos', ecran: 'List', largeur: 1 },
@@ -82,15 +85,14 @@ export function OngletsPromos({ actif }: { actif: OngletPromo }) {
   );
 }
 
+// Onglet choisi en vert plein, comme dans Recettes et Listes. Barre blanche avec un contour :
+// elle se voit sur le fond vert-gris de Promos.
 const styles = StyleSheet.create({
-  barre: { flexDirection: 'row', backgroundColor: '#ECEAE4', borderRadius: 14, padding: 4, gap: 4 },
+  barre: { flexDirection: 'row', backgroundColor: 'white', borderRadius: 14, padding: 4, gap: 4, borderWidth: 1, borderColor: c.border },
   onglet: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 11, paddingHorizontal: 6 },
-  ongletActif: {
-    backgroundColor: 'white',
-    shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1,
-  },
-  texte: { fontFamily: 'DMSans_500Medium', fontSize: 14, lineHeight: 19, color: c.muted, flexShrink: 1 },
-  texteActif: { fontFamily: 'DMSans_700Bold', color: c.ink },
+  ongletActif: { backgroundColor: c.green },
+  texte: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 19, color: c.green, flexShrink: 1 },
+  texteActif: { color: 'white' },
   // Point rouge : nouvelle promo sur un produit suivi
   point: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#d1361b' },
   // « +1 » vert, posé à droite du mot « Suivis » sans pousser le texte

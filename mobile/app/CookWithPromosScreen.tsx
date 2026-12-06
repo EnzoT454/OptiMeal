@@ -6,7 +6,8 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Message } from '../components/ui';
 import { RecipeButton, RecipeScreen, RecipeTitle, recipeColors as c, recipeStyles } from '../components/recipes';
 import { currentPrice, discount, fetchPromos, storeName } from '../components/promos';
-import { OngletsPromos } from '../components/OngletsPromos';
+import { FOND_PROMOS, OngletsPromos } from '../components/OngletsPromos';
+import { useAuth } from '../context/AuthContext';
 import { api, ApiError } from '../services/api';
 import type { Detail, Offer, Page, Recipe, RecipeSummary } from '../types/api';
 import { PromoStackParams } from '../types/navigation';
@@ -26,6 +27,12 @@ const TRIS: { id: Tri; label: string }[] = [
 ];
 
 const enDollars = (n: number) => `${n.toFixed(2).replace('.', ',')} $`;
+
+// Les derniers résultats, gardés en mémoire pendant que l'app est ouverte : en revenant sur Idées repas,
+// ils s'affichent tout de suite (sans roue), puis sont mis à jour en arrière-plan.
+// Gardés PAR COMPTE : les recettes privées d'un compte ne doivent jamais s'afficher dans un autre.
+let enMemoire: { compte: string | null; matches: Match[] } | null = null;
+const resultatsEnMemoire = (compte: string | null) => (enMemoire && enMemoire.compte === compte ? enMemoire.matches : null);
 
 // Toutes les recettes visibles par l'utilisateur, page par page (20 à la fois, comme l'écran Recettes).
 async function fetchAllRecipes() {
@@ -100,8 +107,10 @@ function trier(matches: Match[], tri: Tri): Match[] {
 }
 
 export default function CookWithPromosScreen({ navigation }: NativeStackScreenProps<PromoStackParams, 'Cook'>) {
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { session } = useAuth();
+  const compte = session?.user.id ?? null;
+  const [matches, setMatches] = useState<Match[]>(() => resultatsEnMemoire(compte) ?? []);
+  const [loading, setLoading] = useState(() => resultatsEnMemoire(compte) === null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [tri, setTri] = useState<Tri>('economie');
@@ -109,7 +118,10 @@ export default function CookWithPromosScreen({ navigation }: NativeStackScreenPr
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    setLoading(true); setError('');
+    // Roue seulement si rien n'est en mémoire pour ce compte ; sinon la mise à jour se fait en arrière-plan
+    const deja = resultatsEnMemoire(compte);
+    if (deja) setMatches(deja);
+    setLoading(deja === null); setError('');
     Promise.all([fetchPromos(), fetchAllRecipes()]).then(([offers, recipes]) => {
       if (!active) return;
       const best = bestOfferByIngredient(offers);
@@ -122,12 +134,13 @@ export default function CookWithPromosScreen({ navigation }: NativeStackScreenPr
           return { recipe, offers: recipeOffers, economie };
         })
         .filter(m => m.offers.length > 0);
+      enMemoire = { compte, matches: found };
       setMatches(found);
     }).catch(e => {
       if (active) setError(e instanceof Error ? e.message : 'Impossible de charger les recettes.');
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [retry]));
+  }, [retry, compte]));
 
   // La recette s'ouvre dans l'onglet Promos : la flèche retour revient ici
   const openRecipe = (id: string) => navigation.navigate('Recette', { id });
@@ -135,17 +148,18 @@ export default function CookWithPromosScreen({ navigation }: NativeStackScreenPr
   const affichees = trier(matches, tri);
   const meilleure = matches.reduce((max, m) => Math.max(max, m.economie), 0);
 
-  return <RecipeScreen>
+  // Même fond que Promos, Suivis et l'Accueil
+  return <RecipeScreen fond={FOND_PROMOS}>
     {/* Même en-tête que Promos et Suivis : c'est une vue de la page Promos */}
     <RecipeTitle>Promos</RecipeTitle>
     <OngletsPromos actif="idees" />
 
     {loading ? <ActivityIndicator color={c.green} style={{ marginTop: 24 }} />
-      : error ? <View style={recipeStyles.notice}>
+      : error ? <View style={[recipeStyles.notice, { backgroundColor: 'white' }]}>
         <Message text={error} />
         <RecipeButton title="Réessayer" onPress={() => setRetry(retry + 1)} />
       </View>
-      : matches.length === 0 ? <View style={recipeStyles.notice}>
+      : matches.length === 0 ? <View style={[recipeStyles.notice, { backgroundColor: 'white' }]}>
         <Text style={recipeStyles.sectionTitle}>Aucune recette pour l’instant</Text>
         <Text style={recipeStyles.body}>Aucun ingrédient de tes recettes n’est en promo cette semaine.</Text>
       </View>
@@ -269,7 +283,8 @@ const OMBRE = {
 };
 
 const styles = StyleSheet.create({
-  resume: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: c.light, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
+  // Blanc avec un contour : se voit sur le fond vert-gris
+  resume: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'white', borderWidth: 1, borderColor: c.border, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   resumeTexte: { flex: 1, fontFamily: 'DMSans_700Bold', fontSize: 15, lineHeight: 20, color: c.green },
 
   puces: { flexDirection: 'row', gap: 8 },

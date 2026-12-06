@@ -31,8 +31,8 @@ import type { ShoppingListRead } from "../types/shoppingLists";
 const HEURE_BASCULE = 24;       // 24 = on garde les repas d'aujourd'hui jusqu'à minuit
 const NB_PROMOS_MAX = 8;
 
-// Fond de l'Accueil (option 1) : à mettre aussi dans recipeColors.background si on l'adopte partout
-const FOND_ACCUEIL = "#eef2ea";
+// Fond de l'Accueil : menthe pâle (avant : vert-gris "#eef2ea")
+const FOND_ACCUEIL = "#eef6f1";
 
 const ORANGE_FONCE = "#7a4106";
 const ORANGE_PALE = "#fff1d6";
@@ -293,7 +293,7 @@ function TableauDeBord() {
 
       {/* ================= 2. Mes listes ================= */}
       <View style={styles.section}>
-        <TitreSection titre="Mes listes" lien="Voir toutes" onLien={ouvrirListes} />
+        <TitreSection titre="Mes listes" lien="Tout voir" onLien={ouvrirListes} />
 
         {chargement && <View style={styles.carte}><ActivityIndicator color={c.green} /></View>}
 
@@ -360,13 +360,18 @@ function TableauDeBord() {
         )}
 
         {!chargementPromos && !erreurPromos && follows.length > 0 && suivisEnPromo.length === 0 && (
-          <View style={styles.carteLigne}>
-            <View style={styles.tuileIcone}>
-              <MaterialCommunityIcons name="bell-sleep-outline" size={20} color={c.green} accessible={false} />
+          // Version courte : une ligne en gras + une petite ligne (laisse la place aux repas et aux listes)
+          <View style={[styles.carteLigne, styles.carteCourte]}
+            accessible accessibilityLabel={`Aucune promo cette semaine sur tes ${follows.length} produits suivis`}>
+            <View style={[styles.tuileIcone, styles.tuileCourte]}>
+              <MaterialCommunityIcons name="bell-sleep-outline" size={18} color={c.green} accessible={false} />
             </View>
-            <Text style={[styles.texteDoux, { flex: 1 }]}>
-              Aucun de tes {follows.length} produits suivis n’est en promo cette semaine.
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.nomCourt} numberOfLines={1} maxFontSizeMultiplier={1.2}>Aucune promo cette semaine</Text>
+              <Text style={styles.detail} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                sur tes {follows.length} produit{follows.length > 1 ? "s" : ""} suivi{follows.length > 1 ? "s" : ""}
+              </Text>
+            </View>
           </View>
         )}
 
@@ -522,13 +527,17 @@ function PastilleRabais({ pct, style }: { pct: number; style: object }) {
   );
 }
 
+// Titre d'une section + son lien en haut à droite (« Ma semaine › », « Tout voir › »)
+// La flèche › dit tout de suite que c'est un lien ; même style dans toutes les sections.
 function TitreSection({ titre, lien, onLien }: { titre: string; lien?: string; onLien?: () => void }) {
   return (
     <View style={styles.titreSectionLigne}>
       <Text accessibilityRole="header" style={styles.titreSection}>{titre}</Text>
       {lien && onLien && (
-        <Pressable accessibilityRole="button" onPress={onLien} hitSlop={10}>
-          <Text style={styles.lien}>{lien}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={lien} onPress={onLien} hitSlop={10}
+          style={({ pressed }) => [styles.lienLigne, pressed && styles.appuye]}>
+          <Text style={styles.lien} maxFontSizeMultiplier={1.2}>{lien}</Text>
+          <MaterialCommunityIcons name="chevron-right" size={18} color={c.green} accessible={false} />
         </Pressable>
       )}
     </View>
@@ -558,11 +567,16 @@ const styles = StyleSheet.create({
   titreSectionLigne: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   titreSection: { fontFamily: "DMSans_700Bold", fontSize: 19, lineHeight: 25, color: c.ink },
   lien: { fontFamily: "DMSans_700Bold", fontSize: 14, lineHeight: 19, color: c.green },
+  lienLigne: { flexDirection: "row", alignItems: "center", marginRight: -4 },  // -4 : la flèche s'aligne sur le bord des cartes
 
   carte: { backgroundColor: "white", borderRadius: 16, padding: 16, gap: 12, ...OMBRE },
   carteLigne: { backgroundColor: "white", borderRadius: 16, padding: 12, flexDirection: "row", alignItems: "center", gap: 14, ...OMBRE },
   appuye: { opacity: 0.75 },
   titreCarte: { fontFamily: "DMSans_700Bold", fontSize: 16, lineHeight: 22, color: c.ink },
+  // « Aucune promo cette semaine » : carte plus basse
+  carteCourte: { paddingVertical: 10, gap: 12 },
+  tuileCourte: { width: 36, height: 36, borderRadius: 10 },
+  nomCourt: { fontFamily: "DMSans_700Bold", fontSize: 14.5, lineHeight: 19, color: c.ink },
   texteDoux: { fontFamily: "DMSans_500Medium", fontSize: 14, lineHeight: 19, color: c.muted },
 
   vignette: { width: 72, height: 72, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: c.light },

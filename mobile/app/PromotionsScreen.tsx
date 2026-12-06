@@ -6,30 +6,31 @@ import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Message } from '../components/ui';
-import { RecipeButton, RecipeChip, RecipeScreen, RecipeTitle, recipeColors, recipeStyles } from '../components/recipes';
+import { RecipeButton, RecipeScreen, RecipeTitle, recipeColors, recipeStyles } from '../components/recipes';
 import { ON_DATE, RETAILERS, discount } from '../components/promos';
-import { fetchAllOffers, fetchKeywords, isOnPromo, searchScore, searchWords } from '../components/search';
+import { fetchAllOffers, fetchKeywords, isOnPromo, motsClesEnMemoire, offresEnMemoire, searchScore, searchWords } from '../components/search';
 import { PromoList, PromoView, ViewToggle, sectionStyle } from '../components/PromoCard';
 import { followsOffer } from '../components/follows';
 import { verifierPromosSuivies } from '../components/promosNonVues';
 import { deal } from '../components/deal';
 import { useAuth } from '../context/AuthContext';
 import { useFollows } from '../components/useFollows';
-import { OngletsPromos } from '../components/OngletsPromos';
+import { FOND_PROMOS, OngletsPromos } from '../components/OngletsPromos';
 import { CATEGORIES, CategoryRow } from '../components/categories';
 import type { Offer, Retailer } from '../types/api';
 import { PromoStackParams } from '../types/navigation';
 
 export default function PromotionsScreen({ navigation }: NativeStackScreenProps<PromoStackParams, 'List'>) {
-  const [offers, setOffers] = useState<Offer[]>([]);
+  // Les promos déjà chargées (en mémoire) s'affichent tout de suite ; la roue n'apparaît qu'au tout premier chargement.
+  const [offers, setOffers] = useState<Offer[]>(() => offresEnMemoire() ?? []);
   const [, setEvaluatedOn] = useState<string | null>(null);                    // date des promos (plus affichée)
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => offresEnMemoire() === null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [query, setQuery] = useState('');
   const [retailer, setRetailer] = useState<Retailer | null>(null);
   const [category, setCategory] = useState<number | null>(null);
-  const [keywords, setKeywords] = useState<Record<string, string>>({});       // alias de chaque ingrédient
+  const [keywords, setKeywords] = useState<Record<string, string>>(() => motsClesEnMemoire() ?? {}); // alias de chaque ingrédient
   const { follows, recharger: reloadFollows, toggle: toggleFollow, error: followError } = useFollows();
   const [view, setView] = useState<PromoView>('grid');                          // présentation : grille ou liste
   const [suggere, setSuggere] = useState(false);                                // afficher les suggestions sous le champ
@@ -41,7 +42,8 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
   // Recharge à chaque ouverture de l'onglet (même principe que RecipeListScreen).
   useFocusEffect(useCallback(() => {
     let active = true;
-    setLoading(true); setError('');
+    // Roue seulement si rien n'est encore en mémoire ; sinon la mise à jour se fait en arrière-plan
+    setLoading(offresEnMemoire() === null); setError('');
     void reloadFollows();
     Promise.all([fetchAllOffers(), fetchKeywords()]).then(async ([items, aliases]) => {
       if (!active) return;
@@ -93,7 +95,22 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
   const list = (items: Offer[]) => <PromoList offers={items} view={view}
     onOpen={o => navigation.navigate('Detail', { offer: o })}
     isFollowed={o => follows.some(f => followsOffer(f, o))} onToggleFollow={toggleFollow} />;
-  const categoryName = CATEGORIES.find(c => c.id === category)?.name;
+  const categoryName = CATEGORIES.find(c => c.id === category)?.titre;   // « Laitiers et œufs » : tient sur une ligne
+  const retailerName = RETAILERS.find(r => r.id === retailer)?.name;
+
+  // Aucun résultat : dire la VRAIE raison, et proposer le geste qui règle le problème.
+  const vide: { titre: string; texte: string; action?: { label: string; onPress: () => void } } =
+    !offers.length ? { titre: 'Pas encore de promos', texte: 'Reviens après la prochaine mise à jour des circulaires.' }
+    : searching ? { titre: `Aucun produit pour « ${query.trim()} »`,
+      texte: retailer ? `Rien chez ${retailerName}. Essaie un autre mot ou un autre magasin.` : 'Essaie un autre mot.',
+      action: retailer ? { label: 'Voir tous les magasins', onPress: () => setRetailer(null) }
+        : { label: 'Effacer la recherche', onPress: () => { setQuery(''); setSuggere(false); } } }
+    : category ? { titre: `Pas de promo en ${(categoryName ?? 'cette catégorie').toLowerCase()}`,
+      texte: retailer ? `Rien chez ${retailerName} dans cette catégorie cette semaine.` : 'Rien dans cette catégorie cette semaine.',
+      action: { label: 'Voir toutes les catégories', onPress: () => setCategory(null) } }
+    : retailer ? { titre: `Pas de promo chez ${retailerName}`, texte: 'Rien en rabais dans ce magasin cette semaine.',
+      action: { label: 'Voir tous les magasins', onPress: () => setRetailer(null) } }
+    : { titre: 'Pas de promos cette semaine', texte: 'Aucun produit n’est en rabais en ce moment. Cherche un produit pour voir son prix régulier.' };
 
   // Suggestions pendant la frappe (dès 2 lettres) : 5 noms au plus, les promos d'abord
   const suggestions = useMemo(() => {
@@ -113,7 +130,8 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
   }, [found, query]);
   const choisirSuggestion = (o: Offer) => { setQuery(o.product_name); setSuggere(false); Keyboard.dismiss(); };
 
-  return <RecipeScreen>
+  // Même fond que l'Accueil ; tout ce qui se touche est blanc
+  return <RecipeScreen fond={FOND_PROMOS}>
     {/* En-tête : le titre et l'accès aux circulaires */}
     <View style={styles.entete}>
       <View style={{ flex: 1 }}><RecipeTitle>Promos</RecipeTitle></View>
@@ -175,8 +193,8 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
 
     {/* Magasins : toute la ligne pour eux */}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.magasins}>
-      <RecipeChip label="Tous" selected={!retailer} onPress={() => setRetailer(null)} />
-      {RETAILERS.map(r => <RecipeChip key={r.id} label={r.name} selected={retailer === r.id}
+      <ChipMagasin label="Tous" selected={!retailer} onPress={() => setRetailer(null)} />
+      {RETAILERS.map(r => <ChipMagasin key={r.id} label={r.name} selected={retailer === r.id}
         onPress={() => setRetailer(retailer === r.id ? null : r.id)} />)}
     </ScrollView>
 
@@ -189,17 +207,18 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
     )}
 
     {loading ? <ActivityIndicator color={recipeColors.green} style={{ marginTop: 24 }} />
-      : error ? <View style={recipeStyles.notice}>
+      : error ? <View style={[recipeStyles.notice, styles.carteBlanche]}>
         <Message text={error} />
         <RecipeButton title="Réessayer" onPress={() => setRetry(retry + 1)} />
       </View>
-      : visible.length === 0 ? <View style={recipeStyles.notice}>
-        <Text style={recipeStyles.sectionTitle}>{searching ? 'Aucun produit trouvé' : 'Aucune promo trouvée'}</Text>
-        <Text style={recipeStyles.body}>
-          {!offers.length ? 'Reviens après la prochaine mise à jour des circulaires.'
-            : !searching && category ? 'Rien dans cette catégorie. Essaie une autre catégorie ou un autre magasin.'
-            : 'Essaie une autre recherche ou un autre magasin.'}
-        </Text>
+      : visible.length === 0 ? <View style={[recipeStyles.notice, styles.carteBlanche, { gap: 6 }]}>
+        <Text style={styles.videTitre} maxFontSizeMultiplier={1.2}>{vide.titre}</Text>
+        <Text style={recipeStyles.body}>{vide.texte}</Text>
+        {vide.action && <Pressable accessibilityRole="button" onPress={vide.action.onPress} hitSlop={8}
+          style={({ pressed }) => [styles.videAction, pressed && { opacity: 0.7 }]}>
+          <Text style={styles.videActionTexte} maxFontSizeMultiplier={1.2}>{vide.action.label}</Text>
+          <MaterialCommunityIcons name="chevron-right" size={18} color={recipeColors.green} accessible={false} />
+        </Pressable>}
       </View>
       : <>
         {/* Section 1 : les promos (cartes colorées). Sans recherche, c'est la seule section. */}
@@ -216,13 +235,22 @@ export default function PromotionsScreen({ navigation }: NativeStackScreenProps<
 }
 
 
+// Bouton d'un magasin : blanc (il ressort sur le fond vert-gris), vert plein quand il est choisi.
+// Propre à la page Promos, pour ne pas changer le RecipeChip partagé avec Recettes.
+function ChipMagasin({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
+    style={({ pressed }) => [styles.chip, selected && styles.chipChoisi, pressed && { opacity: 0.75 }]}>
+    <Text style={[styles.chipTexte, selected && { color: 'white' }]} maxFontSizeMultiplier={1.2}>{label}</Text>
+  </Pressable>;
+}
+
 const VIEW_KEY = 'optimeal.promosView';
 
 const styles = StyleSheet.create({
   entete: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   boutonCirculaires: {
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12,
-    borderRadius: 18, backgroundColor: recipeColors.light,
+    borderRadius: 18, backgroundColor: 'white', borderWidth: 1, borderColor: recipeColors.border,
   },
   texteCirculaires: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 19, color: recipeColors.green },
 
@@ -240,5 +268,16 @@ const styles = StyleSheet.create({
   textePastille: { fontFamily: 'DMSans_700Bold', fontSize: 12, lineHeight: 16, color: '#7a4106' },
 
   magasins: { gap: 8, alignItems: 'center' },
+  chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center',
+    backgroundColor: 'white', borderWidth: 1, borderColor: recipeColors.border },
+  chipChoisi: { backgroundColor: recipeColors.green, borderColor: recipeColors.green },
+  chipTexte: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 19, color: recipeColors.green },
+  // Messages (rien trouvé, erreur) : carte blanche sur le fond vert-gris
+  carteBlanche: { backgroundColor: 'white' },
+
+  // Message quand rien ne s'affiche
+  videTitre: { fontFamily: 'DMSans_700Bold', fontSize: 17, lineHeight: 23, color: recipeColors.ink },
+  videAction: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 4, minHeight: 32 },
+  videActionTexte: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 19, color: recipeColors.green },
   ligneTitre: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

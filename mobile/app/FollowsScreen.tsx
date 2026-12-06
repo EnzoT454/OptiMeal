@@ -7,13 +7,13 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Message } from '../components/ui';
 import { RecipeButton, RecipeScreen, RecipeTitle, recipeColors, recipeStyles } from '../components/recipes';
 import { discount, storeName } from '../components/promos';
-import { fetchAllOffers, isOnPromo } from '../components/search';
+import { fetchAllOffers, isOnPromo, offresEnMemoire } from '../components/search';
 import { followKey, followsOffer } from '../components/follows';
 import { useFollows } from '../components/useFollows';
 import { marquerPromosVues } from '../components/promosNonVues';
 import { useAuth } from '../context/AuthContext';
 import { PromoList, PromoView, ViewToggle, sectionStyle } from '../components/PromoCard';
-import { OngletsPromos } from '../components/OngletsPromos';
+import { FOND_PROMOS, OngletsPromos } from '../components/OngletsPromos';
 import type { Offer } from '../types/api';
 import { PromoStackParams } from '../types/navigation';
 
@@ -21,8 +21,9 @@ import { PromoStackParams } from '../types/navigation';
 // En haut, ceux en promo cette semaine ; en dessous, ceux qui ne le sont pas encore.
 export default function FollowsScreen({ navigation }: NativeStackScreenProps<PromoStackParams, 'Follows'>) {
   const { follows, recharger: reloadFollows, toggle: toggleFollow, retirer: unfollow, error: followError } = useFollows();
-  const [offers, setOffers] = useState<Offer[]>([]);
-  const [loading, setLoading] = useState(true);
+  // Les promos déjà chargées (en mémoire) s'affichent tout de suite ; la roue n'apparaît qu'au tout premier chargement.
+  const [offers, setOffers] = useState<Offer[]>(() => offresEnMemoire() ?? []);
+  const [loading, setLoading] = useState(() => offresEnMemoire() === null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [view, setView] = useState<PromoView>('list');
@@ -33,7 +34,8 @@ export default function FollowsScreen({ navigation }: NativeStackScreenProps<Pro
 
   useFocusEffect(useCallback(() => {
     let active = true;
-    setLoading(true); setError('');
+    // Roue seulement si rien n'est encore en mémoire ; sinon la mise à jour se fait en arrière-plan
+    setLoading(offresEnMemoire() === null); setError('');
     Promise.all([reloadFollows(), fetchAllOffers()]).then(async ([, items]) => {
       if (!active) return;
       await reloadFollows(items);
@@ -61,18 +63,19 @@ export default function FollowsScreen({ navigation }: NativeStackScreenProps<Pro
     onOpen={o => navigation.navigate('Detail', { offer: o })}
     isFollowed={o => follows.some(f => followsOffer(f, o))} onToggleFollow={toggleFollow} />;
 
-  return <RecipeScreen>
+  // Même fond que Promos et l'Accueil
+  return <RecipeScreen fond={FOND_PROMOS}>
     <RecipeTitle>Promos</RecipeTitle>
     {!!followError && <Message text={followError} />}
 
     <OngletsPromos actif="suivis" />
 
     {loading ? <ActivityIndicator color={recipeColors.green} style={{ marginTop: 24 }} />
-      : error ? <View style={recipeStyles.notice}>
+      : error ? <View style={[recipeStyles.notice, { backgroundColor: 'white' }]}>
         <Message text={error} />
         <RecipeButton title="Réessayer" onPress={() => setRetry(retry + 1)} />
       </View>
-      : !follows.length ? <View style={recipeStyles.notice}>
+      : !follows.length ? <View style={[recipeStyles.notice, { backgroundColor: 'white' }]}>
         <Ionicons name="notifications-outline" size={32} color={recipeColors.green} />
         <Text style={recipeStyles.sectionTitle}>Tu ne suis aucun produit</Text>
         <Text style={recipeStyles.body}>
@@ -116,7 +119,8 @@ const VIEW_KEY = 'optimeal.promosView';
 
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  gone: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'white', borderRadius: 16, padding: 16 },
+  gone: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'white', borderRadius: 16, padding: 16,
+    shadowColor: '#1a2e22', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   goneName: { fontFamily: 'DMSans_700Bold', fontSize: 17, lineHeight: 22, color: recipeColors.ink },
   stopText: { fontFamily: 'DMSans_500Medium', fontSize: 14, lineHeight: 19, color: recipeColors.muted, textDecorationLine: 'underline' },
 });

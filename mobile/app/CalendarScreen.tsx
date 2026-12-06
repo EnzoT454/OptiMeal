@@ -3,8 +3,9 @@ import ShoppingPeriodSheet from '../components/ShoppingPeriodSheet';
 import { useShoppingPeriod } from '../components/lists/useShoppingPeriod';
 import { shoppingPeriodLabel } from '../services/shoppingPeriod';
 import { shoppingListDestination } from '../services/shoppingNavigation';
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
+import { ActivityIndicator, Animated, Image, Pressable, ScrollView, StyleSheet, Text, View,
+  type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useFocusEffect, useNavigation, type NavigationProp } from "@react-navigation/native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import type { MealPlanEntry, MealType, RecipeSummary } from "../types/api";
@@ -70,6 +71,14 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   const [jourAjout, setJourAjout] = useState<Date | null>(null);        // panneau « ajouter » (null = fermé)
   const [repasOuvert, setRepasOuvert] = useState<MealPlanEntry | null>(null); // menu du repas (null = fermé)
 
+  // ---- Pour défiler jusqu'au jour touché et l'allumer ----
+  const defilement = useRef<ComponentRef<typeof ScrollView>>(null);                 // le ScrollView de l'écran
+  const positions = useRef<Record<string, number>>({});       // "2026-12-03" → position du jour dans la liste
+  const listeY = useRef<number | null>(null);                  // position de la liste dans l'écran
+  const cible = useRef<string | null>(null);                   // le jour où on doit aller (null = rien à faire)
+  const lueur = useRef(new Animated.Value(0)).current;         // le vert pâle qui s'allume puis s'éteint
+  const dernierY = useRef(0);                                   // pour savoir si on défile vers le haut ou le bas
+
   // ---- Charger les repas du mois : une requête par semaine de la grille (4 à 6), en même temps ----
   // (la semaine affichée est toujours dans la grille, donc une seule source pour les points ET la liste)
   // Recharger aussi au retour d'un autre onglet, après publication ou suppression d'une recette.
@@ -78,6 +87,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
     setChargement(true);
     setErreur(null);
     setEntries([]);
+    positions.current = {};          // la liste va être redessinée : les anciennes positions ne valent plus
     setRepasOuvert(null);
     Promise.all(semainesDuMois(mois).map((s) => getPlan(toISODate(s[0]))))
       .then((plans) => { if (!annule) setEntries(plans.flatMap((p) => p.entries)); })
@@ -91,6 +101,11 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   const shoppingPeriod = useShoppingPeriod(user);
   const [periodPicker, setPeriodPicker] = useState<string | null>(null);
   const openPeriodPicker = () => setPeriodPicker(user);
+  // (ajoutés APRÈS les autres états pour ne pas décaler les numéros utilisés dans les tests)
+  const [pastilleMini, setPastilleMini] = useState(false);        // true = seulement l'icône 🧺 (on défile vers le bas)
+  const [jourAllume, setJourAllume] = useState<string | null>(null); // le jour qui s'allume 2 s
+  // Les jours passés de CETTE semaine sont des petites lignes ; ceux qu'on a ouverts sont ici ("2026-12-01"…)
+  const [passesOuverts, setPassesOuverts] = useState<string[]>([]);
 
 
   // L'Accueil peut ouvrir directement l'épicerie : navigate("Calendrier", { vue: "epicerie" })
@@ -115,10 +130,45 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
     setLundi(premiereSemaine(nouveau));
   }
 
-  function allerAuJour(jour: Date) {            // toucher un jour dans la grille
+  function allerAuJour(jour: Date) {            // toucher un jour dans la grille ou dans la bande de la semaine
     setLundi(mondayOf(jour));
     if (jour.getMonth() !== mois.getMonth()) setMois(jour); // jour gris d'un autre mois
     setMoisOuvert(false);                       // le mois se referme : on voit les repas de la semaine
+    // Un jour passé de cette semaine : déplier les jours passés pour qu'on le voie
+    const isoJour = toISODate(jour);
+    if (isoJour < toISODate(new Date())) setPassesOuverts((avant) => avant.includes(isoJour) ? avant : [...avant, isoJour]);
+    // Puis on défile jusqu'à ce jour et on l'allume. On attend un peu que l'écran se redessine
+    // (le mois qui se referme change la position de la liste). Si les repas sont encore en train
+    // de charger, c'est le onLayout du jour qui s'en chargera quand il apparaîtra.
+    cible.current = toISODate(jour);
+    setTimeout(defilerVersCible, 250);
+  }
+
+  // Défiler jusqu'au jour « cible » s'il est déjà affiché, puis l'allumer
+  function defilerVersCible() {
+    const iso = cible.current;
+    if (iso === null || listeY.current === null || positions.current[iso] === undefined) return;
+    cible.current = null;
+    defilement.current?.scrollTo({ y: Math.max(0, listeY.current + positions.current[iso] - 8), animated: true });
+    setJourAllume(iso);
+    lueur.stopAnimation();
+    lueur.setValue(0);
+    Animated.sequence([
+      Animated.delay(250),                                                        // le temps de défiler
+      Animated.timing(lueur, { toValue: 1, duration: 150, useNativeDriver: true }),
+      Animated.delay(500),
+      Animated.timing(lueur, { toValue: 0, duration: 900, useNativeDriver: true }), // s'éteint doucement
+    ]).start(() => setJourAllume(null));
+  }
+
+  // La pastille se réduit quand on descend, et reprend son texte quand on remonte (ou en haut de l'écran)
+  function suivreDefilement(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    const y = e.nativeEvent.contentOffset.y;
+    const ecart = y - dernierY.current;
+    if (Math.abs(ecart) < 8) return;            // ignorer les tout petits mouvements
+    dernierY.current = y;
+    const mini = y > 40 && ecart > 0;
+    if (mini !== pastilleMini) setPastilleMini(mini);
   }
 
   function allerAujourdhui() {
@@ -223,6 +273,10 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   const fin = toISODate(addDays(lundi, 6));
   const nbRepas = entries.filter((e) => e.date >= debut && e.date <= fin).length;
   const cetteSemaine = toISODate(mondayOf(new Date())) === debut;
+  // Jours passés : seulement dans la semaine en cours (une ancienne semaine s'affiche en entier)
+  const estPasse = (iso: string) => cetteSemaine && iso < aujourdhui;
+  const ouvrirPasse = (iso: string) => setPassesOuverts((avant) => [...avant, iso]);
+  const fermerPasse = (iso: string) => setPassesOuverts((avant) => avant.filter((j) => j !== iso));
 
   // Les points de la grille : "2026-11-03" → ["dejeuner", "souper"]
   const points: Record<string, MealType[]> = {};
@@ -292,6 +346,15 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
     <RecipeButton title="Aperçu liste d’épicerie" style={{ borderRadius: 16, minHeight: 52 }} disabled={!shoppingPeriod.ready} onPress={openPeriodPicker}
       leadingIcon={<Ionicons name="basket-outline" size={22} color="white" />} />
   </View>;
+  // La pastille flottante (vue Repas) : remplace le gros bouton du bas, ouvre la même fenêtre de période
+  const pastille = <Pressable onPress={openPeriodPicker} disabled={!shoppingPeriod.ready}
+    accessibilityRole="button" accessibilityLabel="Aperçu liste d’épicerie"
+    accessibilityHint="Choisis une période pour voir ta liste d’épicerie."
+    style={({ pressed }) => [styles.pastille, pastilleMini && styles.pastilleMini,
+      (!shoppingPeriod.ready || pressed) && { opacity: shoppingPeriod.ready ? 0.85 : 0.5 }]}>
+    <Ionicons name="basket-outline" size={20} color="white" />
+    {!pastilleMini && <Text style={styles.pastilleTexte} numberOfLines={1} maxFontSizeMultiplier={MAX}>Aperçu épicerie</Text>}
+  </Pressable>;
   if (vue === 'epicerie') {
     const periodHeader = <>{entete}
       {shoppingPeriod.period ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -318,7 +381,7 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
   }
 
   return (
-    <RecipeScreen compact footer={previewButton}>
+    <RecipeScreen compact scrollRef={defilement} onScroll={suivreDefilement} flottant={pastille}>
       {entete}
       {picker}
 
@@ -332,16 +395,41 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
 
         {/* ---- Les 7 jours de la semaine, d'un bord à l'autre ---- */}
         {!chargement && (
-          <View style={styles.liste}>
+          <View style={styles.liste} onLayout={(e) => { listeY.current = e.nativeEvent.layout.y; defilerVersCible(); }}>
             {jours.map((jour, i) => {
               const iso = toISODate(jour);
+              const passe = estPasse(iso);
+              const replie = passe && !passesOuverts.includes(iso);
               const estAujourdhui = iso === aujourdhui;
               const repasDuJour = entries
                 .filter((e) => e.date === iso)
                 .sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
 
+              // Jour passé replié : une petite ligne (date, points de couleur, « 3 repas »). Toucher = l'ouvrir.
+              if (replie) return (
+                <Pressable key={iso} onPress={() => ouvrirPasse(iso)} accessibilityRole="button"
+                  accessibilityLabel={`${dayName(jour)} ${jour.getDate()}, jour passé, ${repasDuJour.length === 0 ? "aucun repas" : `${repasDuJour.length} repas`}`}
+                  accessibilityHint="Affiche les repas de ce jour."
+                  style={({ pressed }) => [styles.jourReplie, i > 0 && styles.separateur, pressed && { opacity: 0.7 }]}>
+                  <View style={styles.date}>
+                    <Text style={styles.chiffreReplie} maxFontSizeMultiplier={MAX}>{jour.getDate()}</Text>
+                    <Text style={styles.jourNom} maxFontSizeMultiplier={MAX}>{dayName(jour).toLowerCase()}</Text>
+                  </View>
+                  <View style={styles.points}>
+                    {repasDuJour.slice(0, 6).map((e) => <View key={e.id} style={[styles.point, { backgroundColor: MEAL_COLORS[e.meal].dot }]} />)}
+                  </View>
+                  <Text style={styles.replieTexte} numberOfLines={1} maxFontSizeMultiplier={MAX}>
+                    {repasDuJour.length === 0 ? "aucun repas" : `${repasDuJour.length} repas`}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={recipeColors.muted} />
+                </Pressable>
+              );
+
               return (
-                <View key={iso} style={[styles.jour, i > 0 && styles.separateur]}>
+                <View key={iso} style={[styles.jour, i > 0 && styles.separateur]}
+                  onLayout={(e) => { positions.current[iso] = e.nativeEvent.layout.y; defilerVersCible(); }}>
+                  {/* Le vert pâle qui s'allume quand on vient de toucher ce jour */}
+                  {jourAllume === iso && <Animated.View pointerEvents="none" style={[styles.lueur, { opacity: lueur }]} />}
                   {/* Gros chiffre + jour de la semaine */}
                   <View style={styles.date}>
                     <View style={[styles.rond, estAujourdhui && styles.rondAujourdhui]}>
@@ -368,7 +456,13 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
                   </View>
 
                   {/* Le + à droite seulement s'il y a déjà des repas (sinon la ligne ci-dessus suffit) */}
-                  {repasDuJour.length > 0 && (
+                  {/* Jour passé ouvert : une flèche pour le replier (à la place du +) */}
+                  {passe && (
+                    <Pressable onPress={() => fermerPasse(iso)} hitSlop={10} style={styles.plus} accessibilityLabel={`Replier le ${jour.getDate()}`}>
+                      <Ionicons name="chevron-up" size={18} color={recipeColors.green} />
+                    </Pressable>
+                  )}
+                  {!passe && repasDuJour.length > 0 && (
                     <Pressable onPress={() => setJourAjout(jour)} hitSlop={10} style={styles.plus} accessibilityLabel={`Ajouter un repas le ${jour.getDate()}`}>
                       <Ionicons name="add" size={18} color={recipeColors.green} />
                     </Pressable>
@@ -378,6 +472,8 @@ export default function CalendarScreen({ vue: vueDemandee }: { vue?: "repas" | "
             })}
           </View>
         )}
+        {/* De l'espace en bas : le dernier jour n'est jamais caché sous la pastille */}
+        <View style={{ height: 24 }} />
       </>)}
 
       <AddMealSheet jour={jourAjout} onClose={() => setJourAjout(null)} onAdd={ajouter} onRemove={retirerDuPanneau}
@@ -450,4 +546,17 @@ const styles = StyleSheet.create({
   photoVide: { alignItems: "center", justifyContent: "center", backgroundColor: recipeColors.light },
   carteNom: { fontFamily: "DMSans_700Bold", fontSize: 13, lineHeight: 17, color: recipeColors.ink },
   carteMoment: { fontFamily: "DMSans_500Medium", fontSize: 11, lineHeight: 14 },
+  // Jour passé replié : une petite ligne
+  jourReplie: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, minHeight: 40 },
+  chiffreReplie: { fontFamily: "DMSans_700Bold", fontSize: 14, lineHeight: 18, color: recipeColors.muted },
+  points: { flexDirection: "row", gap: 4 },
+  point: { width: 7, height: 7, borderRadius: 4 },
+  replieTexte: { flex: 1, fontFamily: "DMSans_500Medium", fontSize: 13, lineHeight: 17, color: recipeColors.muted },
+  // La ligne du jour touché : déborde sous le padding de la liste pour aller d'un bord à l'autre
+  lueur: { position: "absolute", top: 0, bottom: 0, left: -16, right: -16, backgroundColor: "#d9eed9" },
+  // La pastille « Aperçu épicerie » qui flotte en bas à droite
+  pastille: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: 24,
+    backgroundColor: recipeColors.green, shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  pastilleMini: { width: 48, paddingHorizontal: 0, justifyContent: "center" },
+  pastilleTexte: { fontFamily: "DMSans_700Bold", fontSize: 14, lineHeight: 18, color: "white" },
 });

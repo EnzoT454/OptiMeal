@@ -1,11 +1,14 @@
-import { ComponentProps, PropsWithChildren, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ComponentProps, PropsWithChildren, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Alert, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Field, Screen } from './ui';
 
-export const recipeColors = { background: '#fafbf8', ink: '#192d23', muted: '#617068', green: '#216b48', light: '#edf5ec', border: '#e1e8df', warning: '#9f2d20', warningBackground: '#fff4f1', warningBorder: '#e8b4aa' };
+// background : le fond de TOUS les écrans (menthe pâle ; avant : '#fafbf8').
+// light : le vert pâle des puces, cercles et onglets, un peu plus foncé qu'avant ('#edf5ec')
+//         pour bien se voir sur le fond menthe.
+export const recipeColors = { background: '#eef6f1', ink: '#192d23', muted: '#617068', green: '#216b48', light: '#ddeee3', border: '#e1e8df', warning: '#9f2d20', warningBackground: '#fff4f1', warningBorder: '#e8b4aa' };
 const icons = {
   book: require('../assets/figma/book.svg'), search: require('../assets/figma/search.svg'),
   leaf: require('../assets/figma/leaf.svg'), back: require('../assets/figma/back.svg'),
@@ -17,11 +20,18 @@ export function FigmaRecipeIcon({ name }: { name: keyof typeof icons }) {
 // avecEntete : l'écran a déjà une barre du haut (titre + flèche), qui gère l'espace de la barre d'état.
 // Sans ça, l'espace serait compté deux fois et un grand vide apparaîtrait sous la barre du haut.
 // fond (facultatif) : une autre couleur de fond pour cet écran (ex. l'Accueil, pour que les cartes blanches ressortent).
-export function RecipeScreen({ children, compact = false, avecEntete = false, footer, fond }: PropsWithChildren<{ compact?: boolean; avecEntete?: boolean; footer?: ReactNode; fond?: string }>) {
+// scrollRef / onScroll (facultatifs) : passés au ScrollView de l'écran (ex. le Calendrier défile jusqu'au jour touché).
+// flottant (facultatif) : un bouton qui flotte au-dessus du contenu, en bas à droite (ex. la pastille « Aperçu épicerie »).
+export function RecipeScreen({ children, compact = false, avecEntete = false, footer, fond, scrollRef, onScroll, flottant }: PropsWithChildren<{
+  compact?: boolean; avecEntete?: boolean; footer?: ReactNode; fond?: string;
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void; flottant?: ReactNode;
+}>) {
   const couleurFond = fond ?? recipeColors.background;
   return <SafeAreaView edges={avecEntete ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: couleurFond }}>
     <View style={{ flex: 1, minHeight: 0, backgroundColor: couleurFond }}>
-      <Screen contentStyle={[recipeStyles.screen, compact && { gap: 12 }, { backgroundColor: couleurFond }]}>{children}</Screen>
+      <Screen scrollRef={scrollRef} onScroll={onScroll}
+        contentStyle={[recipeStyles.screen, compact && { gap: 12 }, { backgroundColor: couleurFond }]}>{children}</Screen>
+      {flottant != null && <View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 16 }}>{flottant}</View>}
     </View>
     {footer != null && <View style={{ flexShrink: 0 }}>{footer}</View>}
   </SafeAreaView>;
@@ -96,7 +106,8 @@ export const recipeStyles = StyleSheet.create({
   buttonText: { fontFamily: 'DMSans_700Bold', fontWeight: 'normal', fontSize: 15, lineHeight: 22 },
   neutralButton: { backgroundColor: 'white', borderWidth: 1, borderColor: recipeColors.border },
   choice: { borderRadius: 16, backgroundColor: 'white', paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
-  notice: { backgroundColor: recipeColors.light, padding: 16, borderRadius: 14, gap: 5 },
+  // Carte blanche : ressort sur le fond menthe (avant : fond vert pâle)
+  notice: { backgroundColor: 'white', padding: 16, borderRadius: 14, gap: 5 },
   requiredNotice: { backgroundColor: recipeColors.warningBackground, borderWidth: 1,
     borderColor: recipeColors.warningBorder, borderRadius: 12, padding: 14, gap: 8 },
   requiredTitle: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 20, color: recipeColors.warning },

@@ -16,11 +16,20 @@ async function fetchAll<T>(path: string, params: Record<string, string> = {}) {
   }
 }
 
+// Les derniers produits et mots-clés chargés, gardés en mémoire pendant que l'app est ouverte.
+// Promos, Idées repas et Suivis les affichent tout de suite (sans roue de chargement),
+// puis les mettent à jour en arrière-plan. Ce sont des données publiques : rien de privé ici.
+let derniersProduits: Offer[] | null = null;
+let derniersMotsCles: Record<string, string> | null = null;
+export const offresEnMemoire = () => derniersProduits;
+export const motsClesEnMemoire = () => derniersMotsCles;
+
 // Tous les produits des 3 magasins. Un produit qui n'est pas en promo aujourd'hui
 // (jamais en promo, ou promo terminée) est affiché à son prix régulier : promo_price = null.
 export async function fetchAllOffers() {
   const offers = await fetchAll<Offer>('/api/v1/offers', ON_DATE ? { on_date: ON_DATE } : {});
-  return offers.map(o => (isOnPromo(o) ? o : { ...o, promo_price: null }));
+  derniersProduits = offers.map(o => (isOnPromo(o) ? o : { ...o, promo_price: null }));
+  return derniersProduits;
 }
 
 export function isOnPromo(offer: Offer) {
@@ -37,7 +46,8 @@ export function fetchIngredients() {
 export async function fetchKeywords() {
   try {
     const ingredients = await fetchIngredients();
-    return Object.fromEntries(ingredients.map(i => [i.id, [i.name, ...i.aliases].join(' ')]));
+    derniersMotsCles = Object.fromEntries(ingredients.map(i => [i.id, [i.name, ...i.aliases].join(' ')]));
+    return derniersMotsCles;
   } catch {
     return {} as Record<string, string>;
   }
