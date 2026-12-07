@@ -1,6 +1,6 @@
 # Fonctionnement détaillé de l’onglet Liste
 
-Ce document décrit le fonctionnement présent dans le code au **1er décembre 2026**. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
+Ce document décrit le fonctionnement présent dans le code au **7 décembre 2026**. Il couvre les écrans, les actions, les calculs, la sauvegarde et les erreurs. Les parcours accessibles dans le mobile sont distingués des fonctions disponibles uniquement côté serveur.
 
 Le fonctionnement global de l’onglet Listes et des parcours liés a été confirmé après essais le 28 novembre 2026. Cette confirmation précède les corrections des favoris du 1er décembre, qui restent à vérifier sur appareils. La fermeture de la confirmation de suppression a été confirmée séparément le 1er décembre. Les plateformes et le détail des scénarios ne sont pas précisés.
 
@@ -479,9 +479,9 @@ Un message du formulaire de calendrier renvoie encore à Paramètres pour rétab
 
 ### Accueil actuel
 
-L’Accueil affiche au maximum deux repas à venir du jour et masque les repas passés. À partir de 21 h, il présente ceux du lendemain. Un lien donne accès aux autres repas dans le Calendrier. Ces horaires utilisent l’heure de l’appareil au rendu de l’écran ; aucun minuteur dédié ne déclenche le changement. Les données sont rechargées au retour sur l’Accueil.
+L’Accueil affiche tous les repas du jour jusqu’à minuit : une carte large pour un repas, deux cartes côte à côte ou un carrousel à partir de trois. Aucun seuil horaire ne masque les repas. La date locale est évaluée au rendu sans minuteur dédié ; les données sont rechargées au retour sur l’Accueil. Ma semaine ouvre le Calendrier.
 
-**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ dans le style habituel si complet, ≈ 85 $ en brun sans italique si incomplet. Dans ce dernier cas, une icône d’aide et le nombre d’articles sans prix apparaissent sous le nombre de magasins ; si ce nombre vaut zéro mais que le chiffrage est incomplet, la ligne indique Prix incomplets. Les produits utilisent les mêmes icônes vertes et le même fond vert clair que les récentes ; les items utilisent le bleu. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Voir toutes ouvre les listes récentes.
+**Mes listes** affiche toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Les cartes rectangulaires ont une largeur réduite et présentent l’icône, le titre et les besoins restants. Les compteurs des produits à acheter et des magasins sont illustrés par des icônes, sur deux lignes distinctes ; pour les produits, elles ajoutent les magasins et le montant seul : 85 $ dans le style habituel si complet, ≈ 85 $ en brun sans italique si incomplet. Dans ce dernier cas, une icône d’aide et le nombre d’articles sans prix apparaissent sous le nombre de magasins ; si ce nombre vaut zéro mais que le chiffrage est incomplet, la ligne indique Prix incomplets. Les produits utilisent les mêmes icônes vertes et le même fond vert clair que les récentes ; les items utilisent le bleu. Les listes items restent sans prix. Les cartes s’adaptent à la largeur disponible et les textes peuvent revenir à la ligne. Tout voir ouvre les listes récentes.
 
 Le bouton Créer une liste ouvre toujours le choix manuel Items ou Produits, comme le + de Listes, même si la semaine contient des repas.
 
@@ -489,7 +489,7 @@ L’Accueil charge les identifiants épinglés par GET /shopping-list-pins, puis
 
 ### Calendrier, vue Épicerie
 
-Le bouton **Aperçu liste d’épicerie** est fixe en bas de Repas. Il ouvre `ShoppingPeriodSheet`, qui réutilise `MonthGrid` avec les points colorés des repas planifiés pour sélectionner un début et une fin. La sélection peut traverser semaines, mois et années ; les deux dates sont incluses. Une journée seule est acceptée. **Annuler** ne change pas le choix enregistré ; **Voir l’aperçu** conserve la période et ouvre Épicerie.
+La pastille **Aperçu épicerie** flotte en bas à droite de Repas et se réduit à l’icône pendant le défilement vers le bas ; elle retrouve son texte à la remontée. Son libellé accessible reste Aperçu liste d’épicerie. Elle ouvre `ShoppingPeriodSheet`, qui réutilise `MonthGrid` avec les points colorés des repas planifiés pour sélectionner un début et une fin. La sélection peut traverser semaines, mois et années ; les deux dates sont incluses. Une journée seule est acceptée. **Annuler** ne change pas le choix enregistré ; **Voir l’aperçu** conserve la période et ouvre Épicerie.
 
 Avant toute sélection, Épicerie reste vide et invite à ajouter des plats dans le calendrier, puis à choisir une période. Le crayon à droite des dates permet un nouveau choix ; son libellé accessible est **Modifier la période** et sa zone tactile mesure au moins 48 × 48 points. `useShoppingPeriod` conserve le dernier choix dans le stockage local du compte (`shopping-preview.period`), sans synchronisation entre appareils. Changer la semaine de Repas ne change pas la période d’épicerie. Les erreurs de sauvegarde conservent le choix précédent et permettent une reprise.
 

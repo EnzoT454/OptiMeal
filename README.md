@@ -23,8 +23,8 @@ L’application permet de créer ses recettes, de choisir ses portions et de pla
 - Comptes, profil et mode visiteur.
 - Recettes personnelles avec création guidée en cinq étapes, recherche, filtres, publication et favoris.
 - Évaluations des recettes et classement par notes ou par coût estimé avec Petit budget.
-- Calendrier hebdomadaire des repas et aperçu d’épicerie pour une période au choix.
-- Accueil avec les repas à venir, les listes épinglées et les promotions suivies.
+- Calendrier hebdomadaire des repas, ajout de plusieurs plats et aperçu d’épicerie pour une période au choix.
+- Accueil avec les repas du jour, les listes épinglées et les promotions suivies.
 - Listes d’épicerie d’items ou de produits, ajout par recherche et suivi des achats.
 - Création de listes indépendantes depuis le calendrier, comparaison des quatre scénarios de prix et listes favorites réutilisables.
 - Promotions et consultation des circulaires.
@@ -37,7 +37,6 @@ L’application permet de créer ses recettes, de choisir ses portions et de pla
 - Poursuite des tests utilisateurs, corrections prioritaires et validation détaillée sur iOS et Android.
 - Collecte automatisée Metro et Super C.
 - Préférences de compte et recommandations économiques.
-- Validation complète sur iOS et Android.
 
 ## Installation
 
@@ -550,4 +549,4 @@ La publication sur GitHub Pages se fait automatiquement lors des mises à jour d
 **Session :** Automne 2026<br>
 **Cours :** IFT3150 — Projet informatique, Université de Montréal
 
-*Dernière mise à jour : 4 décembre 2026*
+*Dernière mise à jour : 7 décembre 2026*

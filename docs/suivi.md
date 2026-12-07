@@ -488,14 +488,16 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 
 ### Travail réalisé
 
-- **Vue Épicerie** : accès fixe depuis le calendrier, sélection de dates avec les points des repas et conservation de la dernière période par compte. Résumé limité aux magasins et articles sans prix, marqueur d’avertissement brun sur fond blanc, photos des produits et consultation des plats concernés au toucher. La période se modifie au crayon ; le fonctionnement des nouveaux ajouts est confirmé après essais.
+- **Vue Épicerie** : choix d’une période depuis le calendrier, sélection de dates avec les points des repas et conservation de la dernière période par compte. Résumé limité aux magasins et articles sans prix, marqueur d’avertissement brun sur fond blanc, photos des produits et consultation des plats concernés au toucher. La période se modifie au crayon ; le fonctionnement de ces ajouts est confirmé après essais le 4 décembre.
 
 - **Tests utilisateurs** : début des essais et premiers ajustements des listes : produits en vert et items en bleu, signe ≈ devant les montants incomplets sans italique, message Liste complète pendant deux secondes après la dernière coche, options écrites par appui long et confirmation de l’épinglage avec possibilité d’annulation. Regroupement des œufs et produits laitiers dans une catégorie commune.
 
-- **Suppression des listes** : correction de la confirmation qui restait affichée après le retour aux listes récentes. Le fonctionnement est confirmé après essai ; la plateforme n'est pas précisée.
-- **Listes favorites** : le cœur indique si les besoins actuels sont sauvegardés et permet de retirer la favorite. Une sauvegarde répétée du même contenu retrouve la favorite existante au lieu de créer une autre copie.
-- **Affichage** : retrait du message générique sur les ingrédients exclus, en conservant les préférences d'exclusion et leur gestion depuis le compte.
-- **Vérifications** : tests du serveur et du mobile, contrôles TypeScript et lint, puis mise à jour de la base sans perte des données existantes. Les essais des favoris sur appareils restent à compléter.
+- **Calendrier** : remplacement du bouton d’aperçu par une pastille flottante qui se réduit au défilement, jours passés de la semaine courante repliables et accès au jour choisi avec défilement et surbrillance. Simplification de l’ajout de plusieurs plats avec choix du repas, recherche et favoris ; retrait de la saisie de notes du panneau.
+
+- **Accueil et Promos** : tous les repas du jour restent visibles jusqu’à minuit, avec des cartes adaptées à leur nombre. Réutilisation temporaire des résultats des promotions et idées repas pendant leur rechargement, états vides plus précis et fond menthe commun aux écrans.
+
+- **Fiabilité des listes** : correction de la confirmation qui restait affichée après suppression, confirmée après essai sans plateforme précisée. Le cœur reconnaît les besoins déjà sauvegardés et permet de retirer la favorite ; une sauvegarde identique retrouve la copie existante. Le message générique sur les ingrédients exclus est masqué, en conservant leur gestion depuis le compte.
+
 
 ### Décisions et ajustements
 
@@ -504,8 +506,7 @@ Chaque semaine décrit l’état du projet à cette période. Les décisions peu
 
 ### Prochaines étapes
 
-- Vérifier les favoris, leur retrait et les erreurs réseau sur iOS et Android.
 - Poursuivre les tests utilisateurs et consigner les résultats détaillés sur iOS et Android.
 - Finaliser la synthèse, le rapport et la démonstration à partir des résultats obtenus.
 
-*Dernière mise à jour : 4 décembre 2026*
+*Dernière mise à jour : 7 décembre 2026*

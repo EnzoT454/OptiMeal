@@ -2,7 +2,7 @@
 
 Le calendrier intégré depuis `main` le 1er novembre 2026 permet de conserver
 les repas d’un compte dans PostgreSQL et de consulter une semaine à la fois.
-La vue Épicerie calcule les besoins de cette semaine et permet de créer une
+La vue Épicerie calcule les besoins d’une période librement choisie et permet de créer une
 liste de produits indépendante. Le [guide des listes](SHOPPING_GUIDE.md) décrit
 ce parcours. Les instantanés historiques des recettes et des prix ont été retirés
 du périmètre ; le calendrier utilise les recettes courantes.
@@ -38,14 +38,17 @@ Les visiteurs voient l’onglet Calendrier, mais une connexion est requise
 avant le montage de `CalendarScreen`. Les comptes connectés peuvent :
 
 - passer à la semaine précédente ou suivante et revenir à celle d’aujourd’hui ;
-- ajouter un repas depuis les recettes accessibles ou les favoris, ou saisir une note ;
+- choisir un jour dans la bande hebdomadaire ou la grille mensuelle, puis défiler jusqu’à ce jour surligné brièvement ;
+- déplier ou replier les jours passés de la semaine courante ; les anciennes semaines restent affichées en entier ;
+- ajouter plusieurs plats depuis les recettes accessibles ou les favoris sans fermer le panneau ;
 - choisir déjeuner, dîner, souper ou collation, ainsi que les portions ;
 - ouvrir la recette associée depuis le menu d’un repas ;
 - modifier les portions, déplacer, dupliquer ou supprimer un repas ;
 - créer une entrée de restes à partir d’une recette.
 
-`AddMealSheet` charge les dix premières recettes correspondant à la recherche
-ou au filtre Favoris. `MealActionsSheet` propose les actions sur un repas.
+Le calendrier s’ouvre sur la semaine courante avec la grille mensuelle repliée. Il charge en parallèle les semaines couvrant la grille du mois et recharge au retour sur l’onglet ou au changement de mois.
+
+`AddMealSheet` distingue le choix du moment et l’ajout des plats. Il charge jusqu’à vingt recettes correspondant à la recherche ou au filtre Favoris, après une attente de 300 ms ; aucune pagination supplémentaire n’est proposée. Le + ajoute immédiatement un plat et la coche le retire. Les portions, initialement 2, vont de 1 à 20 dans ce panneau et s’appliquent aux prochains ajouts. Fermer ou Terminé ferme le panneau sans annuler les enregistrements déjà confirmés. La saisie de notes a été retirée du panneau ; les anciennes notes et leur création par API restent compatibles. `MealActionsSheet` propose les actions sur un repas.
 Les repas marqués « restes » sont ignorés par le calcul des besoins d’épicerie
 pour ne pas racheter les ingrédients d’un repas déjà préparé. Les notes libres
 sont aussi ignorées et comptées séparément.
@@ -66,30 +69,27 @@ flowchart TD
 
 ## Vue Épicerie et listes indépendantes
 
-La période sélectionnée est transmise à `calendar-preview`. Le serveur ajuste
+Dans Repas, la pastille flottante **Aperçu épicerie** ouvre le choix des dates. Elle se réduit à l’icône lors du défilement vers le bas et retrouve son texte à la remontée ; son libellé accessible reste Aperçu liste d’épicerie. La dernière période est conservée localement par compte, indépendamment de la semaine consultée. Avant le premier choix, Épicerie reste vide ; le crayon permet ensuite de modifier les dates.
+
+La période sélectionnée, aux bornes inclusives, est transmise à `calendar-preview`. Le serveur ajuste
 les ingrédients aux portions, regroupe les unités compatibles et signale les
 recettes inaccessibles. `creation-prices` prépare ensuite les scénarios Le moins
 cher, Maxi, Metro et Super C sans enregistrer de liste.
 
-**Créer une liste de produits** reprend le scénario choisi. Les besoins sans
-produit chiffrable et les repas indisponibles sont confirmés avant exclusion.
+**Créer la liste** reste fixe dans la vue Épicerie et reprend le scénario choisi. Tous les besoins sont conservés, même sans produit ou prix compatible ; seuls les repas inaccessibles demandent une confirmation d’exclusion. Une liste entièrement sans prix peut aussi être créée après chargement du devis. Les prix sont évalués au jour de l’aperçu, indépendamment des dates des repas.
 Le serveur valide les empreintes de l’aperçu et des prix puis enregistre la
 liste active, ses produits et son panier dans une transaction. Elle est
 immédiatement utilisable pour les achats et reste indépendante des modifications
 ultérieures du calendrier.
 
-Depuis Accueil, le parcours de la semaine permet aussi de confirmer des besoins
-et de créer une liste d’articles sans produit ni montant. Ces commandes passent
-par les routes des listes, pas par `/plans`.
+Depuis Accueil, Créer une liste ouvre le choix manuel Items ou Produits sans transmettre de période. Les commandes de création et calcul passent par les routes des listes, pas par `/plans`. Chaque création volontaire depuis Épicerie produit une nouvelle copie indépendante, même pour une période et un scénario déjà utilisés.
 
 ```mermaid
 flowchart LR
-    P[Repas et portions de la semaine] --> B[Calculer les besoins]
+    P[Repas et portions de la période choisie] --> B[Calculer les besoins]
     B --> C[Vue Épicerie : choisir un scénario de prix]
-    C --> V[Confirmer les exclusions et vérifier le devis]
-    V --> L[Créer une liste de produits et son panier]
-    B --> A[Depuis Accueil : confirmer les besoins sans prix]
-    A --> LA[Créer une liste d’articles]
+    C --> V[Vérifier le devis et confirmer les repas inaccessibles]
+    V --> L[Créer une liste avec tous les besoins et les produits chiffrables]
 ```
 
 ## Routes et formats
@@ -140,7 +140,7 @@ Une référence devenue inaccessible par une intervention administrative reste
 masquée : nom et photo sont nuls et le repas reste modifiable ou supprimable. Le mobile affiche « Recette indisponible » dans la carte et le menu. Il
 conserve les portions, le déplacement et le retrait, mais ne propose plus
 l’ouverture, la duplication ou de nouveaux restes. Le calendrier recharge
-les accès au retour dans l’onglet et à chaque changement de semaine.
+les accès au retour dans l’onglet et au rechargement des semaines de la grille mensuelle.
 
 Les entrées sont privées par compte, avec RLS activée et accès métier via
 FastAPI. La suppression du compte entraîne celle des repas par cascade,
@@ -179,4 +179,4 @@ Les essais Android restent à effectuer. Compléter les scénarios détaillés d
 persistance après réouverture, isolation de deux comptes, actions du menu,
 changement de semaine, suppression d’une recette planifiée et erreurs réseau.
 
-*Dernière mise à jour : 20 novembre 2026*
+*Dernière mise à jour : 7 décembre 2026*

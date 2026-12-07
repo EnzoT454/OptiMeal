@@ -6,9 +6,13 @@ Application React Native / TypeScript / Expo avec React Navigation. Les cinq ong
 
 Recettes propose Découvrir, Mes recettes et Favoris, la création manuelle en cinq étapes, les photos natives/Web et la notation des recettes publiques par version. Petit budget classe les recettes selon le coût connu des quantités utilisées, calculé en PostgreSQL, sans afficher de montant. La publication publique est définitive.
 
-L’Accueil présente au maximum deux repas à venir du jour ou du lendemain dès 21 h, toutes les listes épinglées sans limite de nombre dans un carrousel Mes listes, et huit promotions suivies. Les cartes montrent les compteurs illustrés sur deux lignes et le montant compact : 85 $ si complet, ~85 $ si incomplet, - $ si absent. Le Calendrier garde les portions, notes et restes ; sa vue Épicerie compare quatre scénarios et crée une copie indépendante, même si des besoins restent sans prix.
+L’Accueil présente tous les repas du jour jusqu’à minuit : une carte large, deux cartes côte à côte ou un carrousel à partir de trois repas. Il conserve toutes les listes épinglées et jusqu’à huit promotions suivies. Les cartes de listes affichent 85 $ si le chiffrage est complet, ≈ 85 $ en brun sans italique s’il est incomplet, ou - $ si aucun prix n’est connu.
 
-Dans Listes, le + crée une **Liste items** ou une **Liste de produits** vide, nommée **Liste**. Le choix présente deux blocs entièrement cliquables : Items en vert et Produits en bleu, avec leurs icônes, descriptions puis exemples. Le bouton Créer une liste de l’Accueil ouvre ce même choix manuel, sans période du calendrier. Le type est immuable. **Listes récentes** présente cinq copies en cours et **Voir tout** les pagine ; **Listes favorites** contient les sauvegardes génériques réutilisables. Une copie reste indépendante de sa sauvegarde. Le glissement à gauche ou le bouton d’actions propose favori, épinglage et suppression confirmée. Favori et épinglage ne montrent aucun message de succès ; un ajout favori confirmé allume un point rouge sur Listes favorites jusqu’à son ouverture.
+Le Calendrier s’ouvre sur la semaine courante ; les jours passés de cette semaine sont repliables et toucher un jour fait défiler jusqu’à lui. Le panneau permet plusieurs ajouts de recettes, avec choix du moment, recherche, favoris et portions ; la création de notes est retirée de ce panneau, tandis que les anciennes notes restent compatibles. La pastille flottante Aperçu épicerie ouvre le choix d’une période indépendante de la semaine. Les quatre scénarios de prix permettent de créer une copie indépendante avec tous les besoins, même sans prix.
+
+Promos et Suivis réutilisent les dernières offres publiques en mémoire pendant leur rechargement. Idées repas conserve ses derniers résultats en mémoire pour le compte concerné. Ces mémoires ne fournissent pas de mode hors connexion. Les écrans partagés et le fond des piles utilisent le menthe pâle ; les cartes et avis restent blancs.
+
+Dans Listes, le + crée une **Liste items** ou une **Liste de produits** vide, nommée **Liste**. Le choix présente deux blocs entièrement cliquables : Items en bleu et Produits en vert, avec leurs icônes, descriptions puis exemples. Le bouton Créer une liste de l’Accueil ouvre ce même choix manuel, sans période du calendrier. Le type est immuable. **Listes récentes** présente cinq copies en cours et **Voir tout** les pagine ; **Listes favorites** contient les sauvegardes génériques réutilisables. Une copie reste indépendante de sa sauvegarde. Le glissement à gauche ou le bouton d’actions propose favori, épinglage et suppression confirmée. Favori et épinglage affichent un message bref avec Annuler ; un ajout favori confirmé allume un point rouge sur Listes favorites jusqu’à son ouverture.
 
 Les ajouts et coches apparaissent immédiatement, puis sont envoyés en série depuis une file persistée par compte et liste. Les montants restent ceux du serveur. Une erreur suspend les envois et permet une reprise manuelle ; une réponse incertaine garde sa commande exacte. Le réseau reste requis, sans cache complet ni mode courses hors connexion.
 
@@ -18,7 +22,7 @@ Les magasins défilent sur une ligne. Les produits cochés restent dans leur ray
 
 **Supprimer** remplace Terminer : confirmation rouge puis suppression de la copie et de ses achats, sans toucher aux favoris. Les anciennes listes terminées restent compatibles en base ; aucun bouton Historique ni réouverture n’est proposé par l’index courant.
 
-Le merge du 28 novembre intègre les promotions locales du 26 novembre au 2 décembre et la correction des marges sous les en-têtes des listes, y compris la création vide. La tête serveur est `0024_multiple_shopping_pins`, appliquée et vérifiée sur Supabase le 28 novembre.
+Le merge du 6 décembre intègre les ajustements du Calendrier et de Promos, le fond menthe commun et l’actualisation locale des prix et promotions, notamment du 3 au 9 décembre. Aucun import PostgreSQL ou de circulaire n’est déduit du merge. La tête serveur est `0025_template_source`, appliquée et vérifiée sur Supabase le 1er décembre. Elle permet de relier les listes favorites à leur origine ; les besoins identiques retrouvent la favorite existante, indépendamment des achats et des prix.
 
 Le fonctionnement global de l’onglet Listes et des parcours liés est confirmé après essais le 28 novembre 2026, dans l’état comprenant les derniers ajustements. La plateforme et le détail des scénarios ne sont pas précisés. Les essais détaillés par plateforme restent à consigner.
 
@@ -799,4 +803,4 @@ avant son redémarrage. Le prix promotionnel est utilisé uniquement pendant
 une période confirmée active. Les contrôles automatisés couvrent cet affichage ;
 les essais sur appareil restent à effectuer.
 
-*Dernière mise à jour : 28 novembre 2026*
+*Dernière mise à jour : 7 décembre 2026*
