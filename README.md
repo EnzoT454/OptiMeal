@@ -34,9 +34,7 @@ L’application permet de créer ses recettes, de choisir ses portions et de pla
 
 À développer ou à compléter :
 
-- Poursuite des tests utilisateurs, corrections prioritaires et validation détaillée sur iOS et Android.
-- Collecte automatisée Metro et Super C.
-- Préférences de compte et recommandations économiques.
+- Poursuite des tests utilisateurs, corrections et validation détaillée sur iOS et Android.
 
 ## Installation
 
