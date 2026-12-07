@@ -1,6 +1,6 @@
 # Comprendre le fonctionnement d’OptiMeal
 
-Ce guide explique comment les écrans, le serveur, Supabase et les fichiers du dépôt travaillent ensemble. Il décrit le code actualisé au **4 décembre 2026**, notamment les parcours d’Accueil, de Promos, du Calendrier, des Listes et des produits suivis. Les confirmations fonctionnelles restent datées séparément.
+Ce guide explique comment les écrans, le serveur, Supabase et les fichiers du dépôt travaillent ensemble. Il décrit le code actualisé au **7 décembre 2026**, notamment les parcours d’Accueil, de Promos, du Calendrier, des Listes et des produits suivis. Les confirmations fonctionnelles restent datées séparément.
 
 Le parcours principal relie les recettes, les repas planifiés et les achats : choisir ses portions, regrouper les ingrédients, comparer les produits des magasins et suivre ses courses. Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète ce document avec les boutons, les parcours et les règles de calcul de cet onglet.
 
@@ -121,11 +121,11 @@ Sans compte, l’accueil présente une invitation à découvrir les recettes, pr
 
 | Zone | Comportement actuel |
 | --- | --- |
-| Aujourd’hui / Demain | Jusqu’à deux repas à venir du jour ; à partir de 21 h, présentation de ceux du lendemain. Les repas passés sont masqués. Un lien vers le Calendrier donne accès aux autres repas. Une recette accessible ouvre sa fiche dans la pile Accueil. |
-| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, en brun sans italique avec ≈ si incomplet. Une ligne Sans prix apparaît alors sous le nombre de magasins. Les produits utilisent les icônes vertes de l’application, les items les icônes bleues. Voir toutes ouvre Listes ; toucher une carte ouvre son détail. |
+| Aujourd’hui | Tous les repas du jour restent affichés jusqu’à minuit, dans l’ordre déjeuner, dîner, souper et collation. Un repas occupe une carte large, deux repas sont côte à côte et trois ou plus défilent en carrousel. Ma semaine ouvre le Calendrier ; une recette accessible ouvre sa fiche dans la pile Accueil. |
+| Mes listes | Toutes les listes épinglées actives ou brouillons, sans limite de nombre, dans un carrousel horizontal. Chaque carte, plus étroite, présente l’icône, le titre et le reste à acheter ; les compteurs utilisent des icônes et occupent deux lignes distinctes pour les produits et les magasins. Le montant reste seul, en brun sans italique avec ≈ si incomplet. Une ligne Sans prix apparaît alors sous le nombre de magasins. Les produits utilisent les icônes vertes de l’application, les items les icônes bleues. Tout voir ouvre Listes ; toucher une carte ouvre son détail. |
 | Promos suivies | Jusqu’à huit offres actives correspondant aux produits suivis ; accès au détail, aux suivis et aux promotions. |
 
-Les horaires sont ceux de l’appareil. Le déjeuner est considéré comme passé à 11 h, le dîner à 15 h et le souper à 21 h ; la collation reste affichable jusqu’à la fin du jour. Si tous les repas prévus pour le jour affiché sont passés, une carte « Plus rien de prévu aujourd’hui » ouvre le Calendrier. Ces choix sont évalués lors du rendu de l’écran, sans minuteur dédié au changement d’heure. Les données sont rechargées au retour sur l’Accueil.
+Le jour affiché suit la date locale de l’appareil au rendu, sans minuteur dédié. Les anciens seuils de 11 h, 15 h et 21 h et la limite de deux repas ne sont plus appliqués. Sans repas pour aujourd’hui, une carte « Rien de prévu » propose de planifier. Les données sont rechargées au retour sur l’Accueil. La carte d’absence de promotion sur les produits suivis est compacte ; les liens de section sont accompagnés d’un chevron.
 
 Les cartes d’Accueil et les lignes de Listes reprennent les mêmes informations : les listes items affichent leur nom et leur icône ; les cartes d’Accueil ajoutent leur nombre d’items restants ; les listes de produits ajoutent le reste à acheter, les magasins et, lorsqu’un chiffrage existe, le montant seul, avec le symbole $ après le montant et un style brun sans italique avec ≈ si le chiffrage est incomplet. Sur Accueil, une ligne avec une icône d’aide indique les articles sans prix sous les magasins. Le budget connu inclut les achats enregistrés. Toutes les épingles sont chargées ; les autres listes restent accessibles dans Listes.
 
@@ -141,7 +141,7 @@ En mode visiteur, Paramètres propose la connexion sans demander le profil priv�
 
 Les listes et leurs achats sont sauvegardés sur le serveur. Le mobile ne conserve plus de cache complet des listes ni de file de synchronisation hors connexion. Il conserve, par compte et liste, une file d’ajouts et de coches, ainsi que les commandes dont la réponse reste incertaine pour permettre une reprise manuelle avec la même clé.
 
-Les produits suivis ont un stockage local par compte et une persistance serveur complémentaire, décrits dans la section Promos. Les trois ajouts récents proposés par la recherche des listes sont aussi conservés par compte, après un ajout réussi ; les références de produits y sont gardées sans prix. La dernière période d’aperçu d’épicerie est également conservée localement par compte. Le choix grille/liste de Promos est une préférence locale d’affichage. Les anciennes clés de l’ancien moteur de listes restent inutilisées, sans parcours d’import proposé à l’utilisateur.
+Les produits suivis ont un stockage local par compte et une persistance serveur complémentaire, décrits dans la section Promos. Les trois ajouts récents proposés par la recherche des listes sont aussi conservés par compte, après un ajout réussi ; les références de produits y sont gardées sans prix. La dernière période d’aperçu d’épicerie est également conservée localement par compte. Le choix grille/liste de Promos et les promotions suivies déjà vues sont des préférences locales par leur mécanisme respectif. Les dernières offres publiques et leurs mots-clés restent aussi en mémoire pendant l’ouverture de l’application. Les résultats d’Idées repas sont mémorisés pour le compte concerné ; ils ne sont pas enregistrés durablement sur le téléphone. Les anciennes clés de l’ancien moteur de listes restent inutilisées, sans parcours d’import proposé à l’utilisateur.
 
 Une panne ne devient pas un faux état vide réussi. Les écrans signalent les erreurs, conservent la saisie lorsque possible et proposent une reprise. Les réponses tardives d’un écran ou d’un ancien compte sont ignorées par les contrôles d’identité des parcours concernés.
 
@@ -709,6 +709,10 @@ Le sélecteur [OngletsPromos.tsx](mobile/components/OngletsPromos.tsx) organise 
 
 Sans recherche, la page affiche les promotions actives, avec filtres de catégorie et d’enseigne. Avec une recherche, elle affiche aussi les produits hors promotion, dans une section séparée ; le filtre de catégorie est alors ignoré. Le filtre magasin reste actif.
 
+Promos et Suivis réutilisent les dernières offres publiques chargées en mémoire, puis les rechargent en arrière-plan au retour sur la vue. Le chargement initial affiche un indicateur ; un échec de rechargement affiche une erreur. Ce mécanisme ne fournit pas de mode hors connexion. Les changements vers Idées repas et Suivis se font sans animation de page.
+
+Les catégories utilisent des émojis dans une rangée horizontale, avec un contour pour la sélection. Les états vides distinguent absence de promotions, recherche sans résultat et filtres de catégorie ou magasin ; ils proposent de retirer le filtre concerné lorsque pertinent.
+
 La recherche s’effectue dans le mobile sur les noms et les alias des ingrédients. Elle normalise les accents, certaines ligatures et les pluriels simples, accepte des préfixes et tolère de petites fautes de frappe. Les résultats sont triés par pertinence, rabais décroissant puis nom. Jusqu’à cinq suggestions apparaissent à partir de deux caractères saisis.
 
 Le choix **grille ou liste** est conservé localement et partagé avec la vue Suivis. Les cartes [PromoCard.tsx](mobile/components/PromoCard.tsx) ouvrent le détail et proposent une cloche pour suivre le produit. Ce suivi demande un compte.
@@ -721,7 +725,7 @@ Le pourcentage de rabais exige un prix régulier et un prix promotionnel stricte
 
 [FollowsScreen.tsx](mobile/app/FollowsScreen.tsx) présente les produits suivis en promotion, ceux hors promotion et ceux absents du catalogue. Les anciens suivis impossibles à rapprocher sont signalés comme à réassocier. L’utilisateur peut retirer un suivi ; l’état vide invite à utiliser la cloche d’un produit.
 
-La pastille de Suivis indique le nombre de produits suivis en promotion dans les offres chargées. Il s’agit d’un indicateur dans l’interface, pas d’une notification système envoyée au téléphone. Le texte évoquant une actualisation le jeudi n’est pas un ordonnanceur : les imports des offres restent des commandes explicites.
+Le nombre indiqué près de Suivis compte les produits suivis en promotion dans les offres chargées. Un point rouge distinct signale les promotions suivies non encore vues. Son calcul est lancé depuis Accueil et Promos ; ouvrir Suivis les marque comme vues sur cet appareil, par compte. Une promotion est reconnue par le produit et sa date de fin. Il s’agit d’un indicateur dans l’interface, pas d’une notification système envoyée au téléphone. Le texte évoquant une actualisation le jeudi n’est pas un ordonnanceur : les imports des offres restent des commandes explicites.
 
 [follows.ts](mobile/components/follows.ts) conserve d’abord la liste locale par compte. Ajouter ou retirer une cloche met à jour ce stockage, puis lance une requête serveur en arrière-plan. Une panne serveur ne bloque pas l’usage local et l’erreur distante est ignorée par ce traitement.
 
@@ -773,6 +777,8 @@ Les lectures JSON et PostgreSQL exposent les mêmes champs dans la liste et le d
 
 [CookWithPromosScreen.tsx](mobile/app/CookWithPromosScreen.tsx) est la vue **Idées repas** de Promos. Elle charge les recettes accessibles par pages de vingt, puis leurs détails pour connaître leurs ingrédients. Elle charge aussi les promotions actives avec `fetchPromos`, qui reste limité aux **cent premières promotions**, contrairement au chargement complet de la page principale Promos.
 
+Les derniers résultats d’Idées repas sont conservés en mémoire pour le compte concerné pendant l’ouverture de l’application, puis rechargés en arrière-plan au retour sur la vue. Une erreur reste affichée. Cette mémoire ne constitue ni une sauvegarde durable ni une synchronisation entre appareils.
+
 Le rapprochement reste effectué dans le mobile, par `ingredient_id`, sans IA. Pour chaque ingrédient, le code retient l’offre au prix affiché le plus bas parmi les promotions admissibles. Il retient une promotion au rabais connu d’au moins 5 %, ou à l’écart de prix d’au moins 1 $ ; un rabais non calculable n’entraîne pas à lui seul son exclusion.
 
 ```mermaid
@@ -796,8 +802,8 @@ Les évaluations courantes restent visibles lorsqu’elles existent et ne change
 
 Le calendrier ajouté depuis `main` le 1er novembre utilise la migration
 `0008_meal_plan`. Un compte connecté peut consulter une semaine, choisir une
-recette ou une note, ajuster les portions, déplacer, dupliquer ou retirer un
-repas, et marquer des restes de recette. Le mobile passe par les routes
+recette, ajuster les portions, déplacer, dupliquer ou retirer un
+repas, et marquer des restes de recette. L’API accepte toujours les notes libres et les anciennes notes restent affichables, mais le panneau mobile ne propose plus d’en créer. Le mobile passe par les routes
 `/api/v1/plans` ; le backend filtre les entrées par propriétaire.
 
 ```mermaid
@@ -810,6 +816,10 @@ flowchart LR
     S --> A
     A --> M
 ```
+
+Le calendrier s’ouvre sur la semaine courante, avec la grille mensuelle repliée. Il charge les semaines couvrant la grille du mois pour alimenter les points des repas et la liste. Dans la semaine courante, les jours passés sont repliés en lignes compactes et restent dépliables ; les anciennes semaines affichent leurs jours en entier. Toucher un jour dans la grille ou la bande hebdomadaire fait défiler la liste jusqu’à lui et le surligne brièvement.
+
+Le panneau Ajouter un repas sépare le choix du moment et l’ajout des plats. Il propose une recherche et les filtres Toutes/Favoris, charge jusqu’à vingt recettes et permet plusieurs ajouts sans fermeture. Le + enregistre immédiatement le plat ; la coche le retire. Les portions, de 1 à 20 dans ce panneau, s’appliquent aux prochains ajouts. Fermer ou Terminé ferme le panneau sans annuler les mutations déjà confirmées.
 
 Le nom et la photo viennent de la recette courante. La suppression d’une
 recette privée conserve les repas qui la référencent, sans nom ni photo et avec une
@@ -837,7 +847,7 @@ que la recette a été préparée.
 
 ### Vue Épicerie et accès aux listes
 
-Le calendrier propose les vues **Repas** et **Épicerie**. Dans Repas, **Aperçu liste d’épicerie** reste fixe en bas, hors du contenu défilant. Le bouton ouvre une fenêtre de choix de dates qui reprend la grille du calendrier et les points colorés des repas planifiés. Les dates peuvent couvrir une journée, plusieurs semaines ou plusieurs mois. **Annuler** conserve la période précédente ; **Voir l’aperçu** enregistre le choix puis ouvre Épicerie.
+Le calendrier propose les vues **Repas** et **Épicerie**. Dans Repas, la pastille **Aperçu épicerie** flotte en bas à droite. Elle se réduit à son icône pendant le défilement vers le bas et retrouve son texte à la remontée. Son libellé accessible reste **Aperçu liste d’épicerie**. Elle ouvre une fenêtre de choix de dates qui reprend la grille du calendrier et les points colorés des repas planifiés. Les dates peuvent couvrir une journée, plusieurs semaines ou plusieurs mois. **Annuler** conserve la période précédente ; **Voir l’aperçu** enregistre le choix puis ouvre Épicerie.
 
 Avant le premier choix de période, Épicerie ne calcule aucune liste et invite à ajouter des plats puis à choisir une période. Le crayon à droite des dates, nommé **Modifier la période** pour les lecteurs d’écran, ouvre à nouveau la fenêtre. La dernière sélection est conservée localement par compte, y compris après fermeture de l’application ; elle n’est pas synchronisée entre appareils. La navigation entre les semaines de Repas ne modifie pas cette sélection. Les réponses tardives d’un ancien compte ou mois sont ignorées.
 
@@ -1129,7 +1139,7 @@ Les captures ne garantissent pas le prix ni le stock actuels en magasin. Épicer
 
 Les fichiers sources sont `data/catalog/maxi/data_final/produits.json`, `data/catalog/metro/produits.json` et `data/catalog/superc/produits.json`. Ils conservent les prix réguliers et promotionnels, dates, formats, liens produits et photos, ainsi que les limites promotionnelles lorsqu’elles sont documentées.
 
-Le dernier merge inclut une actualisation locale des promotions Maxi, Metro et Super C pour la période du **26 novembre au 2 décembre 2026**, ainsi que la reconstruction du catalogue commun. Il ne déclenche ni import PostgreSQL ni import de circulaires. Le backend doit être redémarré pour recharger le JSON ; les lectures PostgreSQL, dont Petit budget, nécessitent un import explicite. Cela ne signifie pas que chaque fiche possède un nouveau relevé ou que tous les produits sont en promotion. Les dates, prix et conditions de chaque fiche font foi ; les promotions expirées ne doivent pas être présentées comme actuelles.
+Le commit du 6 décembre (`9cf3e2d`), intégré par le merge `199fd68`, actualise les prix et promotions dans les trois fichiers sources et le catalogue commun. Les promotions renseignées couvrent notamment le **3 au 9 décembre 2026**. Les fiches conservent des dates de récupération différentes, dont certaines plus anciennes. Il ne déclenche ni import PostgreSQL ni import de circulaires. Le backend doit être redémarré pour recharger le JSON ; les lectures PostgreSQL, dont Petit budget, nécessitent un import explicite. Cela ne signifie pas que chaque fiche possède un nouveau relevé ou que tous les produits sont en promotion. Les dates, prix et conditions de chaque fiche font foi ; les promotions expirées ne doivent pas être présentées comme actuelles.
 
 Après vérification et mise à jour des sources, reconstruire le catalogue depuis la racine :
 
@@ -1206,10 +1216,10 @@ Les commandes, résultats et limites sont expliqués dans [RECEIPTS.md](backend/
 | [app/AuthScreen.tsx](mobile/app/AuthScreen.tsx) | Inscription et connexion à la demande, avec retour au mode visiteur |
 | [components/AccountRequired.tsx](mobile/components/AccountRequired.tsx) | Protection des écrans personnels sans bloquer la consultation publique |
 | [app/ProfileScreen.tsx](mobile/app/ProfileScreen.tsx) | Profil, déconnexion et suppression du compte |
-| [app/CalendarScreen.tsx](mobile/app/CalendarScreen.tsx) | Semaines des repas et accès fixe à l’aperçu sur une période libre |
+| [app/CalendarScreen.tsx](mobile/app/CalendarScreen.tsx) | Semaines des repas, jours repliables et pastille d’aperçu sur une période libre |
 | [components/ShoppingPeriodSheet.tsx](mobile/components/ShoppingPeriodSheet.tsx) et [MonthGrid.tsx](mobile/components/MonthGrid.tsx) | Sélection début–fin avec points des repas, sans modifier les repas |
 | [components/lists/useShoppingPeriod.ts](mobile/components/lists/useShoppingPeriod.ts) et [services/shoppingPeriod.ts](mobile/services/shoppingPeriod.ts) | Validation des dates, libellé et dernière période conservée localement par compte |
-| [components/AddMealSheet.tsx](mobile/components/AddMealSheet.tsx) et [components/MealActionsSheet.tsx](mobile/components/MealActionsSheet.tsx) | Choix de recette ou note, portions, déplacement, duplication et restes |
+| [components/AddMealSheet.tsx](mobile/components/AddMealSheet.tsx) et [components/MealActionsSheet.tsx](mobile/components/MealActionsSheet.tsx) | Ajout de plusieurs recettes, portions, déplacement, duplication et restes ; anciennes notes compatibles |
 | [app/RecipeListScreen.tsx](mobile/app/RecipeListScreen.tsx) | Recherche, filtres, pagination et cartes |
 | [app/RecipeDetailScreen.tsx](mobile/app/RecipeDetailScreen.tsx) | Détail, favoris et actions sur ses recettes |
 | [app/RecipeEditorScreen.tsx](mobile/app/RecipeEditorScreen.tsx) | Création guidée en cinq étapes avec photo obligatoire ; édition préremplie des recettes existantes |
@@ -1248,6 +1258,8 @@ Les commandes, résultats et limites sont expliqués dans [RECEIPTS.md](backend/
 Les types TypeScript aident le développeur à utiliser les données correctement. Le backend doit aussi valider les entrées reçues, indépendamment des vérifications du formulaire.
 
 ### Adapter l’affichage aux appareils
+
+Les composants partagés `RecipeScreen` et `Screen`, ainsi que le fond des piles de navigation, utilisent le menthe pâle `#eef6f1`. Les cartes et avis utilisent des surfaces blanches ; le vert clair des puces est `#ddeee3`. `RecipeScreen` accepte une référence de défilement, un suivi du défilement et un élément flottant pour le calendrier. Le pied fixe reste utilisé pour la création depuis Épicerie et les résumés des listes.
 
 La barre des cinq onglets réserve une hauteur pour les icônes et les libellés, puis ajoute la marge de sécurité du bas fournie par l’appareil. Les libellés restent sous les icônes, y compris en paysage. Leur taille peut augmenter jusqu’à 1,4 fois la taille de référence, avec ajustement à la largeur disponible. Les boutons partagés utilisent une hauteur minimale, un texte centré pouvant revenir à la ligne et une largeur limitée par leur conteneur. Les boutons de recette utilisent directement la variante grasse de DM Sans.
 
@@ -1348,17 +1360,19 @@ Cette configuration couvre les ports locaux correspondant à cette expression. U
 | Domaine | Fonctionnement courant | Limite à garder visible |
 | --- | --- | --- |
 | Comptes | Visiteur, inscription, connexion, profil et suppression | Tester les erreurs et changements de compte sur appareils |
-| Accueil | Deux repas à venir au maximum du jour ou lendemain, carrousel de toutes les listes épinglées et promos suivies | Horaires évalués au rendu ; liste complète des épingles relue au focus |
+| Accueil | Tous les repas du jour, présentation selon leur nombre, listes épinglées et promos suivies | Date locale évaluée au rendu ; données relues au focus |
 | Recettes | Création manuelle en cinq étapes, photos natives/Web, visibilité, favoris, filtres, Petit budget et notation | Publication définitive ; photos publiques dans le prototype |
 | Promos | Recherche avec suggestions, catégories, magasins, grille/liste et circulaires | Fraîcheur dépendante des collectes et imports |
 | Idées repas | Rapprochement recettes/promos et deux tris | Cent promotions chargées ; économies non ajustées aux quantités des recettes |
 | Suivis | Stockage local et persistance serveur complémentaire | Initialisation ponctuelle, pas de synchronisation garantie entre appareils |
-| Calendrier | Repas, portions, notes, restes et aperçu d’épicerie sur une période libre avec sélection conservée par compte | Sélection locale à l’appareil ; recettes courantes, sans historique figé des anciennes semaines |
+| Calendrier | Semaine courante, jours passés repliables, ajout de plusieurs plats, portions, restes et aperçu d’épicerie sur une période libre | Anciennes notes compatibles mais création retirée du panneau ; période locale à l’appareil ; recettes courantes sans historique figé |
 | Listes | Création Items / Produits, génération de copies indépendantes depuis Calendrier, coches et actualisation ; listes confirmées le 28 novembre, génération et affichage calendrier confirmés le 29 novembre | Réseau requis ; données inconnues signalées ; plateforme de validation non précisée |
 | Listes sauvegardées | Création, édition, suppression et utilisation mobile ; backend historique des modèles conservé | Nouvelle liste indépendante sans achats ni prix hérités |
 | Outils de données | Apify Maxi, imports, OCR local et pilote PC Express | Collecte Metro/Super C à compléter ; Windows OCR à vérifier |
 
 ### Validations connues
+
+**7 décembre 2026 — Audit après le merge du 6 décembre.** Les changements de Calendrier, Promos, Accueil et du fond partagé, ainsi que les prix locaux, ont été comparés aux commits et au code courant. Les 434 tests mobiles réussissent, avec 1 test ignoré ; lint et TypeScript passent sans erreur, avec 136 avertissements lint. Les 47 tests backend ciblés catalogue/contrats réussissent et les 50 exports sont cohérents. Le catalogue reconstruit est identique au fichier suivi : 31 ingrédients et 93 produits. Les liens locaux et ancres des guides sont vérifiés et le site se construit. Aucun nouvel essai natif, import distant ou contrôle Supabase n’a été réalisé ; les résultats backend complets restent ceux du 1er décembre.
 
 **4 décembre 2026 — Audit documentaire.** Les parcours actuels et la confirmation globale des nouveaux ajouts après essais sont rapprochés du code. Les 533 liens locaux et 87 ancres de 41 documents sont vérifiés, les 50 exports sont cohérents et le site se construit sans erreur. Aucun test applicatif, nouvel essai sur appareil ou changement Supabase n’est déduit de cet audit.
 
@@ -1443,7 +1457,7 @@ La priorité reste une version stable et les tests utilisateurs. Les préférenc
 ```mermaid
 flowchart TD
     R[Choisir recettes et portions] --> P[Enregistrer les repas dans Calendrier]
-    P --> B[Aperçu liste d’épicerie : bouton fixe]
+    P --> B[Aperçu épicerie : pastille flottante]
     B --> D[Choisir et confirmer les dates de début et de fin]
     D --> E[Vue Épicerie : besoins et quatre scénarios de prix]
     E --> S[Choisir un scénario avec tous les besoins, même sans prix]
@@ -1559,4 +1573,4 @@ Le [guide détaillé de Liste](backend/docs/SHOPPING_GUIDE.md) complète cet ord
 
 Pour une lecture de recette, le trajet à retrouver dans le code est : **écran → client HTTP → route FastAPI → service → PostgreSQL → réponse JSON → écran**. Pour la connexion et les fichiers images, les branches directes vers Auth et Storage complètent ce trajet.
 
-*Dernière mise à jour : 4 décembre 2026*
+*Dernière mise à jour : 7 décembre 2026*

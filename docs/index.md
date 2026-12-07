@@ -62,6 +62,7 @@ Un jeu de données de démonstration clairement identifié permettra de tester l
 
 - [Mise en commun 1](https://docs.google.com/presentation/d/1skVqsbFZVD1j_ma6rDc_bpBKRceYy8vY/edit?usp=sharing&ouid=104449491614107286982&rtpof=true&sd=true)
 - [Mise en commun 2](https://docs.google.com/presentation/d/15weJ4EC047wjhogrRLl6jSa6O5zollpE/edit?usp=sharing&ouid=104449491614107286982&rtpof=true&sd=true)
+- [Mise en commun 3](https://docs.google.com/presentation/d/1zCom7CEfD84i9XX2PDKg9Kir8ayYCixK/edit?usp=sharing&ouid=104449491614107286982&rtpof=true&sd=true)
 
 ## Évaluation
 
@@ -81,7 +82,7 @@ Les résultats, les limites observées et les fonctionnalités effectivement ré
 
 ## Échéancier
 
-Les périodes ci-dessous reprennent le travail présenté dans le [suivi de projet](suivi.md). Les statuts correspondent à l’état documenté au 4 décembre 2026. Pour les fonctionnalités, « Terminé » indique que le développement est intégré. Les nouveaux ajouts ont été confirmés fonctionnels après essais ; les résultats détaillés par plateforme restent à consigner. Les tests utilisateurs et la stabilisation se poursuivent.
+Les périodes ci-dessous reprennent le travail présenté dans le [suivi de projet](suivi.md). Les statuts correspondent à l’état documenté au 7 décembre 2026. Pour les fonctionnalités, « Terminé » indique que le développement est intégré.
 
 | Activités | Début | Fin | Livrable | Statut |
 | --- | --- | --- | --- | --- |
@@ -109,7 +110,8 @@ Les périodes ci-dessous reprennent le travail présenté dans le [suivi de proj
 | Calendrier et montants des listes | 29 nov. | 29 nov. | Quatre prix visibles, création fixe et copies indépendantes selon le scénario ; montants incomplets différenciés et résumé du calendrier regroupé, génération et dernier affichage confirmés après essais | ✅ Terminé |
 | Fiabilité des listes et favoris | 1er déc. | 1er déc. | Confirmation de suppression corrigée et sauvegardes en favoris sans doublon pour des besoins inchangés ; état du cœur conservé | ✅ Terminé |
 | Aperçu d’épicerie et périodes flexibles | 4 déc. | 4 déc. | Accès fixe, choix de dates avec points des repas, dernière période conservée par compte et modification au crayon ; fonctionnement confirmé après essais | ✅ Terminé |
+| Ajustements Calendrier, Promos et Accueil | 5 déc. | 6 déc. | Pastille d’aperçu flottante, jours passés repliables, ajout de plusieurs plats simplifié, chargement des promotions et fond menthe commun | ✅ Terminé |
 | Stabilisation et tests utilisateurs | Début décembre | En cours | Poursuite des essais, relevé par plateforme et correction des retours | ⏳ En cours |
-| Collecte Metro et Super C, préférences et recommandations | À planifier | À planifier | Collecte automatisée des prix, préférences détaillées et recommandations économiques | En attente ; priorité à la stabilisation |
 
-*Dernière mise à jour : 4 décembre 2026*
+
+*Dernière mise à jour : 7 décembre 2026*
