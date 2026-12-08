@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -41,6 +41,15 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
   const afficherToast = useToast();
   // « +1 » vert à côté de « Favoris » quand on ajoute une recette (apparaît puis disparaît)
   const plusUnFavoris = useRef(new Animated.Value(0)).current;
+  const [pastilleMini, setPastilleMini] = useState(false);
+  const dernierY = useRef(0);
+  function suivreDefilement(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    const y = e.nativeEvent.contentOffset.y;
+    const ecart = y - dernierY.current;
+    if (Math.abs(ecart) < 8) return;
+    dernierY.current = y;
+    setPastilleMini(y > 40 && ecart > 0);
+  }
   function animerPlusUn() {
     plusUnFavoris.stopAnimation();
     plusUnFavoris.setValue(0);
@@ -118,15 +127,14 @@ export default function RecipeListScreen({ navigation }: NativeStackScreenProps<
     }).catch(e => { if (active) setError(e.message); }).finally(() => { if (active) setBusy(false); });
     return cleanup;
   }, [query, filter, offset, retry, activeSection, activeSort, session?.user.id]));
-  return <RecipeScreen>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      {/* Le titre prend la place qui reste ; le bouton + garde toujours sa taille (même avec une grande police) */}
-      <View style={{ flex: 1, minWidth: 0 }}><RecipeTitle>Recettes</RecipeTitle></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Créer une recette" onPress={addRecipe}
-        style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: recipeColors.green }}>
-        <MaterialCommunityIcons name="plus" size={28} color="white" accessible={false} />
-      </Pressable>
-    </View>
+  return <RecipeScreen onScroll={suivreDefilement} flottant={
+    <Pressable accessibilityRole="button" accessibilityLabel="Créer une recette" onPress={addRecipe}
+      style={({ pressed }) => [recipeStyles.floatingAction, pastilleMini && recipeStyles.floatingActionMini, pressed && { opacity: 0.85 }]}>
+      <MaterialCommunityIcons name="plus" size={20} color="white" accessible={false} />
+      {!pastilleMini && <Text style={recipeStyles.floatingActionText} numberOfLines={1} maxFontSizeMultiplier={1.2}>Créer une recette</Text>}
+    </Pressable>
+  }>
+    <RecipeTitle>Recettes</RecipeTitle>
     <View style={{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: 14, backgroundColor: recipeColors.light }}>
       {sections.map(option => <Pressable key={option.value} accessibilityRole="tab" accessibilityLabel={option.label}
         accessibilityState={{ selected: activeSection === option.value }} onPress={() => selectSection(option.value)}

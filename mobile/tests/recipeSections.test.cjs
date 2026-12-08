@@ -44,7 +44,7 @@ function screen({ signedIn = true, respond = () => Promise.resolve({ items: [], 
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return [];
   if (Array.isArray(tree)) return tree.flatMap(nodes);
-  return [tree, ...nodes(tree.props?.children)];
+  return [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.flottant)];
 }
 const tab = (tree, label) => nodes(tree).find(n => n.props?.accessibilityRole === 'tab' && n.props.accessibilityLabel === label);
 const button = (tree, title) => nodes(tree).find(n => n.props?.title === title);

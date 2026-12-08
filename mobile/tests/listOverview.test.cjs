@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error = '', refreshListId, favoriteReference = null } = {}) {
   const calls = [], navigations = [], loads = [], params = [];
-  const slots = []; let cursor = 0;
+  const slots = [], refs = []; let cursor = 0, refCursor = 0;
   const page = (scope) => ({ items: empty ? [] : scope === 'templates' ? [{ id: 'template', name: 'Semaine', icon: 'leaf' }]
     : Array.from({ length: scope.includes('current') ? 7 : 5 }, (_, i) => ({ id: `${scope}-${i}`, name: `Courses ${i}`, favorite_template: favoriteReference })),
     total: empty ? 0 : total, loading: false, error, load: async append => loads.push([scope, append]) });
@@ -16,7 +16,7 @@ function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error
   }).outputText, { exports, require(name) {
     if (name === '@react-navigation/native') return { useFocusEffect() {} };
     if (name.endsWith('shoppingAccess')) return { fetchPins: async () => ({ list_ids: [] }) };
-    if (name === 'react') return { useCallback: fn => fn, useEffect: fn => fn(), useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; } };
+    if (name === 'react') return { useRef: initial => { const i = refCursor++; return refs[i] ?? (refs[i] = { current: initial }); }, useCallback: fn => fn, useEffect: fn => fn(), useState: initial => { const i = cursor++; if (!(i in slots)) slots[i] = initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }]; } };
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'react-native') return { View: 'View', Text: 'Text', Pressable: 'Pressable', ActivityIndicator: 'Spinner' };
     if (name.includes('@expo/vector-icons')) return { __esModule: true, default: 'Icon' };
@@ -32,10 +32,10 @@ function overview({ file = 'app/ListScreen.tsx', empty = false, total = 6, error
     if (name.endsWith('shoppingNavigation')) return { shoppingListStack: id => ({ index: 0, routes: [{ name: 'ShoppingDetail', params: { id } }] }) };
     throw new Error(name);
   } });
-  const render = () => { cursor = 0; return exports.default({ route: { params: { refreshListId } }, navigation: { setParams: value => params.push(value), navigate: (...args) => navigations.push(args) } }); };
+  const render = () => { cursor = 0; refCursor = 0; return exports.default({ route: { params: { refreshListId } }, navigation: { setParams: value => params.push(value), navigate: (...args) => navigations.push(args) } }); };
   return { render, calls, navigations, loads, params };
 }
-function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children)]; }
+function nodes(tree) { if (!tree || typeof tree !== 'object') return []; if (Array.isArray(tree)) return tree.flatMap(nodes); return [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.flottant)]; }
 const text = tree => nodes(tree).flatMap(node => [].concat(node.props.children ?? [])).filter(v => typeof v === 'string').join(' ');
 test('Liste : deux sections comme Recettes, récentes sélectionnée et création directe', () => {
   const h = overview(), tree = h.render(), all = nodes(tree);

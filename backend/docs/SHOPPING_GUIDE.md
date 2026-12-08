@@ -68,7 +68,7 @@ Le contrôle se fait à la prise de focus du navigateur. Il n’existe pas de v�
 
 ```text
 Listes
-├── + circulaire en haut à droite → Liste items ou Liste de produits
+├── + flottant en bas à droite → Liste items ou Liste de produits
 ├── Listes récentes → cinq dernières listes → Voir tout si plus de cinq
 └── Listes favorites → listes sauvegardées → détail → Utiliser cette liste
 
@@ -98,7 +98,7 @@ Le calendrier et les listes regroupent Œufs et Produits laitiers sous **Produit
 
 Un appui long sur une liste récente ou favorite ouvre le menu textuel du bouton **…**. Le glissement conserve les actions par icônes.
 
-Le titre est **Listes**. Un bouton **+ dans un cercle de 48 × 48**, en haut à droite du titre, ouvre le choix du type. Son nom accessible est Créer une liste. Le sélecteur reprend le style de Recettes : **Listes récentes** et **Listes favorites**.
+Le titre est **Listes**. La pastille **+ Créer une liste** flotte en bas à droite, comme Aperçu épicerie dans Calendrier. Elle se réduit à un cercle **+ de 48 × 48** quand on descend et retrouve son texte quand on remonte. Elle ouvre le choix du type. Son nom accessible est Créer une liste. Le sélecteur reprend le style de Recettes : **Listes récentes** et **Listes favorites**.
 
 | Section | Contenu et actions |
 | --- | --- |
