@@ -550,8 +550,9 @@ les filtres Toutes/Rapides/Faciles/Petit budget. Les grandes cartes avec photos
 et la police DM Sans sont conservées. Le filtre Petit budget utilise le symbole
 $ ; il classe les recettes selon le coût connu des ingrédients utilisés, calculé côté serveur sans montant affiché.
 
-Le bouton **+ dans un cercle**, à droite du titre Recettes, ouvre directement
-le formulaire manuel pour un compte connecté. Un visiteur doit d’abord se
+La pastille **+ Créer une recette**, flottante en bas à droite, se réduit au
+**+** quand on descend et retrouve son texte quand on remonte, comme Aperçu
+épicerie dans Calendrier. Elle ouvre directement le formulaire manuel pour un compte connecté. Un visiteur doit d’abord se
 connecter. Les écrans intermédiaires et les liens Trouver une idée, Cuisiner
 avec ce que j’ai et Structurer mon idée ont été retirés.
 La création est répartie en cinq pages :

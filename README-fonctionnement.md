@@ -300,7 +300,7 @@ Les règles détaillées sont dans les [contrats](backend/docs/CONTRACTS.md).
 
 ## 5. Créer une recette et enregistrer sa photo
 
-Le bouton **+** dans un cercle, en haut à droite du titre **Recettes**, ouvre directement le formulaire manuel pour un compte connecté. En mode visiteur, il propose la connexion. Les liens Trouver une idée, Cuisiner avec ce que j’ai et Structurer mon idée sont retirés ; les modes IA ont été retirés du périmètre le 17 novembre.
+La pastille **+ Créer une recette**, flottante en bas à droite comme Aperçu épicerie dans Calendrier, se réduit au **+** quand on descend et retrouve son texte quand on remonte. Elle ouvre directement le formulaire manuel pour un compte connecté. En mode visiteur, il propose la connexion. Les liens Trouver une idée, Cuisiner avec ce que j’ai et Structurer mon idée sont retirés ; les modes IA ont été retirés du périmètre le 17 novembre.
 
 La création présente une page à la fois, avec **Étape X sur 5**, une progression segmentée et les boutons **Précédent / Continuer**.
 
@@ -885,7 +885,7 @@ Le [guide des listes](backend/docs/SHOPPING_GUIDE.md) détaille les boutons et l
 
 #### Créer et ajouter
 
-Le **+** propose Liste items avec une icône de liste et un bouton bleu, ou Liste de produits avec une icône de panier et un bouton vert, comme les repères des listes récentes. Le titre Quel type de liste créer ? utilise une police plus petite, sans flex susceptible de masquer sa hauteur, et s’ajuste sur une ligne. Après chaque description, un exemple illustre la différence : Œufs comme besoin générique, puis Gros œufs – Selection, boîte de 12, avec photo et prix d’exemple de 2,95 $ chez Metro. Le choix crée immédiatement une liste active vide sur le serveur, appelée **Liste**, puis ouvre son détail. Une création échouée reste une erreur avec reprise ; aucun détail fictif n’est affiché. Le nom est modifiable. La date de calcul reste une donnée technique, sans date de courses imposée dans ce parcours. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
+La pastille **+ Créer une liste** flotte en bas à droite et se réduit au **+** pendant le défilement vers le bas, comme dans Recettes et Calendrier. Elle retrouve son texte à la remontée. Le **+** propose Liste items avec une icône de liste et un bouton bleu, ou Liste de produits avec une icône de panier et un bouton vert, comme les repères des listes récentes. Le titre Quel type de liste créer ? utilise une police plus petite, sans flex susceptible de masquer sa hauteur, et s’ajuste sur une ligne. Après chaque description, un exemple illustre la différence : Œufs comme besoin générique, puis Gros œufs – Selection, boîte de 12, avec photo et prix d’exemple de 2,95 $ chez Metro. Le choix crée immédiatement une liste active vide sur le serveur, appelée **Liste**, puis ouvre son détail. Une création échouée reste une erreur avec reprise ; aucun détail fictif n’est affiché. Le nom est modifiable. La date de calcul reste une donnée technique, sans date de courses imposée dans ce parcours. Chaque bloc est entièrement cliquable, y compris sa description et son exemple ; le bandeau coloré est une présentation, sans bouton imbriqué.
 
 | Type | Ajout proposé | Affichage et achats |
 | --- | --- | --- |

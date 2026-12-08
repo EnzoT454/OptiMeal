@@ -61,7 +61,7 @@ function nodes(tree) {
   // Content est un composant interne à App ; les écrans de navigation restent
   // des propriétés component et ne sont pas montés pendant cette traversée.
   if (typeof tree.type === 'function') return nodes(tree.type(tree.props));
-  return [tree, ...nodes(tree.props?.children)];
+  return [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.flottant)];
 }
 // Un bouton se trouve par son titre (Button de ui) ou par son libellé d'accessibilité (boutons personnalisés).
 const button = (tree, title) => nodes(tree).find(n => n.props?.title === title || n.props?.accessibilityLabel === title);

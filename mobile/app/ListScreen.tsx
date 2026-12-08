@@ -1,5 +1,5 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { RecipeButton, RecipeScreen, RecipeTitle, recipeColors, recipeStyles as s } from '../components/recipes';
@@ -42,16 +42,24 @@ export default function ListScreen({ navigation, route }: NativeStackScreenProps
   }, [route?.params?.section, navigation]);
   const current = useShoppingPage('lists:current', offset => fetchLists(offset, 'current', undefined, user, 5), item => item.id, route?.params?.refreshListId);
   const templates = useShoppingPage('templates', offset => fetchTemplates(offset, user), item => item.id);
+  const [pastilleMini, setPastilleMini] = useState(false);
+  const dernierY = useRef(0);
+  function suivreDefilement(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    const y = e.nativeEvent.contentOffset.y;
+    const ecart = y - dernierY.current;
+    if (Math.abs(ecart) < 8) return;
+    dernierY.current = y;
+    setPastilleMini(y > 40 && ecart > 0);
+  }
   if (!session) return null; // The navigator handles sign-in before mounting personal screens.
-  return <RecipeScreen>
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-      {/* Le titre prend la place qui reste ; le bouton + garde toujours sa taille (même avec une grande police) */}
-      <View style={{ flex: 1, minWidth: 0 }}><RecipeTitle>Listes</RecipeTitle></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Créer une liste" onPress={() => navigation.navigate('CreateList')}
-        style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: recipeColors.green }}>
-        <MaterialCommunityIcons name="plus" size={28} color="white" accessible={false} />
-      </Pressable>
-    </View>
+  return <RecipeScreen onScroll={suivreDefilement} flottant={
+    <Pressable accessibilityRole="button" accessibilityLabel="Créer une liste" onPress={() => navigation.navigate('CreateList')}
+      style={({ pressed }) => [s.floatingAction, pastilleMini && s.floatingActionMini, pressed && { opacity: 0.85 }]}>
+      <MaterialCommunityIcons name="plus" size={20} color="white" accessible={false} />
+      {!pastilleMini && <Text style={s.floatingActionText} numberOfLines={1} maxFontSizeMultiplier={1.2}>Créer une liste</Text>}
+    </Pressable>
+  }>
+    <RecipeTitle>Listes</RecipeTitle>
     <View style={{ flexDirection: 'row', padding: 4, gap: 4, borderRadius: 14, backgroundColor: recipeColors.light }}>
       {([{ value: 'recent', label: 'Listes récentes' }, { value: 'saved', label: 'Listes favorites' }] as const).map(option =>
         <Pressable key={option.value} accessibilityRole="tab" accessibilityLabel={option.label}

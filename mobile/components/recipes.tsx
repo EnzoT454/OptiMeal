@@ -30,7 +30,7 @@ export function RecipeScreen({ children, compact = false, avecEntete = false, fo
   return <SafeAreaView edges={avecEntete ? ['left', 'right'] : ['top', 'left', 'right']} style={{ flex: 1, backgroundColor: couleurFond }}>
     <View style={{ flex: 1, minHeight: 0, backgroundColor: couleurFond }}>
       <Screen scrollRef={scrollRef} onScroll={onScroll}
-        contentStyle={[recipeStyles.screen, compact && { gap: 12 }, { backgroundColor: couleurFond }]}>{children}</Screen>
+        contentStyle={[recipeStyles.screen, compact && { gap: 12 }, flottant != null && { paddingBottom: 96 }, { backgroundColor: couleurFond }]}>{children}</Screen>
       {flottant != null && <View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 16 }}>{flottant}</View>}
     </View>
     {footer != null && <View style={{ flexShrink: 0 }}>{footer}</View>}
@@ -83,6 +83,10 @@ export function RecipeChoice({ title, description, icon, onPress, spacious = fal
 }
 
 export const recipeStyles = StyleSheet.create({
+  floatingAction: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: 24,
+    backgroundColor: recipeColors.green, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  floatingActionMini: { width: 48, paddingHorizontal: 0, justifyContent: 'center' },
+  floatingActionText: { fontFamily: 'DMSans_700Bold', fontSize: 14, lineHeight: 18, color: 'white' },
   screen: { padding: 20, paddingBottom: 32, gap: 20, backgroundColor: recipeColors.background },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, fontFamily: 'DMSans_700Bold', fontSize: 26, lineHeight: 35, color: recipeColors.ink },
